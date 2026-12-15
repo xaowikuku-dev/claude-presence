@@ -371,12 +371,19 @@ def test_default_button_and_toggle(tmp_path):
     from core.presence import build_activity
     st = {"source": "code", "status": "working", "model": "M", "project": "P", "subagents": 0, "sessions": 1}
     act, _ = build_activity(st, DEFAULTS, None, 0, now=100)
-    assert act["buttons"] == [{"label": "Descargar Claude Presence", "url": "https://github.com/xaowikuku-dev/claude-presence"}]
+    assert act["buttons"] == [{"label": "Descargar Presence", "url": "https://claude-presence.willig.workers.dev"}]
     act, _ = build_activity(st, {**DEFAULTS, "showButton": False}, None, 0, now=100)
     assert "buttons" not in act
     p = tmp_path / "c.json"
     p.write_text(_j.dumps({"buttonLabel": "", "buttonUrl": ""}), encoding="utf-8")   # config vieja
-    assert Config(p).get("buttonLabel") == "Descargar Claude Presence"
+    assert Config(p).get("buttonLabel") == "Descargar Presence"
+    p.write_text(_j.dumps({"buttonLabel": "Get Claude Presence",                     # botón antiguo sin tocar
+                           "buttonUrl": "https://github.com/xaowikuku-dev/claude-presence"}), encoding="utf-8")
+    old = Config(p)
+    assert old.get("buttonLabel") == "Get Presence" and old.get("buttonUrl") == "https://claude-presence.willig.workers.dev"
+    p.write_text(_j.dumps({"buttonLabel": "Mi botón", "buttonUrl": "https://ejemplo.com"}), encoding="utf-8")
+    assert Config(p).get("buttonLabel") == "Mi botón" and Config(p).get("buttonUrl") == "https://ejemplo.com"
+    p.write_text(_j.dumps({"buttonLabel": "", "buttonUrl": ""}), encoding="utf-8")
     c = Config(p)
     c.set_lang("en")
-    assert c.get("buttonLabel") == "Get Claude Presence"
+    assert c.get("buttonLabel") == "Get Presence"

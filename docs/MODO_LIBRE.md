@@ -28,6 +28,10 @@ Se activa en la pestaña **Música → tarjeta «Modo Libre»** (ajustes `freeMo
 - Mostrar nombre y logo de otro juego desde nuestra app no es un uso oficial (riesgo bajo).
 - Discord muestra una sola actividad por app: para probar cosas aparte hay que cerrar Claude Presence.
 
+## También en esta update: botón por defecto
+- El botón del perfil dice por defecto **«Descargar Presence»** («Get Presence» en inglés) y lleva a la página **https://claude-presence.willig.workers.dev** (antes «Descargar Claude Presence» → GitHub).
+- Quien tenga el texto o el enlace antiguos sin tocar pasa solo a los nuevos al abrir la app (`OLD_BUTTON_LABELS` / `OLD_BUTTON_URLS` en `core/config.py`). Si alguien lo personalizó, se respeta.
+
 ## Archivos
 `core/games.py` (nuevo), `core/presence.py` (`build_free_activity`), `core/service.py` (`_tick_free`; en modo Libre la comprobación rápida no borra la presencia al cerrar Claude), `core/config.py`, `ui/index.html`, `ui/i18n.js`, `tests/test_free_mode.py`.
 
