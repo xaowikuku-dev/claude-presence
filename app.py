@@ -1,8 +1,8 @@
-"""Claude Presence: muestra en tu perfil de Discord que usas Claude.
+﻿"""Claude Presence: muestra en tu perfil de Discord que usas Claude.
 
 Python 3.11 + pywebview (WebView2) + bandeja del sistema. La interfaz está en ui/index.html.
 """
-APP_VERSION = "1.0.0"
+APP_VERSION = "1.0.1"
 UPDATE_REPO = "xaowikuku-dev/claude-presence"
 REPO_URL = "https://github.com/xaowikuku-dev/claude-presence"
 SUPPORT_URL = "https://link.mercadopago.com.pe/followlog"

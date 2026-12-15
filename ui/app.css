@@ -111,8 +111,12 @@ main{flex:1;overflow:auto;padding:24px 28px 70px}
 .dialog .notes{margin:0 0 16px 18px;color:var(--txt);line-height:1.55;font-size:13.5px}
 .bar{height:8px;border-radius:99px;background:var(--panel2);border:1px solid var(--line);overflow:hidden;margin:6px 0 8px}.bar i{display:block;height:100%;width:0;background:var(--accent);transition:width .15s}
 .mb{font-size:12px;color:var(--mut);margin-bottom:6px}
-.vhist{display:flex;gap:10px;overflow-x:auto;padding-bottom:8px;margin-bottom:14px}.hcard{flex:0 0 220px;background:var(--panel2);border:1px solid var(--line);border-radius:12px;padding:12px}
-.hcard.cur{border-color:var(--accent)}.hcard .hv{font-weight:600}.hcard .hd{font-size:11.5px;color:var(--mut);margin:2px 0 8px}.hcard ul{margin-left:16px;font-size:12.5px;line-height:1.5;color:var(--txt)}
+.dialog .box.hist{width:min(640px,92vw);overflow:hidden;display:flex;flex-direction:column}
+.dialog .box.hist h5{margin:4px 0 10px;font-size:12px;color:var(--mut);text-transform:uppercase;letter-spacing:.6px}
+.vhist{display:flex;align-items:flex-start;gap:12px;overflow-x:auto;overflow-y:hidden;scroll-snap-type:x mandatory;padding-bottom:10px;margin-bottom:16px}
+.hcard{flex:0 0 100%;scroll-snap-align:start;display:flex;flex-direction:column;max-height:min(300px,46vh);background:var(--panel2);border:1px solid var(--line);border-radius:12px;padding:14px 16px}
+.vhist.multi .hcard{flex-basis:calc(100% - 46px)}
+.hcard.cur{border-color:var(--accent)}.hcard .hv{font-weight:600}.hcard .hd{font-size:11.5px;color:var(--mut);margin:2px 0 8px}.hcard ul{margin:0;padding:0 6px 0 18px;font-size:13px;line-height:1.55;color:var(--txt);overflow-y:auto;flex:1;min-height:0}.hcard li{margin-bottom:4px}
 .plats{display:flex;flex-direction:column}
 .plat{display:flex;align-items:center;gap:12px;padding:9px 0;border-bottom:1px solid var(--line)}.plat:last-child{border-bottom:0}
 .plat .plogo,.np-art .plogo{width:28px;height:28px;flex:none;display:grid;place-items:center}.plat .plogo svg,.np-art .plogo svg{width:100%;height:100%}

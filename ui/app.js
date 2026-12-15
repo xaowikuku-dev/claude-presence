@@ -65,7 +65,7 @@ async function loadHours(){const r=await call("get_global_hours");if(r){GH=r;ren
 /* actualizaciones (como FollowLog): aviso con novedades, descarga con progreso e instalación silenciosa */
 let UPD=null,updShown=false;
 const notesOf=v=>{const l=lang==="en"&&v.notesEn&&v.notesEn.length?v.notesEn:v.notes;return l&&l.length?l:[t("upd_generic")]};
-function updBox(html){$("#updBox").innerHTML=html;openD("#dUpd");return $("#updBox")}
+function updBox(html,cls){const b=$("#updBox");b.className="box"+(cls?" "+cls:"");b.innerHTML=html;openD("#dUpd");return b}
 function setVersionLabel(){const b=$("#vbtn");if(!b)return;$("#vbtnT").textContent=t("ver_lbl")+" "+(S.version||"—");$("#vbtnDot").hidden=!UPD;
   b.title=UPD?t("ver_tip_new")+" · v"+UPD.latest:t("ver_tip");requestAnimationFrame(()=>document.documentElement.style.setProperty("--helpx",(b.offsetLeft+b.offsetWidth+10)+"px"))}
 async function versionClick(){if(UPD){showUpdate(UPD);return}const r=await call("check_update");if(!r||!r.ok){if(!api)showUpToDate();else toast(t("upd_fail"));return}
@@ -85,13 +85,13 @@ function showUpdate(info){UPD=info;setVersionLabel();
       if(k==="error"){$("#dUpd").classList.remove("on");toast(p.error)}};
     const r=await call("start_update");if(!r||!r.ok){$("#dUpd").classList.remove("on");toast((r&&r.error)||t("upd_fail"))}}}
 async function showUpToDate(){
-  const b=updBox(`<h3>${t("upd_ok")}</h3><p>${t("upd_uptodate_d")} (${esc(S.version||"")}).</p><h5>${t("upd_hist")}</h5><div class="vhist"><p>${t("upd_loading")}</p></div><div class="btns"><button class="btn" data-x>${t("close")}</button></div>`);
+  const b=updBox(`<h3>${t("upd_ok")}</h3><p>${t("upd_uptodate_d")} (${esc(S.version||"")}).</p><h5>${t("upd_hist")}</h5><div class="vhist"><p>${t("upd_loading")}</p></div><div class="btns"><button class="btn" data-x>${t("close")}</button></div>`,"hist");
   b.querySelector("[data-x]").onclick=()=>$("#dUpd").classList.remove("on");
-  const box0=b.querySelector(".vhist");box0.addEventListener("wheel",e=>{if(Math.abs(e.deltaY)>Math.abs(e.deltaX)){e.preventDefault();box0.scrollBy({left:e.deltaY>0?240:-240,behavior:"smooth"})}},{passive:false});
-  const r=await call("get_release_history"),list=(r&&r.releases)||[],box=b.querySelector(".vhist");
+  const box0=b.querySelector(".vhist");box0.addEventListener("wheel",e=>{const ul=e.target.closest("ul");if(ul&&ul.scrollHeight>ul.clientHeight+1)return;if(box0.scrollWidth<=box0.clientWidth+1)return;if(Math.abs(e.deltaY)>Math.abs(e.deltaX)){e.preventDefault();box0.scrollBy({left:e.deltaY>0?240:-240,behavior:"smooth"})}},{passive:false});
+  const r=api?await call("get_release_history"):window.__mockHist,list=(r&&r.releases)||[],box=b.querySelector(".vhist");
   if(!list.length){box.innerHTML=`<p>${t("upd_nohist")}</p>`;return}
   const fecha=iso=>{const d=new Date(iso);return isNaN(d)?"":d.toLocaleDateString(LOC(),{day:"numeric",month:"short",year:"numeric"})};
-  box.innerHTML=list.map(v=>`<div class="hcard${v.version===S.version?" cur":""}"><div class="hv">v${esc(v.version)}${v.version===S.version?" · "+t("upd_cur"):""}</div><div class="hd">${esc(fecha(v.date))}</div><ul>${notesOf(v).map(n=>`<li>${esc(n)}</li>`).join("")}</ul></div>`).join("")}
+  box.classList.toggle("multi",list.length>1);box.innerHTML=list.map(v=>`<div class="hcard${v.version===S.version?" cur":""}"><div class="hv">v${esc(v.version)}${v.version===S.version?" · "+t("upd_cur"):""}</div><div class="hd">${esc(fecha(v.date))}</div><ul>${notesOf(v).map(n=>`<li>${esc(n)}</li>`).join("")}</ul></div>`).join("")}
 
 function renderSprites(){$("#sprites").innerHTML=MOODS.map(([k,lab,img])=>`<div class="sprite"><img src="img/${img}.png" alt=""><small>${t(lab)}</small><input data-k="${k}" value="${(S.config[k]||"").replace(/"/g,"&quot;")}"></div>`).join("");
   $$("#sprites [data-k]").forEach(e=>e.addEventListener("input",onEdit))}
