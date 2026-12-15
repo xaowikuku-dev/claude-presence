@@ -19,6 +19,12 @@ const DESCARGAS_ACTIVAS = true;
 // Al publicar una version nueva, anadirla aqui arriba y redesplegar.
 const FALLBACK_RELEASES = [
   {
+    version: "1.1.1",
+    date: "2026-12-15T23:45:00Z",
+    es: ["Nuevo: el botón «Conexiones» abre tus fuentes (Claude, Juego y Música) con un ojo para mostrar u ocultar cada una, y «Restablecer»", "Nuevo: cada conexión muestra el icono del juego o la portada de la canción que suena", "Arreglo: al cerrar Claude ya no sigue saliendo en tu perfil"],
+    en: ["New: the «Connections» button opens your sources (Claude, Game and Music) with an eye to show or hide each one, plus «Reset»", "New: each connection shows the game icon or the cover of the song playing", "Fix: Claude no longer stays on your profile after you close it"],
+  },
+  {
     version: "1.1.0",
     date: "2026-12-15T23:00:00Z",
     es: ["Nuevo: Modo Libre, el nombre de tu actividad cambia solo (el juego abierto, Claude Code o Escuchando Apple Music)", "Nuevo: icono del juego, portada de la canción y logo del reproductor", "Cambio: «Mostrar música» pone la canción en la línea 2", "Cambio: el botón dice «Descargar Presence» y lleva a la página", "Arreglo: al desactivar la presencia se borra de verdad de Discord", "Arreglo: el historial de actualizaciones tiene ancho fijo y es más alto"],
