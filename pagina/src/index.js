@@ -19,6 +19,12 @@ const DESCARGAS_ACTIVAS = true;
 // Al publicar una version nueva, anadirla aqui arriba y redesplegar.
 const FALLBACK_RELEASES = [
   {
+    version: "1.0.3",
+    date: "2026-12-15T04:20:00Z",
+    es: ["Arreglo: FollowLog ya no muestra la ventana de Claude Presence cuando las dos están abiertas"],
+    en: ["Fix: FollowLog no longer shows the Claude Presence window when both apps are open"],
+  },
+  {
     version: "1.0.2",
     date: "2026-12-15T00:46:00Z",
     es: ["Arreglo: el historial de actualizaciones es más pequeño y solo se desliza el texto", "Arreglo: tras actualizar ya se ve siempre el diseño nuevo"],
