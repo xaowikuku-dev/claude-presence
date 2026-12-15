@@ -19,6 +19,12 @@ const DESCARGAS_ACTIVAS = true;
 // Al publicar una version nueva, anadirla aqui arriba y redesplegar.
 const FALLBACK_RELEASES = [
   {
+    version: "1.1.0",
+    date: "2026-12-15T23:00:00Z",
+    es: ["Nuevo: Modo Libre, el nombre de tu actividad cambia solo (el juego abierto, Claude Code o Escuchando Apple Music)", "Nuevo: icono del juego, portada de la canción y logo del reproductor", "Cambio: «Mostrar música» pone la canción en la línea 2", "Cambio: el botón dice «Descargar Presence» y lleva a la página", "Arreglo: al desactivar la presencia se borra de verdad de Discord", "Arreglo: el historial de actualizaciones tiene ancho fijo y es más alto"],
+    en: ["New: Free Mode, your activity name changes by itself (the open game, Claude Code or Listening to Apple Music)", "New: game icon, song cover art and music player logo", "Change: «Show music» puts the song on line 2", "Change: the button says «Get Presence» and opens the download page", "Fix: turning presence off really clears it from Discord", "Fix: the update history has a fixed width and is taller"],
+  },
+  {
     version: "1.0.3",
     date: "2026-12-15T04:20:00Z",
     es: ["Arreglo: FollowLog ya no muestra la ventana de Claude Presence cuando las dos están abiertas"],
