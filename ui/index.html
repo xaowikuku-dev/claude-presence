@@ -10,7 +10,12 @@
     <button data-v="status" class="on" data-t="tab_status"></button><button data-v="activity" data-t="tab_activity"></button>
     <button data-v="images" data-t="tab_images"></button><button data-v="music" data-t="tab_music"></button><button data-v="adv" data-t="tab_adv"></button></nav>
   <div class="sp"></div>
-  <div class="live" id="live"><i></i><span id="liveT"></span></div>
+  <div class="conn-wrap"><button class="live" id="live" aria-haspopup="true" aria-expanded="false"><i></i><span id="liveT"></span><b id="liveN">0</b><svg class="chev" viewBox="0 0 10 6" width="9" height="6"><path d="M1 1l4 4 4-4" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+    <div class="conn" id="conn" role="dialog">
+      <div class="conn-h"><b data-t="conn_title"></b><small id="connSt"></small></div>
+      <div class="conn-list" id="connList"></div>
+      <div class="conn-f"><small data-t="conn_d"></small><button class="btn ghost" id="connReset" data-t="conn_reset"></button></div>
+    </div></div>
   <button class="support" id="btnSupport"><b>♥</b><span data-t="support"></span></button>
   <button class="ibtn" id="btnSettings">⚙</button>
 </header>

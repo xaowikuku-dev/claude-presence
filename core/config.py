@@ -61,6 +61,7 @@ DEFAULTS = {
     "musicPlatform": True,         # añade la plataforma (Apple Music, Spotify…) al texto de la música
     "musicApps": {"apple": True, "spotify": True, "youtube": True, "deezer": True, "tidal": True,
                   "amazon": True, "browser": True, "other": True},
+    "hiddenLayers": {"claude": False, "game": False, "music": False},  # ojos del panel Conexiones
     "ui": {"lang": "es", "theme": "gray", "scale": "1", "motion": "full"},
     "tutorialDone": False,
     "onlineCounter": True,          # suma tus minutos a «Minutos Totales Globales» (solo números)
@@ -137,7 +138,7 @@ class Config:
                 for k, v in raw.items():
                     if k in DEFAULTS:
                         self._data[k] = _coerce(k, v)
-                        if k in ("ui", "musicApps"):
+                        if k in ("ui", "musicApps", "hiddenLayers"):
                             self._data[k] = {**DEFAULTS[k], **self._data[k]}
 
     def save(self):
@@ -167,7 +168,7 @@ class Config:
             for k, v in (patch or {}).items():
                 if k not in DEFAULTS:
                     continue
-                if k in ("ui", "musicApps"):
+                if k in ("ui", "musicApps", "hiddenLayers"):
                     self._data[k] = {**self._data[k], **(v if isinstance(v, dict) else {})}
                 else:
                     self._data[k] = _coerce(k, v)

@@ -2,7 +2,7 @@ window.I18N={
 es:{
 tab_status:"Estado",tab_activity:"Actividad",tab_images:"Imágenes",tab_music:"Música",tab_adv:"Avanzado",
 support:"Apoyar",settings:"Ajustes",help:"Ayuda",
-live_on:"Mostrando en Discord",live_paused:"Pausado",live_none:"Claude no detectado",live_dc:"Discord no detectado",live_start:"Iniciando…",
+conn_n:"Conexiones:",conn_title:"Conexiones del Presence",conn_d:"Oculta con el ojo lo que no quieras en tu perfil.",conn_reset:"Restablecer",conn_claude:"Claude",conn_game:"Juego",conn_music:"Música",conn_shown:"En tu perfil",conn_hidden:"Oculto",conn_none:"No detectado",conn_notnow:"No se muestra ahora",conn_free:"Solo en Modo Libre",conn_eye_hide:"Ocultar en Discord",conn_eye_show:"Mostrar en Discord",conn_all_hidden:"Todo está oculto: Discord no muestra nada.",conn_pv_hidden:"Ocultado en Conexiones: ahora Discord no muestra nada.",live_on:"Mostrando en Discord",live_paused:"Pausado",live_none:"Claude no detectado",live_dc:"Discord no detectado",live_start:"Iniciando…",
 hero_on:"Tu perfil muestra que usas Claude",hero_none:"No veo Claude abierto",hero_paused:"La presencia está en pausa",hero_dc:"Abre Discord (la app de escritorio)",
 hero_on_d:"Se actualiza sola mientras trabajas.",hero_none_d:"Cuando abras Claude, aparecerá en tu perfil.",hero_paused_d:"Actívala para volver a mostrarla.",hero_dc_d:"Lo intento de nuevo cada pocos segundos.",
 presence:"Presencia en Discord",presence_d:"Activa o pausa lo que se muestra en tu perfil.",
@@ -49,7 +49,7 @@ tut:[
 en:{
 tab_status:"Status",tab_activity:"Activity",tab_images:"Images",tab_music:"Music",tab_adv:"Advanced",
 support:"Support",settings:"Settings",help:"Help",
-live_on:"Showing on Discord",live_paused:"Paused",live_none:"Claude not detected",live_dc:"Discord not detected",live_start:"Starting…",
+conn_n:"Connections:",conn_title:"Presence connections",conn_d:"Hide anything you don't want on your profile with the eye.",conn_reset:"Reset",conn_claude:"Claude",conn_game:"Game",conn_music:"Music",conn_shown:"On your profile",conn_hidden:"Hidden",conn_none:"Not detected",conn_notnow:"Not shown right now",conn_free:"Free Mode only",conn_eye_hide:"Hide on Discord",conn_eye_show:"Show on Discord",conn_all_hidden:"Everything is hidden: Discord shows nothing.",conn_pv_hidden:"Hidden in Connections: Discord shows nothing right now.",live_on:"Showing on Discord",live_paused:"Paused",live_none:"Claude not detected",live_dc:"Discord not detected",live_start:"Starting…",
 hero_on:"Your profile shows you're using Claude",hero_none:"I can't see Claude open",hero_paused:"Presence is paused",hero_dc:"Open Discord (desktop app)",
 hero_on_d:"It updates by itself while you work.",hero_none_d:"When you open Claude it will show on your profile.",hero_paused_d:"Turn it on to show it again.",hero_dc_d:"I retry every few seconds.",
 presence:"Discord presence",presence_d:"Turn what's shown on your profile on or off.",

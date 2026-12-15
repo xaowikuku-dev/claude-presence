@@ -112,14 +112,20 @@ class Service:
                 self.clear_presence("paused", disconnect=True)
                 return
             now = self.clock()
-            st = self.detector.state(cfg, now=now)
-            np = self.media_fn(cfg["musicOnly"], cfg.get("musicApps")) if cfg["showMusic"] else None
-            self._set(music=np)
+            hid = cfg.get("hiddenLayers") or {}
+            st_raw = self.detector.state(cfg, now=now)
+            np_raw = self.media_fn(cfg["musicOnly"], cfg.get("musicApps")) if cfg["showMusic"] else None
+            self._set(music=np_raw, layers={"claude": _claude_label(st_raw, cfg),
+                                            "music": _song(np_raw) or None,
+                                            "game": None}, layersShown=[])
+            # Ojos del panel «Conexiones»: una fuente oculta no llega a Discord (pero se sigue viendo aquí).
+            st = None if hid.get("claude") else st_raw
+            np = None if hid.get("music") else np_raw
             if cfg.get("freeMode"):
-                self._tick_free(cfg, st, np, now)
+                self._tick_free(cfg, st, np, now, hid)
                 return
             if st is None:
-                if cfg["hideWhenNothing"]:
+                if cfg["hideWhenNothing"] or hid.get("claude"):
                     self.clear_presence("nothing")
                     self._set(music=np)
                     return
@@ -149,7 +155,7 @@ class Service:
                     self._set(code="discord_off", detected=st.as_dict(), shown=False)
                     return
             self._set(code="active", shown=True, detected=st.as_dict(), mood=mood,
-                      activity=act, startUnix=self._start_unix)
+                      activity=act, startUnix=self._start_unix, layersShown=_shown(act, ["claude"], np))
 
     def _games(self):
         if self.games is None:
@@ -171,10 +177,13 @@ class Service:
                 return False
         return True
 
-    def _tick_free(self, cfg, st, np, now):
+    def _tick_free(self, cfg, st, np, now, hid=None):
         """Modo Libre: juego > Claude > solo música. El nombre de la actividad cambia solo."""
         games = self._games()
-        game = games.running() if cfg.get("freeGames", True) else None
+        game_raw = games.running() if cfg.get("freeGames", True) else None
+        with self._rt_lock:
+            self.rt["layers"] = {**(self.rt.get("layers") or {}), "game": (game_raw or {}).get("name") or None}
+        game = None if (hid or {}).get("game") else game_raw
         cover = logo = ""
         if np and cfg.get("freeCovers", True):
             cover = games.cover(np.get("title", ""), np.get("artist", ""))
@@ -204,7 +213,9 @@ class Service:
             else:
                 self._set(code="discord_off", detected=det, shown=False)
                 return
-        self._set(code="active", shown=True, detected=det, mood=mood, activity=act, startUnix=self._start_unix)
+        base = ["game"] if game else (["claude"] if st else [])
+        self._set(code="active", shown=True, detected=det, mood=mood, activity=act, startUnix=self._start_unix,
+                  layersShown=_shown(act, base, np))
 
     # ---------- para la interfaz ----------
     def snapshot(self):
@@ -220,6 +231,11 @@ class Service:
             det = self.rt.get("detected")
             np = self.rt.get("music")
             start0 = self.rt.get("startUnix")
+        hid = cfg.get("hiddenLayers") or {}
+        if hid.get("claude"):
+            det = None
+        if hid.get("music"):
+            np = None
         en = (cfg.get("ui") or {}).get("lang") == "en"
         sample_np = np or ({"title": "Sample song", "artist": "Artist", "album": "Album", "platform": "apple"} if en else
                            {"title": "Canción de ejemplo", "artist": "Artista", "album": "Álbum", "platform": "apple"})
@@ -229,11 +245,40 @@ class Service:
         if cfg.get("freeMode"):
             with self._rt_lock:
                 game, cover, logo = self.rt.get("game"), self.rt.get("cover", ""), self.rt.get("logo", "")
+            if hid.get("game"):
+                game = None
             if not np:
                 cover = logo = ""
-            act, mood = build_free_activity(det or (None if (game or np) else st), cfg, sample_np if (np or not game) else None,
-                                            game, cover, start - 60, logo=logo)
+            st_free = det or (None if (game or np or hid.get("claude")) else st)
+            np_free = None if hid.get("music") else (sample_np if (np or not game) else None)
+            act, mood = build_free_activity(st_free, cfg, np_free, game, cover, start - 60, logo=logo)
             if act:
                 return {"activity": act, "mood": mood, "sample": det is None and not game and not np}
-        act, mood = build_activity(st, cfg, sample_np, start - 60)
+        if hid.get("claude"):
+            return {"activity": None, "mood": None, "sample": False, "hidden": True}
+        act, mood = build_activity(st, cfg, None if hid.get("music") else sample_np, start - 60)
         return {"activity": act, "mood": mood, "sample": det is None}
+
+
+# ---------- panel «Conexiones» ----------
+def _song(np):
+    if not np or not np.get("title"):
+        return ""
+    return np["title"] + (" - " + np["artist"] if np.get("artist") else "")
+
+
+def _claude_label(st, cfg):
+    if st is None:
+        return None
+    return {"code": cfg.get("nameCode"), "work": cfg.get("nameWork"), "desktop": cfg.get("nameDesktop"),
+            "web": cfg.get("nameWeb")}.get(st.source) or "Claude"
+
+
+def _shown(act, base, np):
+    """Qué fuentes salen de verdad en la actividad enviada a Discord."""
+    out = list(base)
+    if np and np.get("title"):
+        title = str(np["title"])[:20]
+        if any(title in str(v) for v in act.values()):
+            out.append("music")
+    return out
