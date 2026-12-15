@@ -102,7 +102,7 @@ class Service:
             self._last_alive = ps.alive
             if cfg.get("freeMode"):
                 return                                  # en modo Libre, juego/música siguen sin Claude: decide tick()
-            if self.rt["shown"] and not ps.alive and now - self.detector.last_activity_ts > GRACE:
+            if self.rt["shown"] and not ps.alive and now - getattr(self.detector, "last_alive_ts", 0.0) > GRACE:
                 self.clear_presence("nothing")
 
     def tick(self):

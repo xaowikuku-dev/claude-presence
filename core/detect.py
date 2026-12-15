@@ -159,6 +159,71 @@ def iter_jsonl(root):
             continue
 
 
+def _short(name: str) -> str:
+    name = (name or "").lower()
+    return name[:-4] if name.endswith(".exe") else name
+
+
+def classify(procs, wins, cfg: dict) -> ProcState:
+    """Decide qué Claude está abierto de verdad.
+
+    procs: [(pid, ppid, nombre, ruta, cmdline)]; wins: [(pid, título)] de ventanas visibles.
+    La app de escritorio solo cuenta si tiene una ventana visible: al cerrarla se queda en
+    segundo plano (bandeja, Remote Control…) y eso no es «Claude abierto». Las sesiones de
+    Claude Code que lanza la propia app (pestaña Code, Remote Control) cuelgan de ella y
+    siguen la misma regla; un Claude Code de terminal cuenta siempre.
+    """
+    ps = ProcState()
+    win_pids = {pid for pid, _ in wins}
+    names, parent, desk_pids, cli_pids = {}, {}, set(), []
+    for pid, ppid, name, path, cmdline in procs:
+        name = _short(name)
+        names[pid] = name
+        parent[pid] = ppid
+        if name.startswith("claude"):
+            if name.startswith("claudepresence"):
+                continue
+            ps.claude_procs.append((name, pid, path))
+            if _CLI_RE.search(path):
+                cli_pids.append(pid)
+            elif _DESK_RE.search(path) or pid in win_pids:
+                desk_pids.add(pid)
+            else:
+                cli_pids.append(pid)
+        elif name == "node" and _NODE_RE.search(" ".join(cmdline)):
+            cli_pids.append(pid)
+    desk_visible = bool(desk_pids & win_pids)
+    if not desk_visible:
+        for pid, title in wins:
+            if names.get(pid, "") not in _SKIP_TITLE_PROCS and title == "Claude":
+                desk_visible = True
+                break
+    ps.desktop = desk_visible
+
+    def under_desktop(pid):
+        seen = set()
+        cur = parent.get(pid, 0)
+        while cur and cur not in seen and len(seen) < 8:
+            if cur in desk_pids:
+                return True
+            seen.add(cur)
+            cur = parent.get(cur, 0)
+        return False
+
+    for pid in cli_pids:
+        if under_desktop(pid):
+            if desk_visible:
+                ps.cli = True
+        else:
+            ps.cli = True
+    if cfg.get("detectWeb"):
+        for pid, title in wins:
+            if names.get(pid, "") in BROWSERS and _WEB_RE.search(title):
+                ps.web = True
+                break
+    return ps
+
+
 class Detector:
     def __init__(self, roots_fn=transcript_roots):
         self._roots_fn = roots_fn
@@ -168,40 +233,12 @@ class Detector:
 
     # ---- procesos ----
     def process_state(self, cfg: dict) -> ProcState:
-        ps = ProcState()
-        wins = window_list()
-        win_pids = {pid for pid, _ in wins}
-        names = {}
-        for p in psutil.process_iter(["pid", "name", "exe", "cmdline"]):
-            info = p.info
-            name = (info.get("name") or "").lower()
-            if name.endswith(".exe"):
-                name = name[:-4]
-            names[info["pid"]] = name
-            if name.startswith("claude"):
-                path = info.get("exe") or ""
-                ps.claude_procs.append((name, info["pid"], path))
-                if _CLI_RE.search(path):
-                    ps.cli = True
-                elif _DESK_RE.search(path):
-                    ps.desktop = True
-                elif info["pid"] in win_pids:
-                    ps.desktop = True
-                else:
-                    ps.cli = True
-            elif name == "node":
-                if _NODE_RE.search(" ".join(info.get("cmdline") or [])):
-                    ps.cli = True
-        if not ps.desktop:
-            for pid, title in wins:
-                if names.get(pid, "") not in _SKIP_TITLE_PROCS and title == "Claude":
-                    ps.desktop = True
-                    break
-        if cfg.get("detectWeb"):
-            for pid, title in wins:
-                if names.get(pid, "") in BROWSERS and _WEB_RE.search(title):
-                    ps.web = True
-                    break
+        procs = []
+        for p in psutil.process_iter(["pid", "ppid", "name", "exe", "cmdline"]):
+            i = p.info
+            procs.append((i["pid"], i.get("ppid") or 0, i.get("name") or "", i.get("exe") or "",
+                          i.get("cmdline") or []))
+        ps = classify(procs, window_list(), cfg)
         if ps.alive:
             self.last_alive_ts = time.time()
         return ps
@@ -253,9 +290,9 @@ class Detector:
             if main:
                 newest_any = max(newest_any, main[0][1])
             active = age <= idle or bool(subs)
-            if not any_proc and age > GRACE and not subs:
-                active = False          # Claude cerrado: la actividad vieja ya no cuenta
-            if not any_proc and subs and now - max(i[1] for i in subs) > GRACE:
+            if not any_proc and now - self.last_alive_ts > GRACE:
+                # Claude cerrado: los transcripts no cuentan (las sesiones en segundo plano,
+                # como Remote Control, los siguen escribiendo aunque no haya nada abierto)
                 active = False
             recent = age <= 600
             if src == "code":

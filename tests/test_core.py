@@ -155,6 +155,13 @@ def test_closed_claude_is_not_detected(tmp_path):
     assert det.state(_cfg(tmp_path), ps=ProcState()) is None
 
 
+def test_background_sessions_dont_keep_claude_open(tmp_path):
+    """Con Claude cerrado, una sesión en segundo plano que escribe ahora mismo no cuenta."""
+    det, root = _det(tmp_path)
+    _write_transcript(root / "p" / "s.jsonl", age=1)
+    assert det.state(_cfg(tmp_path), ps=ProcState()) is None
+
+
 def test_desktop_only_and_web(tmp_path):
     det, _ = _det(tmp_path)
     assert det.state(_cfg(tmp_path), ps=ProcState(desktop=True)).source == "desktop"
@@ -169,6 +176,43 @@ def test_subagents_counted(tmp_path):
     _write_transcript(root / "p" / "s" / "subagents" / "agent-2.jsonl", age=1)
     st = det.state(_cfg(tmp_path), ps=ProcState(cli=True))
     assert st.subagents == 2 and st.sessions == 1
+
+
+# ---------- procesos: qué cuenta como «Claude abierto» ----------
+_WA = r"C:\Program Files\WindowsApps\Claude_1.0_x64__abc\app\claude.exe"
+_CC = r"C:\Users\U\AppData\Local\Claude-Data\claude_abc\claude-code\2.1\x\claude.exe"
+_CP = r"C:\Users\U\AppData\Local\Programs\Claude Presence\ClaudePresence.exe"
+
+
+def _desktop_procs():
+    return [
+        (10, 1, "claude.exe", _WA, []),                # proceso principal de la app
+        (11, 10, "claude.exe", _WA, ["--type=utility"]),
+        (20, 11, "claude.exe", _CC, ["--output-format", "stream-json"]),  # sesión Code / Remote Control
+        (30, 1, "ClaudePresence.exe", _CP, []),
+    ]
+
+
+def test_closed_desktop_in_background_is_not_open():
+    """El fallo de la v1.1.0: Claude cerrado (en segundo plano, con Remote Control) seguía «abierto»."""
+    ps = detect.classify(_desktop_procs(), [(30, "Claude Presence")], {})
+    assert not ps.desktop and not ps.cli and not ps.alive
+
+
+def test_visible_desktop_counts_with_its_sessions():
+    ps = detect.classify(_desktop_procs(), [(10, "Claude")], {})
+    assert ps.desktop and ps.cli
+
+
+def test_claude_presence_itself_is_never_claude():
+    ps = detect.classify([(30, 1, "ClaudePresence.exe", _CP, [])], [(30, "Claude Presence")], {})
+    assert not ps.alive
+
+
+def test_terminal_cli_counts_without_desktop():
+    procs = _desktop_procs() + [(40, 5, "claude.exe", r"C:\Users\U\.local\bin\claude.exe", [])]
+    ps = detect.classify(procs, [], {})
+    assert ps.cli and not ps.desktop
 
 
 # ---------- servicio: verificador de cierre ----------
@@ -200,6 +244,7 @@ class FakeDet:
         self.ps = ProcState(cli=True)
         self.cand = detect.Candidate("code", 4, "working", "Opus 5.5", "P")
         self.last_activity_ts = 0.0
+        self.last_alive_ts = 0.0
 
     def process_state(self, cfg):
         return self.ps
@@ -220,7 +265,8 @@ def test_liveness_clears_presence_when_claude_closes(tmp_path):
     assert svc.rt["shown"] and rpc.clears == 0
     # se cierra Claude
     det.ps = ProcState()
-    det.last_activity_ts = 900.0
+    det.last_activity_ts = 1019.0          # Remote Control sigue escribiendo transcripts
+    det.last_alive_ts = 900.0
     clock[0] = 1020.0
     svc.liveness_tick()
     assert not svc.rt["shown"] and rpc.clears == 1 and svc.rt["code"] == "nothing"
