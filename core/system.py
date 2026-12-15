@@ -1,0 +1,153 @@
+"""Windows: instancia única, inicio con Windows, actualizaciones, utilidades."""
+import ctypes
+import json
+import os
+import re
+import sys
+import urllib.request
+
+RUN_KEY = r"Software\Microsoft\Windows\CurrentVersion\Run"
+RUN_NAME = "ClaudePresence"
+MUTEX_NAME = "ClaudePresenceAppMutex"       # el instalador lo usa para saber si la app está abierta
+SHOW_EVENT = "Local\\ClaudePresenceShow"
+LANG_KEY = r"Software\ClaudePresence"       # el instalador guarda aquí el idioma elegido (InstallLang)
+_mutex = None
+
+
+def launch_command() -> str:
+    if getattr(sys, "frozen", False):
+        return f'"{sys.executable}" --minimized'
+    return f'"{sys.executable}" "{os.path.abspath(sys.argv[0])}" --minimized'
+
+
+def set_autostart(on: bool) -> bool:
+    if sys.platform != "win32":
+        return False
+    import winreg
+    try:
+        with winreg.OpenKey(winreg.HKEY_CURRENT_USER, RUN_KEY, 0, winreg.KEY_SET_VALUE) as k:
+            if on:
+                winreg.SetValueEx(k, RUN_NAME, 0, winreg.REG_SZ, launch_command())
+            else:
+                try:
+                    winreg.DeleteValue(k, RUN_NAME)
+                except FileNotFoundError:
+                    pass
+        return True
+    except OSError:
+        return False
+
+
+def autostart_enabled() -> bool:
+    if sys.platform != "win32":
+        return False
+    import winreg
+    try:
+        with winreg.OpenKey(winreg.HKEY_CURRENT_USER, RUN_KEY) as k:
+            winreg.QueryValueEx(k, RUN_NAME)
+            return True
+    except OSError:
+        return False
+
+
+def acquire_single_instance() -> bool:
+    """True si somos la primera instancia. Si no, avisa a la que ya corre para que se muestre."""
+    if sys.platform != "win32":
+        return True
+    global _mutex
+    k32 = ctypes.windll.kernel32
+    k32.CreateMutexW.restype = ctypes.c_void_p
+    _mutex = k32.CreateMutexW(None, False, MUTEX_NAME)
+    if k32.GetLastError() == 183:       # ERROR_ALREADY_EXISTS
+        ev = k32.OpenEventW(0x0002, False, SHOW_EVENT)
+        if ev:
+            k32.SetEvent(ev)
+            k32.CloseHandle(ev)
+        return False
+    return True
+
+
+def release_single_instance():
+    """Suelta el aviso de «estoy abierta» para que el instalador de una actualización no espere."""
+    global _mutex
+    if sys.platform == "win32" and _mutex:
+        ctypes.windll.kernel32.CloseHandle(ctypes.c_void_p(_mutex))
+        _mutex = None
+
+
+def installer_lang():
+    """Idioma elegido en el instalador ("es"/"en") o None."""
+    if sys.platform != "win32":
+        return None
+    import winreg
+    try:
+        with winreg.OpenKey(winreg.HKEY_CURRENT_USER, LANG_KEY) as k:
+            v = str(winreg.QueryValueEx(k, "InstallLang")[0]).lower()
+    except OSError:
+        return None
+    return "en" if v.startswith("en") else "es" if v.startswith("es") or v.startswith("sp") else None
+
+
+def create_show_event():
+    if sys.platform != "win32":
+        return None
+    return ctypes.windll.kernel32.CreateEventW(None, False, False, SHOW_EVENT)
+
+
+def wait_show_event(handle, ms=1000) -> bool:
+    return ctypes.windll.kernel32.WaitForSingleObject(handle, ms) == 0
+
+
+def parse_version(v: str):
+    return tuple(int(x) for x in re.findall(r"\d+", v or "")[:3]) or (0,)
+
+
+def split_notes(body: str):
+    """Notas de la release: líneas «- » en español y «+ » en inglés."""
+    es, en = [], []
+    for line in (body or "").splitlines():
+        line = line.strip()
+        if line.startswith("- ") or line.startswith("* "):
+            es.append(line[2:].strip())
+        elif line.startswith("+ "):
+            en.append(line[2:].strip())
+    return es[:12], en[:12]
+
+
+def _gh(url, timeout=6):
+    req = urllib.request.Request(url, headers={"User-Agent": "ClaudePresence", "Accept": "application/vnd.github+json"})
+    with urllib.request.urlopen(req, timeout=timeout) as r:
+        return json.load(r)
+
+
+def check_update(repo: str, current: str, timeout=6):
+    """Última release de GitHub. newer=True si es mayor que la instalada y trae instalador."""
+    try:
+        data = _gh(f"https://api.github.com/repos/{repo}/releases/latest", timeout)
+    except Exception as e:
+        return {"ok": False, "error": str(e)}
+    tag = str(data.get("tag_name", ""))
+    asset = next((a for a in data.get("assets") or []
+                  if a.get("name", "").lower().endswith(".exe") and "setup" in a.get("name", "").lower()), None)
+    es, en = split_notes(data.get("body") or "")
+    return {"ok": True, "latest": tag.lstrip("vV"), "url": data.get("html_url", ""),
+            "newer": bool(asset) and parse_version(tag) > parse_version(current),
+            "notes": es, "notesEn": en,
+            "download": (asset or {}).get("browser_download_url", ""), "size": (asset or {}).get("size", 0),
+            "sizeMB": round((asset or {}).get("size", 0) / 1e6, 1), "digest": (asset or {}).get("digest") or ""}
+
+
+def release_history(repo: str, timeout=6):
+    try:
+        rels = _gh(f"https://api.github.com/repos/{repo}/releases?per_page=30", timeout)
+    except Exception:
+        return {"ok": False, "releases": []}
+    out = []
+    for rel in rels:
+        if rel.get("draft") or rel.get("prerelease"):
+            continue
+        es, en = split_notes(rel.get("body") or "")
+        out.append({"version": str(rel.get("tag_name", "")).lstrip("vV"),
+                    "date": rel.get("published_at") or rel.get("created_at") or "", "notes": es, "notesEn": en})
+    out.sort(key=lambda x: parse_version(x["version"]), reverse=True)
+    return {"ok": True, "releases": out}

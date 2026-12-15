@@ -1,0 +1,119 @@
+<!DOCTYPE html>
+<html lang="es"><head><meta charset="utf-8"><title>Claude Presence</title>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="app.css"><script src="i18n.js"></script></head>
+<body><div class="app" id="app">
+<header>
+  <div class="brand"><img src="img/clawd_feliz.png" alt=""><div><b>Claude Presence</b><small id="ver"></small></div></div>
+  <div class="ghours off" id="ghours"><span class="gi">◷</span><div><b id="ghN">—</b><small data-t="gh_label"></small></div></div>
+  <nav id="nav"><div class="pill" id="pill"></div>
+    <button data-v="status" class="on" data-t="tab_status"></button><button data-v="activity" data-t="tab_activity"></button>
+    <button data-v="images" data-t="tab_images"></button><button data-v="music" data-t="tab_music"></button><button data-v="adv" data-t="tab_adv"></button></nav>
+  <div class="sp"></div>
+  <div class="live" id="live"><i></i><span id="liveT"></span></div>
+  <button class="support" id="btnSupport"><b>♥</b><span data-t="support"></span></button>
+  <button class="ibtn" id="btnSettings">⚙</button>
+</header>
+<main>
+<div class="upd" id="upd"><span id="updT"></span><span class="sp"></span><button class="btn" id="updGo" data-t="upd_get"></button></div>
+
+<section class="view on" id="v-status"><div class="grid">
+  <div class="stack">
+    <div class="card"><div class="hero"><img id="heroImg" src="img/clawd_vebien.png" alt=""><div><h2 id="heroT"></h2><p id="heroD"></p></div></div></div>
+    <div class="card"><div class="row"><div class="l"><label data-t="presence"></label><small data-t="presence_d"></small></div><label class="switch"><input type="checkbox" data-k="enabled"><i></i></label></div>
+      <div class="btns" style="margin-top:12px"><button class="btn" id="btnRefresh" data-t="refresh"></button><button class="btn ghost" id="btnDiag" data-t="diag"></button></div></div>
+    <div class="card"><h3 data-t="detected"></h3><br><div class="kv" id="kv"></div></div>
+  </div>
+  <div class="stack"><div class="card" id="card"><h3 data-t="preview"></h3><br>
+    <div class="dc"><h4 id="dcT"></h4><div class="r"><div class="art"><div class="big" id="dcBig"></div><div class="sm" id="dcSm"></div></div>
+    <div class="t"><b class="nm">Clawd</b><div id="dcD"></div><div id="dcS"></div><div class="el" id="dcE"></div></div></div></div>
+    <p class="d" id="dcNote" style="margin:12px 0 0"></p></div></div>
+</div></section>
+
+<section class="view" id="v-activity"><div class="grid">
+  <div class="stack">
+    <div class="card"><h3 data-t="act_t"></h3><p class="d" data-t="act_d"></p>
+      <div class="f"><span data-t="l_details"></span><input data-k="details"></div>
+      <div class="f"><span data-t="l_state"></span><input data-k="state"></div>
+      <div class="f"><span data-t="l_large"></span><input data-k="largeText"></div>
+      <div class="f"><span data-t="act_type"></span><select data-k="activityType" data-num="1"><option value="0" data-t="at0"></option><option value="2" data-t="at2"></option><option value="3" data-t="at3"></option><option value="5" data-t="at5"></option></select></div></div>
+    <div class="card"><h3 data-t="names"></h3><br>
+      <div class="grid" style="gap:10px"><div class="f"><span>Claude Code</span><input data-k="nameCode"></div><div class="f"><span>Claude Work</span><input data-k="nameWork"></div>
+      <div class="f"><span>Claude Desktop</span><input data-k="nameDesktop"></div><div class="f"><span>Claude Web</span><input data-k="nameWeb"></div>
+      <div class="f"><span data-t="st_working"></span><input data-k="statusWorking"></div><div class="f"><span data-t="st_idle"></span><input data-k="statusIdle"></div>
+      <div class="f"><span data-t="st_open"></span><input data-k="statusOpen"></div></div></div>
+  </div>
+  <div class="stack">
+    <div class="card"><h3 data-t="show"></h3><br>
+      <div class="row"><label data-t="show_elapsed"></label><label class="switch"><input type="checkbox" data-k="showElapsed"><i></i></label></div>
+      <div class="row"><label data-t="show_project"></label><label class="switch"><input type="checkbox" data-k="showProject"><i></i></label></div>
+      <div class="row"><label data-t="show_model"></label><label class="switch"><input type="checkbox" data-k="showModel"><i></i></label></div>
+      <div class="row"><label data-t="hide_nothing"></label><label class="switch"><input type="checkbox" data-k="hideWhenNothing"><i></i></label></div></div>
+    <div class="card"><h3 data-t="detect"></h3><br>
+      <div class="row"><label>Claude Code</label><label class="switch"><input type="checkbox" data-k="detectCode"><i></i></label></div>
+      <div class="row"><label>Claude Work</label><label class="switch"><input type="checkbox" data-k="detectWork"><i></i></label></div>
+      <div class="row"><label>Claude Desktop</label><label class="switch"><input type="checkbox" data-k="detectDesktop"><i></i></label></div>
+      <div class="row"><label>claude.ai (web)</label><label class="switch"><input type="checkbox" data-k="detectWeb"><i></i></label></div></div>
+    <div class="card"><h3 data-t="btn_t"></h3><br><div class="f"><span data-t="btn_label"></span><input data-k="buttonLabel" maxlength="32"></div><div class="f"><span data-t="btn_url"></span><input data-k="buttonUrl"></div></div>
+    <div class="card"><h3 data-t="vars_t"></h3><br><table class="vars"><tbody id="vars"></tbody></table></div>
+  </div>
+</div></section>
+
+<section class="view" id="v-images"><div class="stack">
+  <div class="card"><h3 data-t="img_t"></h3><p class="d" data-t="img_d"></p>
+    <div class="grid"><div class="f"><span data-t="img_large"></span><input data-k="largeImage"></div>
+    <div class="row" style="border:0"><label data-t="img_small_show"></label><label class="switch"><input type="checkbox" data-k="showSmall"><i></i></label></div></div></div>
+  <div class="card"><div class="sprites" id="sprites"></div></div>
+</div></section>
+
+<section class="view" id="v-music"><div class="grid"><div class="stack">
+  <div class="card"><h3 data-t="mus_t"></h3><p class="d" data-t="mus_d"></p>
+    <div class="row"><label data-t="mus_show"></label><label class="switch"><input type="checkbox" data-k="showMusic"><i></i></label></div>
+    <div class="row"><label data-t="mus_hover"></label><label class="switch"><input type="checkbox" data-k="musicInHover"><i></i></label></div>
+    <div class="row"><label data-t="mus_state"></label><label class="switch"><input type="checkbox" data-k="musicInState"><i></i></label></div>
+    <div class="f" style="margin-top:12px"><span data-t="mus_line"></span><input data-k="musicLine"></div>
+    <div class="f"><span data-t="mus_only"></span><input data-k="musicOnly"><small style="color:var(--mut)" data-t="mus_only_d"></small></div></div></div>
+  <div class="stack"><div class="card"><h3 data-t="mus_now"></h3><br><div class="hero"><img src="img/clawd_enamorado.png" alt=""><div><h2 id="npT" style="font-size:16px"></h2><p id="npA"></p></div></div></div></div>
+</div></section>
+
+<section class="view" id="v-adv"><div class="grid"><div class="stack">
+  <div class="card"><h3 data-t="adv_t"></h3><br>
+    <div class="row"><div class="l"><label data-t="t_update"></label></div><div class="c n"><input type="number" min="2" max="120" data-k="updateSeconds" data-num="1"></div><span class="chip" data-t="secs"></span></div>
+    <div class="row"><div class="l"><label data-t="t_live"></label><small data-t="live_d"></small></div><div class="c n"><input type="number" min="1" max="60" data-k="livenessSeconds" data-num="1"></div><span class="chip" data-t="secs"></span></div>
+    <div class="row"><div class="l"><label data-t="t_idle"></label></div><div class="c n"><input type="number" min="5" max="900" data-k="idleSeconds" data-num="1"></div><span class="chip" data-t="secs"></span></div></div>
+  <div class="card"><div class="f"><span data-t="cid"></span><input data-k="clientId" id="cid" inputmode="numeric"></div><p class="d" data-t="cid_d"></p><button class="btn ghost" id="btnPortal" data-t="cid_open"></button></div>
+</div><div class="stack"><div class="card"><div class="f"><span data-t="extra"></span><input data-k="extraPaths"></div><p class="d" data-t="extra_d"></p></div>
+  <div class="card"><h3 data-t="about"></h3><br><div class="kv"><span data-t="version"></span><span id="aboutV"></span></div><br>
+    <div class="btns"><button class="btn ghost" id="btnRepo" data-t="repo"></button><button class="btn ghost" id="btnCheck" data-t="check"></button></div><p class="d" style="margin-top:14px" data-t="disclaimer"></p></div></div>
+</div></section>
+</main>
+
+<button class="help" id="btnHelp">?</button>
+<div class="scrim" id="scrim"></div>
+<aside class="drawer" id="drawer"><header><b data-t="set_t"></b><span class="sp"></span><button class="ibtn" id="btnCloseDrawer">✕</button></header><div class="body">
+  <h5 data-t="lang"></h5><div class="opts" id="oLang"><button class="opt" data-v="es">Español</button><button class="opt" data-v="en">English</button></div>
+  <h5 data-t="size"></h5><div class="opts" id="oScale"><button class="opt" data-v="0.9">90%</button><button class="opt" data-v="1">100%</button><button class="opt" data-v="1.15">115%</button><button class="opt" data-v="1.3">130%</button></div>
+  <h5 data-t="theme"></h5><div class="themes" id="oTheme">
+    <button class="theme" data-v="gray"><span style="background:#141416"></span><i data-t="th_gray"></i></button><button class="theme" data-v="oled"><span style="background:#000"></span><i data-t="th_oled"></i></button>
+    <button class="theme" data-v="slate"><span style="background:#0f141b"></span><i data-t="th_slate"></i></button><button class="theme" data-v="warm"><span style="background:#17130f"></span><i data-t="th_warm"></i></button></div>
+  <h5 data-t="motion"></h5><div class="opts" id="oMotion"><button class="opt" data-v="full" data-t="m_full"></button><button class="opt" data-v="reduced" data-t="m_red"></button></div>
+  <h5 data-t="sys"></h5>
+  <div class="row"><label data-t="autostart"></label><label class="switch"><input type="checkbox" data-k="autostart"><i></i></label></div>
+  <div class="row"><label data-t="min_start"></label><label class="switch"><input type="checkbox" data-k="startMinimized"><i></i></label></div>
+  <div class="row"><label data-t="close_tray"></label><label class="switch"><input type="checkbox" data-k="closeToTray"><i></i></label></div>
+  <div class="row"><label data-t="chk_upd"></label><label class="switch"><input type="checkbox" data-k="checkUpdates"><i></i></label></div>
+  <div class="row"><div class="l"><label data-t="gh_set"></label><small data-t="gh_set_d"></small></div><label class="switch"><input type="checkbox" data-k="onlineCounter"><i></i></label></div>
+  <div class="btns" style="margin-top:18px;flex-direction:column;align-items:stretch">
+    <button class="btn ghost" id="btnTut" data-t="tut_again"></button><button class="btn ghost" id="btnData" data-t="data_folder"></button><button class="btn ghost danger" id="btnReset" data-t="reset"></button></div>
+</div></aside>
+
+<div class="dialog" id="dSupport"><div class="box"><div class="heart">♥</div><h3 data-t="support_t" style="text-align:center"></h3><p data-t="support_d" style="text-align:center"></p>
+  <div class="btns" style="justify-content:center"><button class="btn" id="supGo" data-t="support_go"></button><button class="btn ghost" data-close data-t="close"></button></div></div></div>
+<div class="dialog" id="dDiag"><div class="box" style="width:min(720px,94vw)"><h3 data-t="diag"></h3><pre id="diagTxt"></pre><div class="btns"><button class="btn" id="diagCopy" data-t="copy"></button><button class="btn ghost" data-close data-t="close"></button></div></div></div>
+<div class="dialog" id="dConfirm"><div class="box"><p id="cfQ" style="color:var(--txt)"></p><div class="btns"><button class="btn" id="cfOk">OK</button><button class="btn ghost" data-close data-t="close"></button></div></div></div>
+<div class="tut" id="tut"><div class="tut-spot" id="tutSpot"></div><div class="tut-card" id="tutCard"><h4 id="tutH"></h4><p id="tutP"></p>
+  <div class="tut-foot"><span id="tutN"></span><span class="btns"><button class="tut-btn" id="tutSkip"></button><button class="tut-btn" id="tutPrev"></button><button class="tut-btn" id="tutNext"></button></span></div></div></div>
+<div class="dialog" id="dUpd"><div class="box" id="updBox"></div></div>
+<div class="toast" id="toast"></div>
+</div>
+<script src="app.js"></script></body></html>

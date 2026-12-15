@@ -1,0 +1,147 @@
+(()=>{
+const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
+let S={config:{ui:{}},runtime:{}},lang="es",api=null,pvTimer=null,saveTimer=null,booted=false;
+const t=k=>(I18N[lang]||I18N.es)[k]??k;
+const MOODS=[["smallHello","mood_hello","clawd_feliz"],["smallSubagents","mood_subagents","clawd_estrellas"],["smallWorking","mood_working","clawd_programacion"],["smallIdle","mood_idle","clawd_durmiendo"],["smallOpen","mood_open","clawd_vebien"],["smallWeb","mood_web","clawd_conlentes"]];
+const MOOD_IMG={hello:"clawd_feliz",subagents:"clawd_estrellas",working:"clawd_programacion",idle:"clawd_durmiendo",open:"clawd_vebien",web:"clawd_conlentes"};
+const VARS_L={es:[["{app}","Claude Code"],["{model}","Opus 5.5"],["{project}","MiProyecto"],["{status}","Trabajando"],["{subagents}","+2 subagentes"],["{sessions}","1"],["{music}","♪ Canción - Artista"],["{title}","Canción"],["{artist}","Artista"],["{album}","Álbum"]],
+  en:[["{app}","Claude Code"],["{model}","Opus 5.5"],["{project}","MyProject"],["{status}","Working"],["{subagents}","+2 subagents"],["{sessions}","1"],["{music}","♪ Song - Artist"],["{title}","Song"],["{artist}","Artist"],["{album}","Album"]]};
+const esc=x=>String(x??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const LOC=()=>lang==="en"?"en-US":"es-PE";
+const call=async(n,...a)=>{try{return api?await api[n](...a):null}catch(e){return null}};
+function toast(m){const e=$("#toast");e.textContent=m;e.classList.add("on");clearTimeout(e._t);e._t=setTimeout(()=>e.classList.remove("on"),1800)}
+
+function applyI18n(){document.documentElement.lang=lang;
+  $$("[data-t]").forEach(e=>e.textContent=t(e.dataset.t));
+  $("#vars").innerHTML=(VARS_L[lang]||VARS_L.es).map(v=>`<tr><td>${v[0]}</td><td>${v[1]}</td></tr>`).join("");
+  $("#btnSettings").title=t("settings");$("#btnHelp").title=t("help");$("#ghours").title=t("gh_tip");movePill(false);renderState();renderHours()}
+function applyUi(){const u=S.config.ui||{};lang=u.lang||"es";
+  document.documentElement.dataset.theme=u.theme||"gray";document.documentElement.dataset.motion=u.motion||"full";
+  document.documentElement.style.setProperty("--z",u.scale||"1");
+  const mark=(id,v)=>$$(id+" [data-v]").forEach(b=>b.classList.toggle("on",b.dataset.v==String(v)));
+  mark("#oLang",lang);mark("#oScale",u.scale||"1");mark("#oTheme",u.theme||"gray");mark("#oMotion",u.motion||"full")}
+function bindFields(){$$("[data-k]").forEach(el=>{const k=el.dataset.k,v=S.config[k];if(document.activeElement===el)return;
+  if(el.type==="checkbox")el.checked=!!v;else el.value=v??""});}
+function formValues(){const o={};$$("[data-k]").forEach(el=>{const k=el.dataset.k;
+  o[k]=el.type==="checkbox"?el.checked:(el.dataset.num?Number(el.value):el.value)});return o}
+function onEdit(e){const hk=e&&e.target&&e.target.dataset.k==="onlineCounter";clearTimeout(saveTimer);saveTimer=setTimeout(async()=>{const r=await call("set_config",formValues());if(r)S.config=r.config;schedulePreview();if(hk)loadHours()},350);schedulePreview()}
+function schedulePreview(){clearTimeout(pvTimer);pvTimer=setTimeout(renderPreview,120)}
+
+function assetUrl(){return null}
+async function renderPreview(){const r=await call("preview",formValues())||mockPreview();const a=r.activity||{};
+  $("#dcT").textContent=t("playing");$("#dcD").textContent=a.details||"";$("#dcS").textContent=a.state||"";
+  const el=$("#dcE");el.textContent=a.start?"00:"+String(Math.max(0,Math.floor((Date.now()/1000-a.start)%3600/60))).padStart(2,"0")+" min":"";
+  const big=$("#dcBig");big.style.cssText="background:#1f1a17 url(img/claude_logo.png) center/62% no-repeat;image-rendering:pixelated";big.title=a.large_text||"";
+  const sm=$("#dcSm");sm.style.cssText=a.small_image?`background:#1f1a17 url(img/${MOOD_IMG[r.mood]||"clawd_vebien"}.png) center/80% no-repeat`:"display:none";
+  $("#dcNote").textContent=r.sample?t("sample"):""}
+function mockPreview(){return{activity:{details:"Claude Code · Opus 5.5",state:lang==="en"?"Working · MyProject":"Trabajando · MiProyecto",start:Date.now()/1000-60,small_image:"x"},mood:"working",sample:true}}
+
+/* Horas Totales Globales (contador online en Cloudflare) */
+let GH=null;
+function renderHours(){const box=$("#ghours"),n=$("#ghN");if(!box)return;
+  if(!GH||!GH.enabled){box.classList.add("off");n.textContent=GH&&GH.enabled===false?t("gh_off"):"—";return}
+  if(!GH.online){box.classList.add("off");n.textContent=t("gh_wait");return}
+  box.classList.remove("off");const txt=Number(GH.hours||0).toLocaleString(LOC());
+  if(n.textContent!==txt){n.textContent=txt;n.classList.remove("bump");void n.offsetWidth;n.classList.add("bump")}
+  box.title=t("gh_tip")+(GH.people?` (${Number(GH.people).toLocaleString(LOC())} ${t("gh_people")})`:"")}
+async function loadHours(){const r=await call("get_global_hours");if(r){GH=r;renderHours()}}
+
+/* actualizaciones (como FollowLog): aviso con novedades, descarga con progreso e instalación silenciosa */
+let UPD=null,updShown=false;
+const notesOf=v=>{const l=lang==="en"&&v.notesEn&&v.notesEn.length?v.notesEn:v.notes;return l&&l.length?l:[t("upd_generic")]};
+function updBox(html){$("#updBox").innerHTML=html;openD("#dUpd");return $("#updBox")}
+function showUpdate(info){UPD=info;
+  const b=updBox(`<h3>${t("upd_title")} · v${esc(info.latest)}</h3><p>${t("version")} ${esc(S.version||"")} → ${esc(info.latest)}${info.sizeMB?" · "+info.sizeMB+" MB":""}</p>
+    <ul class="notes">${notesOf(info).map(n=>`<li>${esc(n)}</li>`).join("")}</ul>
+    <div class="btns"><button class="btn" id="uGo">${t("upd_now")}</button><button class="btn ghost" id="uLater">${t("upd_later")}</button></div>`);
+  b.querySelector("#uLater").onclick=()=>$("#dUpd").classList.remove("on");
+  b.querySelector("#uGo").onclick=async()=>{
+    if(info.canInstall===false){call("open_url",info.url);toast(t("upd_dev"));return}
+    const d=updBox(`<h3>v${esc(info.latest)}</h3><p>${t("upd_dl")}</p><div class="bar"><i></i></div><div class="mb">0 ${t("upd_of")} ${info.sizeMB||"?"} MB</div>`);
+    const bar=d.querySelector(".bar i"),mb=d.querySelector(".mb"),f=x=>(x/1e6).toFixed(1);
+    window.onUpdateEvent=(k,p)=>{
+      if(k==="progress"&&p.total){bar.style.width=(p.got/p.total*100).toFixed(1)+"%";mb.textContent=`${f(p.got)} ${t("upd_of")} ${f(p.total)} MB`}
+      if(k==="installing")updBox(`<h3>${t("upd_inst")}</h3><p>${t("upd_inst_d")}</p>`);
+      if(k==="error"){$("#dUpd").classList.remove("on");toast(p.error)}};
+    const r=await call("start_update");if(!r||!r.ok){$("#dUpd").classList.remove("on");toast((r&&r.error)||t("upd_fail"))}}}
+async function showUpToDate(){
+  const b=updBox(`<h3>${t("upd_ok")}</h3><p>${t("upd_uptodate_d")} (${esc(S.version||"")}).</p><h5>${t("upd_hist")}</h5><div class="vhist"><p>${t("upd_loading")}</p></div><div class="btns"><button class="btn" data-x>${t("close")}</button></div>`);
+  b.querySelector("[data-x]").onclick=()=>$("#dUpd").classList.remove("on");
+  const r=await call("get_release_history"),list=(r&&r.releases)||[],box=b.querySelector(".vhist");
+  if(!list.length){box.innerHTML=`<p>${t("upd_nohist")}</p>`;return}
+  const fecha=iso=>{const d=new Date(iso);return isNaN(d)?"":d.toLocaleDateString(LOC(),{day:"numeric",month:"short",year:"numeric"})};
+  box.innerHTML=list.map(v=>`<div class="hcard${v.version===S.version?" cur":""}"><div class="hv">v${esc(v.version)}${v.version===S.version?" · "+t("upd_cur"):""}</div><div class="hd">${esc(fecha(v.date))}</div><ul>${notesOf(v).map(n=>`<li>${esc(n)}</li>`).join("")}</ul></div>`).join("")}
+
+function renderSprites(){$("#sprites").innerHTML=MOODS.map(([k,lab,img])=>`<div class="sprite"><img src="img/${img}.png" alt=""><small>${t(lab)}</small><input data-k="${k}" value="${(S.config[k]||"").replace(/"/g,"&quot;")}"></div>`).join("");
+  $$("#sprites [data-k]").forEach(e=>e.addEventListener("input",onEdit))}
+function renderState(){const rt=S.runtime||{},code=rt.code||"starting";
+  const live=$("#live"),lt={active:"live_on",paused:"live_paused",nothing:"live_none",discord_off:"live_dc",starting:"live_start"}[code]||"live_start";
+  live.className="live "+(code==="active"?"ok":code==="paused"||code==="starting"?"":"warn");$("#liveT").textContent=t(lt);
+  const hk={active:"on",paused:"paused",nothing:"none",discord_off:"dc",starting:"none"}[code]||"none";
+  $("#heroT").textContent=t("hero_"+hk);$("#heroD").textContent=t("hero_"+hk+"_d");
+  $("#heroImg").src="img/"+({active:MOOD_IMG[rt.mood]||"clawd_vebien",paused:"clawd_haro",nothing:"clawd_quinandoojo",discord_off:"clawd_miradaabajo"}[code]||"clawd_vebien")+".png";
+  const d=rt.detected;const rows=[[t("discord"),`<span class="dot ${rt.discord?"ok":"bad"}"></span>${rt.discord?t("yes")+(rt.discordUser?" · "+rt.discordUser:""):t("no")}`]];
+  if(d){rows.push([t("src"),{code:"Claude Code",work:"Claude Work",desktop:"Claude Desktop",web:"claude.ai"}[d.source]||d.source],[t("model"),d.model||"—"],[t("project"),d.project||"—"],[t("status"),d.status],[t("subs"),d.subagents||0])}
+  else rows.push([t("src"),"—"]);
+  $("#kv").innerHTML=rows.map(r=>`<span>${r[0]}</span><span>${r[1]}</span>`).join("");
+  const np=rt.music;$("#npT").textContent=np?np.title:t("mus_none");$("#npA").textContent=np?[np.artist,np.album].filter(Boolean).join(" · "):""}
+async function poll(){const s=await call("get_state");if(s){S.runtime=s.runtime;S.version=s.version;renderState();
+  if(s.update&&s.update.newer){$("#upd").classList.add("on");$("#updT").textContent=t("upd_new")+" · v"+s.update.latest;$("#updGo").onclick=()=>showUpdate(s.update);
+    if(!updShown){updShown=true;showUpdate(s.update)}}}}
+
+let pillPos=null;function movePill(anim=true){const on=$("#nav button.on"),p=$("#pill");if(!on)return;
+  p.style.left=on.offsetLeft+"px";p.style.width=on.offsetWidth+"px";if(anim){p.classList.remove("sq");void p.offsetWidth;p.classList.add("sq")}}
+function go(v){$$("#nav button").forEach(b=>b.classList.toggle("on",b.dataset.v===v));$$(".view").forEach(x=>x.classList.toggle("on",x.id==="v-"+v));movePill();if(v==="status")schedulePreview()}
+async function setUi(patch){S.config.ui={...S.config.ui,...patch};applyUi();applyI18n();renderSprites();const r=await call("set_ui",patch);
+  if(r&&r.config){S.config=r.config;bindFields()}schedulePreview()}
+function openD(id){$(id).classList.add("on")}
+function confirmBox(q,fn){$("#cfQ").textContent=q;openD("#dConfirm");$("#cfOk").onclick=()=>{$("#dConfirm").classList.remove("on");fn()}}
+function drawer(on){$("#drawer").classList.toggle("on",on);$("#scrim").classList.toggle("on",on)}
+
+/* tutorial */
+let ti=0;function tutShow(){const steps=t("tut"),[sel,h,p]=steps[ti];
+  if(sel==="nav"||ti<0)go("status");if(sel==="#card"||sel===".live"||sel===".support"||sel==="#btnSettings"||sel==="#btnRefresh")go("status");
+  const el=$(sel)||$("#nav"),r=el.getBoundingClientRect(),z=parseFloat(getComputedStyle(document.documentElement).getPropertyValue("--z"))||1,pad=8,sp=$("#tutSpot");
+  sp.style.cssText=`left:${r.left*z-pad}px;top:${r.top*z-pad}px;width:${r.width*z+pad*2}px;height:${r.height*z+pad*2}px`;
+  const c=$("#tutCard");let x=r.left*z,y=r.bottom*z+18;if(y+190>innerHeight)y=r.top*z-200;x=Math.max(14,Math.min(innerWidth-344,x));c.style.left=x+"px";c.style.top=Math.max(14,y)+"px";
+  $("#tutH").textContent=h;const pe=$("#tutP");pe.textContent=p;pe.style.animation="none";void pe.offsetWidth;pe.style.animation="";
+  $("#tutN").textContent=`${ti+1}/${steps.length}`;$("#tutPrev").textContent=t("tut_prev");$("#tutPrev").style.visibility=ti?"visible":"hidden";
+  $("#tutNext").textContent=ti===steps.length-1?t("tut_end"):t("tut_next");$("#tutSkip").textContent=t("tut_skip")}
+function tutStart(){ti=0;drawer(false);$("#tut").classList.add("on");tutShow()}
+async function tutEnd(){$("#tut").classList.remove("on");await call("set_config",{tutorialDone:true})}
+
+function wire(){
+  $$("#nav button").forEach(b=>b.onclick=()=>go(b.dataset.v));
+  $$("[data-k]").forEach(e=>e.addEventListener(e.type==="checkbox"||e.tagName==="SELECT"?"change":"input",onEdit));
+  $("#btnSettings").onclick=()=>drawer(true);$("#btnCloseDrawer").onclick=()=>drawer(false);$("#scrim").onclick=()=>drawer(false);
+  $("#btnSupport").onclick=()=>openD("#dSupport");$("#supGo").onclick=()=>call("open_url",S.supportUrl);
+  $$("[data-close]").forEach(b=>b.onclick=()=>b.closest(".dialog").classList.remove("on"));
+  $$(".dialog").forEach(d=>d.addEventListener("mousedown",e=>{if(e.target===d)d.classList.remove("on")}));
+  $("#btnRefresh").onclick=async()=>{await call("refresh");toast(t("refreshed"));setTimeout(poll,900)};
+  $("#btnDiag").onclick=async()=>{$("#diagTxt").textContent="…";openD("#dDiag");$("#diagTxt").textContent=(await call("diagnostics"))||"—"};
+  $("#diagCopy").onclick=async()=>{try{await navigator.clipboard.writeText($("#diagTxt").textContent);toast(t("copied"))}catch(e){}};
+  $("#oLang").onclick=e=>e.target.dataset.v&&setUi({lang:e.target.dataset.v});
+  $("#oScale").onclick=e=>e.target.dataset.v&&setUi({scale:e.target.dataset.v});
+  $("#oTheme").onclick=e=>{const b=e.target.closest("[data-v]");b&&setUi({theme:b.dataset.v})};
+  $("#oMotion").onclick=e=>e.target.dataset.v&&setUi({motion:e.target.dataset.v});
+  $("#btnHelp").onclick=tutStart;$("#btnTut").onclick=tutStart;
+  $("#tutNext").onclick=()=>{if(ti>=t("tut").length-1)tutEnd();else{ti++;tutShow()}};$("#tutPrev").onclick=()=>{ti=Math.max(0,ti-1);tutShow()};$("#tutSkip").onclick=tutEnd;
+  $("#btnPortal").onclick=()=>call("open_url","https://discord.com/developers/applications");
+  $("#btnRepo").onclick=()=>call("open_url",S.repoUrl);$("#btnData").onclick=()=>call("open_data_folder");
+  $("#btnCheck").onclick=async()=>{const r=await call("check_update");if(!r||!r.ok){toast(t("upd_fail"));return}if(r.newer){updShown=true;showUpdate(r)}else showUpToDate();poll()};
+  $("#ver").style.cursor="pointer";$("#ver").onclick=()=>UPD?showUpdate(UPD):$("#btnCheck").click();
+  $("#btnReset").onclick=()=>confirmBox(t("reset_q"),async()=>{const r=await call("reset_config");if(r){S.config=r.config;applyUi();applyI18n();bindFields();renderSprites();toast(t("done"))}});
+  addEventListener("resize",()=>movePill(false));
+  addEventListener("keydown",e=>{if(e.key==="Escape"){drawer(false);$$(".dialog.on").forEach(d=>d.classList.remove("on"))}});
+}
+async function boot(){if(booted)return;booted=true;api=window.pywebview&&window.pywebview.api;
+  const s=api?await call("get_state"):null;
+  if(s){S={...S,...s}}else{GH={enabled:true,online:true,hours:12480,people:37};S.config={...Object.fromEntries([["enabled",true],["details","{app} · {model}"],["state","{status} · {project} {subagents}"],["largeText","Claude Presence"],["showElapsed",true],["showMusic",true]]),ui:{lang:"es",theme:"gray",scale:"1",motion:"full"},tutorialDone:true};S.version="dev";S.runtime={code:"nothing"}}
+  $("#ver").textContent="v"+(S.version||"");$("#aboutV").textContent=S.version||"";
+  applyUi();wire();applyI18n();renderSprites();bindFields();renderPreview();
+  requestAnimationFrame(()=>{movePill(false);setTimeout(()=>{$("#pill").style.opacity=1},50)});
+  setInterval(poll,2000);loadHours();setInterval(loadHours,60000);setInterval(()=>{if($("#v-status").classList.contains("on"))renderPreview()},30000);
+  if(!S.config.tutorialDone)setTimeout(tutStart,700)}
+window.addEventListener("pywebviewready",boot);
+window.addEventListener("DOMContentLoaded",()=>setTimeout(()=>{if(!window.pywebview)boot()},400));
+})();

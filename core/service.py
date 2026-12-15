@@ -1,0 +1,162 @@
+"""Servicio de fondo: revisa qué hace Claude y mantiene la actividad de Discord."""
+import threading
+import time
+
+from . import media as media_mod
+from .config import Config
+from .detect import GRACE, Candidate, Detector
+from .discord import Rpc
+from .presence import build_activity
+
+
+class Service:
+    def __init__(self, cfg: Config, detector=None, rpc=None, media_fn=None, clock=time.time):
+        self.cfg = cfg
+        self.detector = detector or Detector()
+        self.rpc = rpc or Rpc()
+        self.media_fn = media_fn or media_mod.now_playing
+        self.clock = clock
+        self._lock = threading.RLock()      # serializa tick/liveness (trabajo lento)
+        self._rt_lock = threading.Lock()    # solo para leer/escribir el estado que ve la interfaz (rápido)
+        self._stop = threading.Event()
+        self._wake = threading.Event()
+        self._threads = []
+        self._last_json = ""
+        self._last_try = 0.0
+        self._cur_source = ""
+        self._start_unix = int(clock())
+        self._last_alive = None
+        self.rt = {
+            "code": "starting", "shown": False, "detected": None, "mood": None, "activity": None,
+            "music": None, "startUnix": self._start_unix, "lastCheck": 0,
+        }
+
+    # ---------- ciclo de vida ----------
+    def start(self):
+        for target in (self._main_loop, self._liveness_loop):
+            t = threading.Thread(target=target, daemon=True)
+            t.start()
+            self._threads.append(t)
+
+    def stop(self):
+        self._stop.set()
+        self._wake.set()
+        with self._lock:
+            self.clear_presence("stopped")
+            self.rpc.close()
+
+    def refresh(self):
+        """Fuerza una revisión inmediata (botón «Actualizar ahora»)."""
+        self._last_json = ""
+        self._last_try = 0.0
+        self._wake.set()
+
+    # ---------- bucles ----------
+    def _main_loop(self):
+        while not self._stop.is_set():
+            try:
+                self.tick()
+            except Exception:
+                pass
+            self._wake.wait(self.cfg.get("updateSeconds"))
+            self._wake.clear()
+
+    def _liveness_loop(self):
+        """Segundo reloj, más rápido: comprueba que Claude sigue abierto y limpia Discord al cerrarlo."""
+        while not self._stop.wait(self.cfg.get("livenessSeconds")):
+            try:
+                self.liveness_tick()
+            except Exception:
+                pass
+
+    # ---------- lógica ----------
+    def _set(self, **kw):
+        with self._rt_lock:
+            self.rt.update(kw)
+            self.rt["lastCheck"] = self.clock()
+
+    def clear_presence(self, code="nothing"):
+        with self._lock:
+            if self.rpc.connected and self._last_json:
+                self.rpc.clear()
+            self._last_json = ""
+            self._cur_source = ""
+            self._set(code=code, shown=False, activity=None, detected=None, mood=None)
+
+    def liveness_tick(self):
+        cfg = self.cfg.all()
+        with self._lock:
+            if not cfg["enabled"]:
+                return
+            ps = self.detector.process_state(cfg)
+            now = self.clock()
+            if self._last_alive is not None and ps.alive != self._last_alive:
+                self._wake.set()                        # Claude se abrió o se cerró: reaccionar ya
+            self._last_alive = ps.alive
+            if self.rt["shown"] and not ps.alive and now - self.detector.last_activity_ts > GRACE:
+                self.clear_presence("nothing")
+
+    def tick(self):
+        cfg = self.cfg.all()
+        with self._lock:
+            if not cfg["enabled"]:
+                self.clear_presence("paused")
+                return
+            now = self.clock()
+            st = self.detector.state(cfg, now=now)
+            np = self.media_fn(cfg["musicOnly"]) if cfg["showMusic"] else None
+            self._set(music=np)
+            if st is None:
+                if cfg["hideWhenNothing"]:
+                    self.clear_presence("nothing")
+                    self._set(music=np)
+                    return
+                st = Candidate("desktop", 0, "idle")
+
+            cid = self.cfg.client_id()
+            if self.rpc.connected and self.rpc.client_id != cid:
+                self.rpc.close()
+            if not self.rpc.connected:
+                if now - self._last_try >= 15:
+                    self._last_try = now
+                    self.rpc.connect(cid)
+                if not self.rpc.connected:
+                    self._set(code="discord_off", detected=st.as_dict(), shown=False)
+                    return
+
+            if st.source != self._cur_source:
+                self._cur_source = st.source
+                self._start_unix = int(now)
+            act, mood = build_activity(st.as_dict(), cfg, np, self._start_unix, now)
+            key = repr(sorted(act.items(), key=lambda kv: kv[0]))
+            if key != self._last_json:
+                if self.rpc.update(act):
+                    self._last_json = key
+                else:
+                    self._set(code="discord_off", detected=st.as_dict(), shown=False)
+                    return
+            self._set(code="active", shown=True, detected=st.as_dict(), mood=mood,
+                      activity=act, startUnix=self._start_unix)
+
+    # ---------- para la interfaz ----------
+    def snapshot(self):
+        with self._rt_lock:
+            rt = dict(self.rt)
+        rt["discord"] = self.rpc.connected
+        rt["discordUser"] = self.rpc.user
+        return rt
+
+    def preview(self, patch: dict):
+        cfg = {**self.cfg.all(), **(patch or {})}
+        with self._rt_lock:
+            det = self.rt.get("detected")
+            np = self.rt.get("music")
+            start0 = self.rt.get("startUnix")
+        en = (cfg.get("ui") or {}).get("lang") == "en"
+        sample_np = np or ({"title": "Sample song", "artist": "Artist", "album": "Album"} if en else
+                           {"title": "Canción de ejemplo", "artist": "Artista", "album": "Álbum"})
+        st = det or {"source": "code", "status": "working", "model": "Opus 5.5",
+                     "project": "MyProject" if en else "MiProyecto", "subagents": 2, "sessions": 1}
+        start = start0 or int(self.clock())
+        act, mood = build_activity(st, cfg, sample_np, start - 60)
+        return {"activity": act, "mood": mood, "sample": det is None}

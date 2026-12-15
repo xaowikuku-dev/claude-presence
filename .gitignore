@@ -1,0 +1,23 @@
+__pycache__/
+*.pyc
+build/
+dist/
+*.spec
+*.lnk
+.venv/
+venv/
+.pytest_cache/
+# Datos personales: nunca se suben
+config.json
+*.log
+datos/
+.env
+# Archivos de la versión antigua (PowerShell)
+ClaudePresence.ps1
+Iniciar Claude Presence.vbs
+LEEME.md
+Imagenes/
+Clawd_Feliz.ico
+# Contador (Cloudflare)
+node_modules/
+.wrangler/

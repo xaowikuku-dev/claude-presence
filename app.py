@@ -1,0 +1,386 @@
+"""Claude Presence: muestra en tu perfil de Discord que usas Claude.
+
+Python 3.11 + pywebview (WebView2) + bandeja del sistema. La interfaz está en ui/index.html.
+"""
+APP_VERSION = "1.0.0"
+UPDATE_REPO = "xaowikuku-dev/claude-presence"
+REPO_URL = "https://github.com/xaowikuku-dev/claude-presence"
+SUPPORT_URL = "https://link.mercadopago.com.pe/followlog"
+DISCORD_PORTAL_URL = "https://discord.com/developers/applications"
+OPEN_URL_OK = (REPO_URL, SUPPORT_URL, DISCORD_PORTAL_URL, "https://github.com/xaowikuku-dev")
+
+import json
+import os
+import sys
+import threading
+import time
+import urllib.request
+import webbrowser
+from pathlib import Path
+
+from core import system
+from core.config import DEFAULT_CLIENT_ID, Config, data_dir
+from core.counter import Counter
+from core.diagnostics import build_report
+from core.service import Service
+
+FROZEN = bool(getattr(sys, "frozen", False))
+
+TRAY_TEXT = {
+    "es": {"open": "Abrir Claude Presence", "refresh": "Actualizar ahora", "enabled": "Presencia activada",
+           "autostart": "Iniciar con Windows", "quit": "Salir",
+           "active": "Mostrando actividad", "paused": "Pausado", "nothing": "Claude no detectado",
+           "discord_off": "Discord no detectado", "starting": "Iniciando…", "stopped": "Detenido"},
+    "en": {"open": "Open Claude Presence", "refresh": "Refresh now", "enabled": "Presence enabled",
+           "autostart": "Start with Windows", "quit": "Quit",
+           "active": "Showing activity", "paused": "Paused", "nothing": "Claude not detected",
+           "discord_off": "Discord not detected", "starting": "Starting…", "stopped": "Stopped"},
+}
+
+MOOD_ICON = {"hello": "clawd_feliz", "subagents": "clawd_estrellas", "working": "clawd_programando",
+             "idle": "clawd_durmiendo", "open": "clawd_vebien", "web": "clawd_conlentes"}
+CODE_ICON = {"paused": "clawd_haro", "nothing": "clawd_quinandoojo", "discord_off": "clawd_miradaabajo",
+             "starting": "clawd_vebien", "stopped": "clawd_durmiendo"}
+
+
+def res(*parts) -> Path:
+    base = getattr(sys, "_MEIPASS", Path(__file__).resolve().parent)
+    return Path(base).joinpath(*parts)
+
+
+class Api:
+    """Funciones que la interfaz llama con pywebview.api.*"""
+
+    def __init__(self, cfg: Config, service: Service, counter: Counter = None):
+        self._cfg = cfg
+        self._service = service
+        self._counter = counter
+        self._window = None
+        self._quitting = False
+        self._on_quit = None
+        self._update = None
+        self._updating = False
+
+    # ---- estado ----
+    def get_state(self):
+        return {
+            "version": APP_VERSION, "config": self._cfg.all(), "runtime": self._service.snapshot(),
+            "defaultClientId": DEFAULT_CLIENT_ID, "supportUrl": SUPPORT_URL, "repoUrl": REPO_URL,
+            "autostartReal": system.autostart_enabled(), "update": self._update,
+        }
+
+    def set_config(self, patch):
+        patch = patch or {}
+        cfg = self._cfg.update(patch)
+        if "autostart" in patch:
+            system.set_autostart(bool(patch["autostart"]))
+        self._service.refresh()
+        return {"config": cfg}
+
+    def set_ui(self, patch):
+        patch = dict(patch or {})
+        lang = patch.pop("lang", None)
+        if patch:
+            self._cfg.update({"ui": patch})
+        if lang:
+            self._cfg.set_lang(lang)
+            self._service.refresh()
+        return {"config": self._cfg.all()}
+
+    def get_global_hours(self):
+        """«Horas Totales Globales»: suma de las horas de uso de Claude de todas las instalaciones."""
+        if not self._counter:
+            return {"online": False, "enabled": False}
+        return self._counter.get()
+
+    def refresh(self):
+        self._service.refresh()
+        return True
+
+    def toggle_enabled(self):
+        cfg = self._cfg.update({"enabled": not self._cfg.get("enabled")})
+        self._service.refresh()
+        return cfg["enabled"]
+
+    def preview(self, patch):
+        return self._service.preview(patch)
+
+    def diagnostics(self):
+        return build_report(self._service, self._cfg.all())
+
+    def reset_config(self):
+        cfg = self._cfg.reset()
+        system.set_autostart(bool(cfg["autostart"]))
+        self._service.refresh()
+        return {"config": cfg}
+
+    # ---- sistema ----
+    def open_url(self, url):
+        if any(str(url).startswith(ok) for ok in OPEN_URL_OK):
+            webbrowser.open(url)
+            return True
+        return False
+
+    def open_data_folder(self):
+        d = data_dir()
+        d.mkdir(parents=True, exist_ok=True)
+        if sys.platform == "win32":
+            os.startfile(str(d))
+        return True
+
+    def open_assets_folder(self):
+        p = res("assets")
+        if sys.platform == "win32" and p.exists():
+            os.startfile(str(p))
+        return True
+
+    def check_update(self):
+        r = system.check_update(UPDATE_REPO, APP_VERSION)
+        self._update = r if r.get("ok") and r.get("newer") else None
+        r["canInstall"] = FROZEN
+        r["current"] = APP_VERSION
+        return r
+
+    def get_release_history(self):
+        r = system.release_history(UPDATE_REPO)
+        r["current"] = APP_VERSION
+        return r
+
+    def start_update(self):
+        """Descarga el instalador nuevo, comprueba que está completo y lo ejecuta en silencio.
+        El instalador cierra la app, la actualiza y la vuelve a abrir. La configuración no se toca."""
+        en = self._cfg.lang() == "en"
+        info = self._update
+        if not FROZEN:
+            return {"ok": False, "error": "This is the development copy: only the installed app updates itself." if en
+                    else "Esta es la copia de desarrollo: solo la app instalada se actualiza sola."}
+        url = str((info or {}).get("download", ""))
+        if not info or not url.startswith(f"https://github.com/{UPDATE_REPO}/releases/download/"):
+            return {"ok": False, "error": "No update is ready." if en else "No hay ninguna actualización preparada."}
+        if self._updating:
+            return {"ok": True}
+        self._updating = True
+        threading.Thread(target=self._download_and_install, args=(info,), daemon=True).start()
+        return {"ok": True}
+
+    def _update_event(self, kind, payload):
+        if self._window:
+            try:
+                self._window.evaluate_js(
+                    f"window.onUpdateEvent && window.onUpdateEvent({json.dumps(kind)}, {json.dumps(payload)})")
+            except Exception:
+                pass
+
+    def _download_and_install(self, info):
+        import hashlib
+        import subprocess
+        import tempfile
+        en = self._cfg.lang() == "en"
+        dest = os.path.join(tempfile.gettempdir(), f"ClaudePresence-Setup-{info['latest']}.exe")
+        try:
+            h, got, last = hashlib.sha256(), 0, 0.0
+            req = urllib.request.Request(info["download"], headers={"User-Agent": "ClaudePresence"})
+            with urllib.request.urlopen(req, timeout=30) as r, open(dest, "wb") as fh:
+                total = int(r.headers.get("Content-Length") or info.get("size") or 0)
+                while True:
+                    chunk = r.read(256 * 1024)
+                    if not chunk:
+                        break
+                    fh.write(chunk)
+                    h.update(chunk)
+                    got += len(chunk)
+                    if time.time() - last > 0.15:
+                        last = time.time()
+                        self._update_event("progress", {"got": got, "total": total})
+            self._update_event("progress", {"got": got, "total": total})
+            if info.get("size") and got != info["size"]:
+                raise RuntimeError("The download is incomplete." if en else "La descarga llegó incompleta.")
+            digest = str(info.get("digest", ""))
+            if digest.startswith("sha256:") and h.hexdigest() != digest.split(":", 1)[1].lower():
+                raise RuntimeError("The downloaded file doesn't match the published one." if en
+                                   else "El archivo descargado no coincide con el publicado.")
+            self._update_event("installing", {})
+            time.sleep(1.2)
+            if self._counter:
+                self._counter.flush()
+            try:
+                self._service.stop()
+            except Exception:
+                pass
+            system.release_single_instance()
+            subprocess.Popen([dest, "/VERYSILENT", "/SUPPRESSMSGBOXES", "/NORESTART", "/CLOSEAPPLICATIONS"],
+                             close_fds=True, creationflags=0x00000008)   # DETACHED_PROCESS
+            time.sleep(0.8)
+            threading.Timer(4.0, lambda: os._exit(0)).start()
+            if self._on_quit:
+                self._on_quit()
+        except Exception as e:
+            self._updating = False
+            msg = str(e) if isinstance(e, RuntimeError) else (
+                "Couldn't download the update. Check your connection." if en
+                else "No se pudo descargar la actualización. Revisa tu conexión.")
+            self._update_event("error", {"error": msg})
+
+    # ---- ventana ----
+    def hide_window(self):
+        if self._window:
+            self._window.hide()
+
+    def quit_app(self):
+        if self._on_quit:
+            self._on_quit()
+
+
+def _tray_image(name: str):
+    from PIL import Image
+    p = res("ui", "img", f"{name}.png")
+    im = Image.open(p).convert("RGBA")
+    bbox = im.getbbox()
+    if bbox:
+        im = im.crop(bbox)
+    side = max(im.size)
+    canvas = Image.new("RGBA", (side, side), (0, 0, 0, 0))
+    canvas.paste(im, ((side - im.width) // 2, (side - im.height) // 2), im)
+    return canvas.resize((64, 64), Image.NEAREST)
+
+
+def main():
+    if sys.platform == "win32":
+        try:
+            import ctypes
+            ctypes.windll.shell32.SetCurrentProcessExplicitAppUserModelID("xaowikuku.ClaudePresence")
+        except Exception:
+            pass
+    start_hidden = "--minimized" in sys.argv
+    if not system.acquire_single_instance():
+        return
+    import webview
+    import pystray
+
+    first_run = not (data_dir() / "config.json").exists()
+    cfg = Config()
+    if first_run:                                  # idioma elegido en el instalador
+        lang = system.installer_lang()
+        if lang:
+            cfg.set_lang(lang)
+    if cfg.get("autostart"):
+        system.set_autostart(True)             # refresca la ruta si la app se movió
+    service = Service(cfg)
+    counter = Counter(cfg, service, APP_VERSION)
+    api = Api(cfg, service, counter)
+    service.start()
+    counter.start()
+
+    start_hidden = start_hidden and bool(cfg.get("startMinimized"))
+    window = webview.create_window(
+        "Claude Presence", url=str(res("ui", "index.html")), js_api=api, width=1120, height=740,
+        min_size=(940, 640), background_color="#141416", hidden=start_hidden)
+    api._window = window
+
+    def show():
+        try:
+            window.show()
+            window.restore()
+        except Exception:
+            pass
+
+    def quit_app():
+        api._quitting = True
+        counter.stop()
+        try:
+            service.stop()
+        finally:
+            try:
+                tray.stop()
+            except Exception:
+                pass
+            try:
+                window.destroy()
+            except Exception:
+                pass
+
+    api._on_quit = quit_app
+
+    def on_closing():
+        if cfg.get("closeToTray") and not api._quitting:
+            window.hide()
+            return False
+        service.stop()
+        try:
+            tray.stop()
+        except Exception:
+            pass
+        return True
+
+    window.events.closing += on_closing
+
+    def tr(key):
+        return TRAY_TEXT[cfg.lang()].get(key, key)
+
+    def status_label(_item=None):
+        return tr(service.snapshot()["code"])
+
+    menu = pystray.Menu(
+        pystray.MenuItem(lambda _i: tr("open"), lambda *_: show(), default=True),
+        pystray.MenuItem(status_label, None, enabled=False),
+        pystray.Menu.SEPARATOR,
+        pystray.MenuItem(lambda _i: tr("refresh"), lambda *_: service.refresh()),
+        pystray.MenuItem(lambda _i: tr("enabled"), lambda *_: api.toggle_enabled(),
+                         checked=lambda _i: bool(cfg.get("enabled"))),
+        pystray.MenuItem(lambda _i: tr("autostart"), lambda *_: api.set_config({"autostart": not cfg.get("autostart")}),
+                         checked=lambda _i: bool(cfg.get("autostart"))),
+        pystray.Menu.SEPARATOR,
+        pystray.MenuItem(lambda _i: tr("quit"), lambda *_: quit_app()),
+    )
+    tray = pystray.Icon("ClaudePresence", _tray_image("clawd_vebien"), "Claude Presence", menu)
+    tray.run_detached()
+
+    def tray_loop():
+        last = None
+        while not service._stop.wait(2):
+            s = service.snapshot()
+            name = MOOD_ICON.get(s.get("mood")) if s["code"] == "active" else CODE_ICON.get(s["code"], "clawd_vebien")
+            if name != last:
+                try:
+                    tray.icon = _tray_image(name)
+                    last = name
+                except Exception:
+                    pass
+            try:
+                tray.title = "Claude Presence · " + status_label()
+                tray.update_menu()
+            except Exception:
+                pass
+
+    threading.Thread(target=tray_loop, daemon=True).start()
+
+    handle = system.create_show_event()
+    if handle:
+        def watch():
+            while not service._stop.is_set():
+                if system.wait_show_event(handle, 1000):
+                    show()
+        threading.Thread(target=watch, daemon=True).start()
+
+    if cfg.get("checkUpdates"):
+        threading.Thread(target=api.check_update, daemon=True).start()
+
+    storage = data_dir() / "webview"
+    storage.mkdir(parents=True, exist_ok=True)
+    webview.start(debug=False, private_mode=False, storage_path=str(storage))
+    counter.stop()
+    service.stop()
+
+
+if __name__ == "__main__":
+    try:
+        main()
+    except BaseException:
+        import traceback
+        try:
+            d = data_dir()
+            d.mkdir(parents=True, exist_ok=True)
+            (d / "error.log").write_text(traceback.format_exc(), encoding="utf-8")
+        except Exception:
+            pass
+        raise

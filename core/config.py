@@ -1,0 +1,183 @@
+"""Configuración guardada en %APPDATA%\\Claude Presence\\config.json (no se toca al actualizar)."""
+import json
+import os
+import threading
+from pathlib import Path
+
+APP_DIR_NAME = "Claude Presence"
+# Application ID público de Discord (no es un secreto): lo usan todas las instalaciones.
+# Quien quiera su propia aplicación puede poner otro en Avanzado.
+DEFAULT_CLIENT_ID = "1576699801616121926"
+
+DEFAULTS = {
+    "clientId": "",                 # vacío = usar DEFAULT_CLIENT_ID
+    "enabled": True,
+    "autostart": True,
+    "startMinimized": True,         # al iniciar con Windows se queda en la bandeja
+    "closeToTray": True,
+    "checkUpdates": True,
+    "hideWhenNothing": True,
+    "detectCode": True,
+    "detectWork": True,
+    "detectDesktop": True,
+    "detectWeb": True,
+    "updateSeconds": 5,             # cada cuánto se revisa qué hace Claude
+    "livenessSeconds": 3,           # cada cuánto se comprueba que Claude sigue abierto
+    "idleSeconds": 45,              # sin actividad durante este tiempo = "En espera"
+    "activityType": 0,
+    "details": "{app} · {model}",
+    "state": "{status} · {project} {subagents}",
+    "nameCode": "Claude Code",
+    "nameWork": "Claude Work",
+    "nameDesktop": "Claude Desktop",
+    "nameWeb": "Claude Web",
+    "statusWorking": "Trabajando",
+    "statusIdle": "En espera",
+    "statusOpen": "Abierto",
+    "showElapsed": True,
+    "showProject": True,
+    "showModel": True,
+    "largeImage": "claude",
+    "largeText": "Claude Presence",
+    "showSmall": True,
+    "smallWorking": "claude_code",
+    "smallSubagents": "claude_work",
+    "smallIdle": "clawd_idle",
+    "smallOpen": "claude_desktop",
+    "smallWeb": "claude_web",
+    "smallHello": "clawd_hello",
+    "buttonLabel": "",
+    "buttonUrl": "",
+    "extraPaths": "",
+    "showMusic": True,
+    "musicInHover": True,
+    "musicInState": False,
+    "musicLine": "♪ {title} - {artist}",
+    "musicOnly": "",
+    "ui": {"lang": "es", "theme": "gray", "scale": "1", "motion": "full"},
+    "tutorialDone": False,
+    "onlineCounter": True,          # suma tus horas a «Horas Totales Globales» (solo números)
+    "anonId": "",                   # número al azar de esta instalación (nada personal)
+    "pendingMinutes": 0,            # minutos aún no enviados al contador (sin internet...)
+}
+
+# Textos de estado que se ven en Discord, por idioma. Si el usuario no los cambió, siguen al idioma de la app.
+LANG_TEXTS = {
+    "es": {"statusWorking": "Trabajando", "statusIdle": "En espera", "statusOpen": "Abierto"},
+    "en": {"statusWorking": "Working", "statusIdle": "Idle", "statusOpen": "Open"},
+}
+
+LIMITS = {"updateSeconds": (2, 120), "livenessSeconds": (1, 60), "idleSeconds": (5, 900)}
+
+
+def data_dir() -> Path:
+    override = os.environ.get("CLAUDEPRESENCE_DATA")
+    if override:
+        return Path(override)
+    base = os.environ.get("APPDATA") or str(Path.home() / ".config")
+    return Path(base) / APP_DIR_NAME
+
+
+def _coerce(key, value):
+    default = DEFAULTS[key]
+    if isinstance(default, bool):
+        return bool(value)
+    if isinstance(default, int):
+        try:
+            v = int(value)
+        except (TypeError, ValueError):
+            return default
+        lo, hi = LIMITS.get(key, (None, None))
+        if lo is not None:
+            v = max(lo, min(hi, v))
+        return v
+    if isinstance(default, str):
+        return "" if value is None else str(value)
+    if isinstance(default, dict):
+        return dict(value) if isinstance(value, dict) else dict(default)
+    return value
+
+
+class Config:
+    def __init__(self, path=None):
+        self.path = Path(path) if path else data_dir() / "config.json"
+        self._lock = threading.RLock()
+        self._data = json.loads(json.dumps(DEFAULTS))
+        self.load()
+
+    def load(self):
+        with self._lock:
+            try:
+                raw = json.loads(self.path.read_text(encoding="utf-8-sig"))
+            except (OSError, ValueError):
+                return
+            if isinstance(raw, dict):
+                for k, v in raw.items():
+                    if k in DEFAULTS:
+                        self._data[k] = _coerce(k, v)
+                        if k == "ui":
+                            self._data[k] = {**DEFAULTS["ui"], **self._data[k]}
+
+    def save(self):
+        with self._lock:
+            try:
+                self.path.parent.mkdir(parents=True, exist_ok=True)
+                tmp = self.path.with_suffix(".tmp")
+                tmp.write_text(json.dumps(self._data, ensure_ascii=False, indent=2), encoding="utf-8")
+                os.replace(tmp, self.path)
+            except OSError:
+                pass
+
+    def all(self) -> dict:
+        with self._lock:
+            return json.loads(json.dumps(self._data))
+
+    def get(self, key):
+        with self._lock:
+            return self._data[key]
+
+    def client_id(self) -> str:
+        cid = str(self.get("clientId")).strip()
+        return cid if cid.isdigit() and 15 <= len(cid) <= 22 else DEFAULT_CLIENT_ID
+
+    def update(self, patch: dict) -> dict:
+        with self._lock:
+            for k, v in (patch or {}).items():
+                if k not in DEFAULTS:
+                    continue
+                if k == "ui":
+                    self._data["ui"] = {**self._data["ui"], **(v or {})}
+                else:
+                    self._data[k] = _coerce(k, v)
+            self.save()
+            return self.all()
+
+    def lang(self) -> str:
+        with self._lock:
+            return "en" if self._data["ui"].get("lang") == "en" else "es"
+
+    def _apply_lang_texts(self, lang):
+        target = LANG_TEXTS.get(lang)
+        if not target:
+            return
+        for other in LANG_TEXTS.values():
+            for k, v in other.items():
+                if self._data.get(k) == v:
+                    self._data[k] = target[k]
+
+    def set_lang(self, lang: str) -> dict:
+        """Cambia el idioma y, si no los editaste, los textos de estado de Discord."""
+        lang = "en" if lang == "en" else "es"
+        with self._lock:
+            self._data["ui"] = {**self._data["ui"], "lang": lang}
+            self._apply_lang_texts(lang)
+            self.save()
+            return self.all()
+
+    def reset(self):
+        with self._lock:
+            keep = {k: self._data[k] for k in ("clientId", "tutorialDone", "ui", "anonId", "pendingMinutes", "onlineCounter")}
+            self._data = {**json.loads(json.dumps(DEFAULTS)), **keep}
+            self._apply_lang_texts(self._data["ui"].get("lang", "es"))
+            self.save()
+            return self.all()
