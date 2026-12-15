@@ -212,7 +212,7 @@ def test_liveness_clears_presence_when_claude_closes(tmp_path):
     cfg = Config(tmp_path / "c.json")
     det, rpc = FakeDet(), FakeRpc()
     clock = [1000.0]
-    svc = Service(cfg, detector=det, rpc=rpc, media_fn=lambda only: None, clock=lambda: clock[0])
+    svc = Service(cfg, detector=det, rpc=rpc, media_fn=lambda only, apps=None: None, clock=lambda: clock[0])
     svc.tick()
     assert svc.rt["shown"] and rpc.updates
     # Claude sigue abierto: el verificador no toca nada
@@ -229,7 +229,7 @@ def test_liveness_clears_presence_when_claude_closes(tmp_path):
 def test_tick_clears_when_nothing_detected_and_resumes(tmp_path):
     cfg = Config(tmp_path / "c.json")
     det, rpc = FakeDet(), FakeRpc()
-    svc = Service(cfg, detector=det, rpc=rpc, media_fn=lambda only: None)
+    svc = Service(cfg, detector=det, rpc=rpc, media_fn=lambda only, apps=None: None)
     svc.tick()
     det.cand = None
     svc.tick()
@@ -242,7 +242,7 @@ def test_tick_clears_when_nothing_detected_and_resumes(tmp_path):
 def test_paused_clears(tmp_path):
     cfg = Config(tmp_path / "c.json")
     det, rpc = FakeDet(), FakeRpc()
-    svc = Service(cfg, detector=det, rpc=rpc, media_fn=lambda only: None)
+    svc = Service(cfg, detector=det, rpc=rpc, media_fn=lambda only, apps=None: None)
     svc.tick()
     cfg.update({"enabled": False})
     svc.tick()
@@ -252,7 +252,7 @@ def test_paused_clears(tmp_path):
 def test_same_activity_not_resent(tmp_path):
     cfg = Config(tmp_path / "c.json")
     det, rpc = FakeDet(), FakeRpc()
-    svc = Service(cfg, detector=det, rpc=rpc, media_fn=lambda only: None)
+    svc = Service(cfg, detector=det, rpc=rpc, media_fn=lambda only, apps=None: None)
     for _ in range(3):
         svc.tick()
     assert len(rpc.updates) == 1
@@ -264,7 +264,7 @@ def test_discord_off_then_connects(tmp_path):
     ok = [False]
     rpc.connect = lambda cid: (ok[0] and setattr(rpc, "connected", True)) or ok[0]
     clock = [1000.0]
-    svc = Service(cfg, detector=det, rpc=rpc, media_fn=lambda only: None, clock=lambda: clock[0])
+    svc = Service(cfg, detector=det, rpc=rpc, media_fn=lambda only, apps=None: None, clock=lambda: clock[0])
     svc.tick()
     assert svc.rt["code"] == "discord_off"
     ok[0] = True
@@ -339,3 +339,27 @@ def test_counter_off_sends_nothing(tmp_path, monkeypatch):
     monkeypatch.setattr(k, "_call", lambda *a, **kw: (_ for _ in ()).throw(AssertionError("no debe llamar")))
     k.add_minute()
     assert c.get("pendingMinutes") == 0 and k.flush() is None and k.get()["online"] is False
+
+
+def test_music_platform_detection_and_text():
+    from core.config import DEFAULTS
+    from core.media import platform_of
+    from core.presence import build_activity
+    assert platform_of("AppleInc.AppleMusicWin_nzyj5cx40ttqa!App") == "apple"
+    assert platform_of("Spotify.exe") == "spotify"
+    assert platform_of("MSEdge") == "browser"
+    assert platform_of("vlc.exe") == "other"
+    st = {"source": "code", "status": "working", "model": "M", "project": "P", "subagents": 0, "sessions": 1}
+    np = {"title": "Song", "artist": "Art", "album": "", "platform": "apple"}
+    act, _ = build_activity(st, DEFAULTS, np, 0, now=100)
+    assert act["large_text"] == "♪ Song - Art · Apple Music"
+    act, _ = build_activity(st, {**DEFAULTS, "musicPlatform": False}, np, 0, now=100)
+    assert act["large_text"] == "♪ Song - Art"
+
+
+def test_music_apps_toggle_merges(tmp_path):
+    from core.config import Config
+    c = Config(tmp_path / "c.json")
+    c.update({"musicApps": {"spotify": False}})
+    apps = Config(tmp_path / "c.json").get("musicApps")
+    assert apps["spotify"] is False and apps["apple"] is True

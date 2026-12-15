@@ -104,7 +104,7 @@ class Service:
                 return
             now = self.clock()
             st = self.detector.state(cfg, now=now)
-            np = self.media_fn(cfg["musicOnly"]) if cfg["showMusic"] else None
+            np = self.media_fn(cfg["musicOnly"], cfg.get("musicApps")) if cfg["showMusic"] else None
             self._set(music=np)
             if st is None:
                 if cfg["hideWhenNothing"]:
@@ -153,8 +153,8 @@ class Service:
             np = self.rt.get("music")
             start0 = self.rt.get("startUnix")
         en = (cfg.get("ui") or {}).get("lang") == "en"
-        sample_np = np or ({"title": "Sample song", "artist": "Artist", "album": "Album"} if en else
-                           {"title": "Canción de ejemplo", "artist": "Artista", "album": "Álbum"})
+        sample_np = np or ({"title": "Sample song", "artist": "Artist", "album": "Album", "platform": "apple"} if en else
+                           {"title": "Canción de ejemplo", "artist": "Artista", "album": "Álbum", "platform": "apple"})
         st = det or {"source": "code", "status": "working", "model": "Opus 5.5",
                      "project": "MyProject" if en else "MiProyecto", "subagents": 2, "sessions": 1}
         start = start0 or int(self.clock())

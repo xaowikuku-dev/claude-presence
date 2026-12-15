@@ -54,6 +54,9 @@ DEFAULTS = {
     "musicInState": False,
     "musicLine": "♪ {title} - {artist}",
     "musicOnly": "",
+    "musicPlatform": True,          # añade la plataforma (Apple Music, Spotify…) al texto de la música
+    "musicApps": {"apple": True, "spotify": True, "youtube": True, "deezer": True, "tidal": True,
+                  "amazon": True, "browser": True, "other": True},
     "ui": {"lang": "es", "theme": "gray", "scale": "1", "motion": "full"},
     "tutorialDone": False,
     "onlineCounter": True,          # suma tus horas a «Horas Totales Globales» (solo números)
@@ -115,8 +118,8 @@ class Config:
                 for k, v in raw.items():
                     if k in DEFAULTS:
                         self._data[k] = _coerce(k, v)
-                        if k == "ui":
-                            self._data[k] = {**DEFAULTS["ui"], **self._data[k]}
+                        if k in ("ui", "musicApps"):
+                            self._data[k] = {**DEFAULTS[k], **self._data[k]}
 
     def save(self):
         with self._lock:
@@ -145,8 +148,8 @@ class Config:
             for k, v in (patch or {}).items():
                 if k not in DEFAULTS:
                     continue
-                if k == "ui":
-                    self._data["ui"] = {**self._data["ui"], **(v or {})}
+                if k in ("ui", "musicApps"):
+                    self._data[k] = {**self._data[k], **(v if isinstance(v, dict) else {})}
                 else:
                     self._data[k] = _coerce(k, v)
             self.save()

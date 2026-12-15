@@ -40,11 +40,11 @@ def build_report(service, cfg: dict) -> str:
         lines.append(f"  {int(time.time() - mt)} s {L('atrás', 'ago')}  [{src}]  {path}")
     lines.append("")
     try:
-        np = media.now_playing(cfg["musicOnly"]) if cfg["showMusic"] else None
+        np = media.now_playing(cfg["musicOnly"], cfg.get("musicApps")) if cfg["showMusic"] else None
     except Exception as e:  # pragma: no cover
         np = None
         lines.append(L("Error leyendo la música", "Error reading music") + f": {e}")
-    lines.append(L("Música: ", "Music: ") + (f"{np['title']} - {np['artist']}  [{np['app']}]" if np else L("nada sonando (o Windows no lo reporta)", "nothing playing (or Windows doesn't report it)")))
+    lines.append(L("Música: ", "Music: ") + (f"{np['title']} - {np['artist']}  [{media.platform_name(np.get('platform', 'other'), 'en' if en else 'es')} · {np['app']}]" if np else L("nada sonando (o Windows no lo reporta)", "nothing playing (or Windows doesn't report it)")))
     lines.append("")
     st = det.state(cfg, ps=ps)
     lines.append(L("Resultado: ", "Result: ") + (str(st.as_dict()) if st else L("no se detectó Claude", "Claude not detected")))

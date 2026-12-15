@@ -1,5 +1,7 @@
 """Plantillas y construcción de la actividad de Discord."""
 import re
+
+from .media import platform_name
 import time
 
 _VAR = re.compile(r"\{(\w+)\}")
@@ -33,12 +35,14 @@ MOOD_KEY = {
 }
 
 
-def music_text(np: dict | None) -> str:
+def music_text(np: dict | None, platform: str = "") -> str:
     if not np or not np.get("title"):
         return ""
     txt = "♪ " + np["title"]
     if np.get("artist"):
         txt += " - " + np["artist"]
+    if platform:
+        txt += " · " + platform
     return txt
 
 
@@ -54,10 +58,11 @@ def build_activity(st: dict, cfg: dict, now_playing: dict | None, start_unix: in
     mood = get_mood(st["source"], st["status"], n, start_unix, now)
 
     np = now_playing if cfg.get("showMusic") else None
-    mtxt = music_text(np)
+    plat = platform_name((np or {}).get("platform") or "other", "en" if en else "es") if np else ""
+    mtxt = music_text(np, plat if cfg.get("musicPlatform", True) and (np or {}).get("platform") not in (None, "other") else "")
     variables = {
         "title": (np or {}).get("title", ""), "artist": (np or {}).get("artist", ""),
-        "album": (np or {}).get("album", ""), "music": mtxt,
+        "album": (np or {}).get("album", ""), "music": mtxt, "platform": plat,
         "app": app,
         "model": st.get("model", "") if cfg["showModel"] else "",
         "project": st.get("project", "") if cfg["showProject"] else "",
