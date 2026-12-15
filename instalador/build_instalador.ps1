@@ -1,4 +1,4 @@
-# Genera el instalador de Claude Presence.
+﻿# Genera el instalador de Claude Presence.
 # Requisitos: Python 3.11+, `pip install -r requirements-dev.txt` e Inno Setup 6.
 # Uso:  powershell -ExecutionPolicy Bypass -File instalador\build_instalador.ps1
 $ErrorActionPreference = 'Stop'
@@ -9,6 +9,12 @@ $m = Select-String -Path "$root\app.py" -Pattern '^APP_VERSION\s*=\s*"([^"]+)"'
 if (-not $m) { throw 'No encuentro APP_VERSION en app.py' }
 $ver = $m.Matches[0].Groups[1].Value
 Write-Host "Versión: $ver"
+
+# Versión en los enlaces de la interfaz: así WebView2 no usa el CSS/JS viejo de su caché tras actualizar
+$idx = "$root\ui\index.html"
+$html = [IO.File]::ReadAllText($idx)
+$html = [regex]::Replace($html, '\?v=[0-9.]+"', "?v=$ver`"")
+[IO.File]::WriteAllText($idx, $html, (New-Object Text.UTF8Encoding $false))
 
 Write-Host 'Pruebas...'
 python -m pytest -q tests

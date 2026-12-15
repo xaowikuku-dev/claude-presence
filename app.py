@@ -1,8 +1,8 @@
-﻿"""Claude Presence: muestra en tu perfil de Discord que usas Claude.
+"""Claude Presence: muestra en tu perfil de Discord que usas Claude.
 
 Python 3.11 + pywebview (WebView2) + bandeja del sistema. La interfaz está en ui/index.html.
 """
-APP_VERSION = "1.0.1"
+APP_VERSION = "1.0.2"
 UPDATE_REPO = "xaowikuku-dev/claude-presence"
 REPO_URL = "https://github.com/xaowikuku-dev/claude-presence"
 SUPPORT_URL = "https://link.mercadopago.com.pe/followlog"
@@ -233,6 +233,21 @@ class Api:
             self._on_quit()
 
 
+def _clear_web_cache_if_new_version(storage: Path):
+    """Tras actualizar, WebView2 podía seguir usando el app.css/app.js viejo de su caché: se borra al cambiar de versión."""
+    import shutil
+    mark = storage / "version.txt"
+    try:
+        if mark.exists() and mark.read_text(encoding="utf-8").strip() == APP_VERSION:
+            return
+        base = storage / "EBWebView" / "Default"
+        for name in ("Cache", "Code Cache", "GPUCache", "Service Worker"):
+            shutil.rmtree(base / name, ignore_errors=True)
+        mark.write_text(APP_VERSION, encoding="utf-8")
+    except OSError:
+        pass
+
+
 def _tray_image(name: str):
     from PIL import Image
     p = res("ui", "img", f"{name}.png")
@@ -369,6 +384,7 @@ def main():
 
     storage = data_dir() / "webview"
     storage.mkdir(parents=True, exist_ok=True)
+    _clear_web_cache_if_new_version(storage)
     webview.start(debug=False, private_mode=False, storage_path=str(storage))
     counter.stop()
     service.stop()
