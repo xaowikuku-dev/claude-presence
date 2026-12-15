@@ -54,7 +54,8 @@
       <div class="row"><label>Claude Work</label><label class="switch"><input type="checkbox" data-k="detectWork"><i></i></label></div>
       <div class="row"><label>Claude Desktop</label><label class="switch"><input type="checkbox" data-k="detectDesktop"><i></i></label></div>
       <div class="row"><label>claude.ai (web)</label><label class="switch"><input type="checkbox" data-k="detectWeb"><i></i></label></div></div>
-    <div class="card"><h3 data-t="btn_t"></h3><br><div class="f"><span data-t="btn_label"></span><input data-k="buttonLabel" maxlength="32"></div><div class="f"><span data-t="btn_url"></span><input data-k="buttonUrl"></div></div>
+    <div class="card"><h3 data-t="btn_t"></h3><p class="d" data-t="btn_d"></p>
+      <div class="row" style="margin-bottom:10px"><label data-t="btn_show"></label><label class="switch"><input type="checkbox" data-k="showButton"><i></i></label></div><div class="f"><span data-t="btn_label"></span><input data-k="buttonLabel" maxlength="32"></div><div class="f"><span data-t="btn_url"></span><input data-k="buttonUrl"></div></div>
     <div class="card"><h3 data-t="vars_t"></h3><br><table class="vars"><tbody id="vars"></tbody></table></div>
   </div>
 </div></section>
@@ -92,6 +93,7 @@
 </div></section>
 </main>
 
+<button class="vbtn" id="vbtn"><span id="vbtnT"></span><span class="dot" id="vbtnDot" hidden></span></button>
 <button class="help" id="btnHelp">?</button>
 <div class="scrim" id="scrim"></div>
 <aside class="drawer" id="drawer"><header><b data-t="set_t"></b><span class="sp"></span><button class="ibtn" id="btnCloseDrawer">✕</button></header><div class="body">

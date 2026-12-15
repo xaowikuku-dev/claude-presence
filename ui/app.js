@@ -14,7 +14,7 @@ function toast(m){const e=$("#toast");e.textContent=m;e.classList.add("on");clea
 function applyI18n(){document.documentElement.lang=lang;
   $$("[data-t]").forEach(e=>e.textContent=t(e.dataset.t));
   $("#vars").innerHTML=(VARS_L[lang]||VARS_L.es).map(v=>`<tr><td>${v[0]}</td><td>${v[1]}</td></tr>`).join("");
-  $("#btnSettings").title=t("settings");$("#btnHelp").title=t("help");$("#ghours").title=t("gh_tip");if($("#plats")&&S.config)renderPlats();movePill(false);renderState();renderHours()}
+  $("#btnSettings").title=t("settings");$("#btnHelp").title=t("help");$("#ghours").title=t("gh_tip");setVersionLabel();if($("#plats")&&S.config)renderPlats();movePill(false);renderState();renderHours()}
 function applyUi(){const u=S.config.ui||{};lang=u.lang||"es";
   document.documentElement.dataset.theme=u.theme||"gray";document.documentElement.dataset.motion=u.motion||"full";
   document.documentElement.style.setProperty("--z",u.scale||"1");
@@ -66,7 +66,11 @@ async function loadHours(){const r=await call("get_global_hours");if(r){GH=r;ren
 let UPD=null,updShown=false;
 const notesOf=v=>{const l=lang==="en"&&v.notesEn&&v.notesEn.length?v.notesEn:v.notes;return l&&l.length?l:[t("upd_generic")]};
 function updBox(html){$("#updBox").innerHTML=html;openD("#dUpd");return $("#updBox")}
-function showUpdate(info){UPD=info;
+function setVersionLabel(){const b=$("#vbtn");if(!b)return;$("#vbtnT").textContent=t("ver_lbl")+" "+(S.version||"—");$("#vbtnDot").hidden=!UPD;
+  b.title=UPD?t("ver_tip_new")+" · v"+UPD.latest:t("ver_tip");requestAnimationFrame(()=>document.documentElement.style.setProperty("--helpx",(b.offsetLeft+b.offsetWidth+10)+"px"))}
+async function versionClick(){if(UPD){showUpdate(UPD);return}const r=await call("check_update");if(!r||!r.ok){if(!api)showUpToDate();else toast(t("upd_fail"));return}
+  if(r.newer){UPD=r;setVersionLabel();showUpdate(r)}else showUpToDate()}
+function showUpdate(info){UPD=info;setVersionLabel();
   const b=updBox(`<h3>${t("upd_title")} · v${esc(info.latest)}</h3><p>${t("version")} ${esc(S.version||"")} → ${esc(info.latest)}${info.sizeMB?" · "+info.sizeMB+" MB":""}</p>
     <ul class="notes">${notesOf(info).map(n=>`<li>${esc(n)}</li>`).join("")}</ul>
     <div class="btns"><button class="btn" id="uGo">${t("upd_now")}</button><button class="btn ghost" id="uLater">${t("upd_later")}</button></div>`);
@@ -83,6 +87,7 @@ function showUpdate(info){UPD=info;
 async function showUpToDate(){
   const b=updBox(`<h3>${t("upd_ok")}</h3><p>${t("upd_uptodate_d")} (${esc(S.version||"")}).</p><h5>${t("upd_hist")}</h5><div class="vhist"><p>${t("upd_loading")}</p></div><div class="btns"><button class="btn" data-x>${t("close")}</button></div>`);
   b.querySelector("[data-x]").onclick=()=>$("#dUpd").classList.remove("on");
+  const box0=b.querySelector(".vhist");box0.addEventListener("wheel",e=>{if(Math.abs(e.deltaY)>Math.abs(e.deltaX)){e.preventDefault();box0.scrollBy({left:e.deltaY>0?240:-240,behavior:"smooth"})}},{passive:false});
   const r=await call("get_release_history"),list=(r&&r.releases)||[],box=b.querySelector(".vhist");
   if(!list.length){box.innerHTML=`<p>${t("upd_nohist")}</p>`;return}
   const fecha=iso=>{const d=new Date(iso);return isNaN(d)?"":d.toLocaleDateString(LOC(),{day:"numeric",month:"short",year:"numeric"})};
@@ -147,14 +152,14 @@ function wire(){
   $("#btnRepo").onclick=()=>call("open_url",S.repoUrl);
   $("#btnFlGet").onclick=()=>call("open_url","https://followlog.willig.workers.dev");$("#btnFlRepo").onclick=()=>call("open_url","https://github.com/xaowikuku-dev/followlog");$("#btnData").onclick=()=>call("open_data_folder");
   $("#btnCheck").onclick=async()=>{const r=await call("check_update");if(!r||!r.ok){toast(t("upd_fail"));return}if(r.newer){updShown=true;showUpdate(r)}else showUpToDate();poll()};
-  $("#ver").style.cursor="pointer";$("#ver").onclick=()=>UPD?showUpdate(UPD):$("#btnCheck").click();
+  $("#ver").style.cursor="pointer";$("#ver").onclick=versionClick;$("#vbtn").onclick=versionClick;
   $("#btnReset").onclick=()=>confirmBox(t("reset_q"),async()=>{const r=await call("reset_config");if(r){S.config=r.config;applyUi();applyI18n();bindFields();renderSprites();toast(t("done"))}});
   addEventListener("resize",()=>movePill(false));
   addEventListener("keydown",e=>{if(e.key==="Escape"){drawer(false);$$(".dialog.on").forEach(d=>d.classList.remove("on"))}});
 }
 async function boot(){if(booted)return;booted=true;api=window.pywebview&&window.pywebview.api;
   const s=api?await call("get_state"):null;
-  if(s){S={...S,...s}}else{GH={enabled:true,online:true,hours:0,people:0};S.config={...Object.fromEntries([["enabled",true],["musicPlatform",true],["musicInHover",true],["musicLine","♪ {title} - {artist}"],["showProject",true],["showModel",true],["showSmall",true],["hideWhenNothing",true],["detectCode",true],["detectWork",true],["detectDesktop",true],["detectWeb",true],["autostart",true],["startMinimized",true],["closeToTray",true],["checkUpdates",true],["onlineCounter",true],["activityType",0],["largeImage","claude"],["nameCode","Claude Code"],["nameWork","Claude Work"],["nameDesktop","Claude Desktop"],["nameWeb","Claude Web"],["statusWorking","Trabajando"],["statusIdle","En espera"],["statusOpen","Abierto"],["smallHello","clawd_hello"],["smallSubagents","claude_work"],["smallWorking","claude_code"],["smallIdle","clawd_idle"],["smallOpen","claude_desktop"],["smallWeb","claude_web"],["updateSeconds",5],["livenessSeconds",3],["idleSeconds",45],["details","{app} · {model}"],["state","{status} · {project} {subagents}"],["largeText","Claude Presence"],["showElapsed",true],["showMusic",true]]),ui:{lang:"es",theme:"gray",scale:"1",motion:"full"},tutorialDone:true};S.version="1.0.0";const en0=location.hash.includes("en");S.runtime={code:"nothing",music:en0?{title:"Song",artist:"Artist",album:"Album",platform:"apple"}:{title:"Canción",artist:"Artista",album:"Álbum",platform:"apple"}}}
+  if(s){S={...S,...s}}else{GH={enabled:true,online:true,hours:0,people:0};S.config={...Object.fromEntries([["enabled",true],["showButton",true],["buttonLabel","Descargar Claude Presence"],["buttonUrl","https://github.com/xaowikuku-dev/claude-presence"],["musicPlatform",true],["musicInHover",true],["musicLine","♪ {title} - {artist}"],["showProject",true],["showModel",true],["showSmall",true],["hideWhenNothing",true],["detectCode",true],["detectWork",true],["detectDesktop",true],["detectWeb",true],["autostart",true],["startMinimized",true],["closeToTray",true],["checkUpdates",true],["onlineCounter",true],["activityType",0],["largeImage","claude"],["nameCode","Claude Code"],["nameWork","Claude Work"],["nameDesktop","Claude Desktop"],["nameWeb","Claude Web"],["statusWorking","Trabajando"],["statusIdle","En espera"],["statusOpen","Abierto"],["smallHello","clawd_hello"],["smallSubagents","claude_work"],["smallWorking","claude_code"],["smallIdle","clawd_idle"],["smallOpen","claude_desktop"],["smallWeb","claude_web"],["updateSeconds",5],["livenessSeconds",3],["idleSeconds",45],["details","{app} · {model}"],["state","{status} · {project} {subagents}"],["largeText","Claude Presence"],["showElapsed",true],["showMusic",true]]),ui:{lang:"es",theme:"gray",scale:"1",motion:"full"},tutorialDone:true};S.version="1.0.0";const en0=location.hash.includes("en");S.runtime={code:"nothing",music:en0?{title:"Song",artist:"Artist",album:"Album",platform:"apple"}:{title:"Canción",artist:"Artista",album:"Álbum",platform:"apple"}}}
   $("#ver").textContent="v"+(S.version||"");$("#aboutV").textContent=S.version||"";
   applyUi();wire();applyI18n();renderSprites();renderPlats();bindFields();renderPreview();
   requestAnimationFrame(()=>{movePill(false);setTimeout(()=>{$("#pill").style.opacity=1},50)});

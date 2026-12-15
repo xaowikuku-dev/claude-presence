@@ -95,6 +95,6 @@ def build_activity(st: dict, cfg: dict, now_playing: dict | None, start_unix: in
         act["small_image"] = small
         if len(app) >= 2:
             act["small_text"] = app
-    if cfg["buttonLabel"] and re.match(r"^https?://", cfg["buttonUrl"] or ""):
+    if cfg.get("showButton", True) and cfg["buttonLabel"] and re.match(r"^https?://", cfg["buttonUrl"] or ""):
         act["buttons"] = [{"label": cfg["buttonLabel"][:32], "url": cfg["buttonUrl"]}]
     return act, mood

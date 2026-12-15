@@ -46,8 +46,9 @@ DEFAULTS = {
     "smallOpen": "claude_desktop",
     "smallWeb": "claude_web",
     "smallHello": "clawd_hello",
-    "buttonLabel": "",
-    "buttonUrl": "",
+    "showButton": True,             # botón en tu perfil de Discord (lo ven los demás)
+    "buttonLabel": "Descargar Claude Presence",
+    "buttonUrl": "https://github.com/xaowikuku-dev/claude-presence",
     "extraPaths": "",
     "showMusic": True,
     "musicInHover": True,
@@ -66,8 +67,10 @@ DEFAULTS = {
 
 # Textos de estado que se ven en Discord, por idioma. Si el usuario no los cambió, siguen al idioma de la app.
 LANG_TEXTS = {
-    "es": {"statusWorking": "Trabajando", "statusIdle": "En espera", "statusOpen": "Abierto"},
-    "en": {"statusWorking": "Working", "statusIdle": "Idle", "statusOpen": "Open"},
+    "es": {"statusWorking": "Trabajando", "statusIdle": "En espera", "statusOpen": "Abierto",
+           "buttonLabel": "Descargar Claude Presence"},
+    "en": {"statusWorking": "Working", "statusIdle": "Idle", "statusOpen": "Open",
+           "buttonLabel": "Get Claude Presence"},
 }
 
 LIMITS = {"updateSeconds": (2, 120), "livenessSeconds": (1, 60), "idleSeconds": (5, 900)}
@@ -115,6 +118,11 @@ class Config:
             except (OSError, ValueError):
                 return
             if isinstance(raw, dict):
+                if "showButton" not in raw:        # configuración anterior al botón: poner el botón por defecto
+                    if not str(raw.get("buttonLabel") or "").strip():
+                        raw.pop("buttonLabel", None)
+                    if not str(raw.get("buttonUrl") or "").strip():
+                        raw.pop("buttonUrl", None)
                 for k, v in raw.items():
                     if k in DEFAULTS:
                         self._data[k] = _coerce(k, v)

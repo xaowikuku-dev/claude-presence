@@ -363,3 +363,20 @@ def test_music_apps_toggle_merges(tmp_path):
     c.update({"musicApps": {"spotify": False}})
     apps = Config(tmp_path / "c.json").get("musicApps")
     assert apps["spotify"] is False and apps["apple"] is True
+
+
+def test_default_button_and_toggle(tmp_path):
+    import json as _j
+    from core.config import DEFAULTS, Config
+    from core.presence import build_activity
+    st = {"source": "code", "status": "working", "model": "M", "project": "P", "subagents": 0, "sessions": 1}
+    act, _ = build_activity(st, DEFAULTS, None, 0, now=100)
+    assert act["buttons"] == [{"label": "Descargar Claude Presence", "url": "https://github.com/xaowikuku-dev/claude-presence"}]
+    act, _ = build_activity(st, {**DEFAULTS, "showButton": False}, None, 0, now=100)
+    assert "buttons" not in act
+    p = tmp_path / "c.json"
+    p.write_text(_j.dumps({"buttonLabel": "", "buttonUrl": ""}), encoding="utf-8")   # config vieja
+    assert Config(p).get("buttonLabel") == "Descargar Claude Presence"
+    c = Config(p)
+    c.set_lang("en")
+    assert c.get("buttonLabel") == "Get Claude Presence"
