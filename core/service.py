@@ -23,6 +23,7 @@ class Service:
         self._wake = threading.Event()
         self._threads = []
         self._last_json = ""
+        self._sent = False                  # hay una actividad nuestra puesta en Discord (refresh() no lo toca)
         self._last_try = 0.0
         self._cur_source = ""
         self._start_unix = int(clock())
@@ -76,10 +77,15 @@ class Service:
             self.rt.update(kw)
             self.rt["lastCheck"] = self.clock()
 
-    def clear_presence(self, code="nothing"):
+    def clear_presence(self, code="nothing", disconnect=False):
+        """Quita nuestra actividad de Discord. Con disconnect=True además cierra la conexión, y así
+        Discord la borra seguro aunque el aviso de «borrar» se pierda."""
         with self._lock:
-            if self.rpc.connected and self._last_json:
+            if self.rpc.connected and (self._sent or self._last_json):
                 self.rpc.clear()
+            self._sent = False
+            if disconnect and self.rpc.connected:
+                self.rpc.close()
             self._last_json = ""
             self._cur_source = ""
             self._set(code=code, shown=False, activity=None, detected=None, mood=None)
@@ -103,7 +109,7 @@ class Service:
         cfg = self.cfg.all()
         with self._lock:
             if not cfg["enabled"]:
-                self.clear_presence("paused")
+                self.clear_presence("paused", disconnect=True)
                 return
             now = self.clock()
             st = self.detector.state(cfg, now=now)
@@ -138,6 +144,7 @@ class Service:
             if key != self._last_json:
                 if self.rpc.update(act):
                     self._last_json = key
+                    self._sent = True
                 else:
                     self._set(code="discord_off", detected=st.as_dict(), shown=False)
                     return
@@ -193,6 +200,7 @@ class Service:
         if key != self._last_json:
             if self.rpc.update(act):
                 self._last_json = key
+                self._sent = True
             else:
                 self._set(code="discord_off", detected=det, shown=False)
                 return
