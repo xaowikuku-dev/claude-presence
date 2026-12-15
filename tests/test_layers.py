@@ -100,3 +100,20 @@ def test_free_mode_layers(tmp_path):
 def test_preview_respects_hidden(tmp_path):
     s, _ = svc(tmp_path, hiddenLayers={"claude": True})
     assert s.preview({})["hidden"] is True
+
+
+def test_layer_images_follow_game_and_song(tmp_path):
+    class G(Games):
+        def cover(self, title, artist):
+            return "https://cover/" + title.replace(" ", "")
+
+    c = Config(tmp_path / "c.json")
+    c.update({"freeMode": True})
+    s = Service(c, detector=Det(None), rpc=Rpc(), media_fn=lambda *a: dict(SONG), clock=lambda: 1000.0, games=G(GAME))
+    s.tick()
+    img = s.snapshot()["layerImg"]
+    assert img == {"game": "https://cdn/icon.png", "music": "https://cover/LOVEDIVE"}
+    s.media_fn = lambda *a: None
+    s.games.game = None
+    s.tick()
+    assert s.snapshot()["layerImg"] == {"game": "", "music": ""}

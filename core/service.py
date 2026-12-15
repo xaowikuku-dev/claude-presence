@@ -117,7 +117,8 @@ class Service:
             np_raw = self.media_fn(cfg["musicOnly"], cfg.get("musicApps")) if cfg["showMusic"] else None
             self._set(music=np_raw, layers={"claude": _claude_label(st_raw, cfg),
                                             "music": _song(np_raw) or None,
-                                            "game": None}, layersShown=[])
+                                            "game": None}, layersShown=[],
+                      layerImg={"game": "", "music": self._music_img(np_raw, cfg)})
             # Ojos del panel «Conexiones»: una fuente oculta no llega a Discord (pero se sigue viendo aquí).
             st = None if hid.get("claude") else st_raw
             np = None if hid.get("music") else np_raw
@@ -164,6 +165,17 @@ class Service:
             self.games = Games(data_dir())
         return self.games
 
+    def _music_img(self, np, cfg):
+        """Imagen de la capa Música en el panel «Conexiones»: portada de la canción o, si no hay, logo del reproductor."""
+        if not np or not np.get("title"):
+            return ""
+        try:
+            g = self._games()
+            url = g.cover(np.get("title", ""), np.get("artist", "")) if cfg.get("freeCovers", True) else ""
+            return url or g.player_logo(np.get("platform") or "") or ""
+        except Exception:
+            return ""
+
     def _ensure_rpc(self, now, detected):
         cid = self.cfg.client_id()
         if self.rpc.connected and self.rpc.client_id != cid:
@@ -183,6 +195,7 @@ class Service:
         game_raw = games.running() if cfg.get("freeGames", True) else None
         with self._rt_lock:
             self.rt["layers"] = {**(self.rt.get("layers") or {}), "game": (game_raw or {}).get("name") or None}
+            self.rt["layerImg"] = {**(self.rt.get("layerImg") or {}), "game": (game_raw or {}).get("icon") or ""}
         game = None if (hid or {}).get("game") else game_raw
         cover = logo = ""
         if np and cfg.get("freeCovers", True):
