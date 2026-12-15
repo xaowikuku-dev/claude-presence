@@ -98,3 +98,84 @@ def build_activity(st: dict, cfg: dict, now_playing: dict | None, start_unix: in
     if cfg.get("showButton", True) and cfg["buttonLabel"] and re.match(r"^https?://", cfg["buttonUrl"] or ""):
         act["buttons"] = [{"label": cfg["buttonLabel"][:32], "url": cfg["buttonUrl"]}]
     return act, mood
+
+
+def _button(cfg):
+    if cfg.get("showButton", True) and cfg["buttonLabel"] and re.match(r"^https?://", cfg["buttonUrl"] or ""):
+        return [{"label": cfg["buttonLabel"][:32], "url": cfg["buttonUrl"]}]
+    return None
+
+
+def _cut(text, n=128):
+    text = (text or "").strip()
+    return text[:n] if len(text) >= 2 else ""
+
+
+def build_free_activity(st, cfg, now_playing, game, cover, start_unix, now=None):
+    """Modo Libre: el nombre de la actividad cambia solo.
+    Juego abierto -> «Jugando <juego>» con su icono y la música debajo.
+    Solo Claude   -> «Jugando Claude Code» (o Work/Desktop/Web).
+    Solo música   -> «Escuchando <plataforma>» con la portada.
+    Devuelve (actividad o None, ánimo)."""
+    en = (cfg.get("ui") or {}).get("lang") == "en"
+    np = now_playing if cfg.get("showMusic") and now_playing and now_playing.get("title") else None
+    song = ""
+    if np:
+        song = np["title"] + (" - " + np["artist"] if np.get("artist") else "")
+
+    claude_act, mood = (build_activity(st, cfg, now_playing, start_unix, now) if st else (None, None))
+
+    if game:
+        app = ""
+        if st:
+            app = {"code": cfg["nameCode"], "work": cfg["nameWork"], "desktop": cfg["nameDesktop"],
+                   "web": cfg["nameWeb"]}.get(st["source"], "Claude")
+        lines = []
+        if np:
+            lines.append("♪ " + song)
+        if claude_act and claude_act.get("details"):
+            lines.append(claude_act["details"])
+        elif app:
+            lines.append(app)
+        act = {"activity_type": 0, "name": _cut(game["name"]) or "Game", "start": int(game["start"])}
+        if lines:
+            act["details"] = _cut(lines[0])
+        if len(lines) > 1:
+            act["state"] = _cut(lines[1])
+        act["large_image"] = game.get("icon") or cfg["largeImage"] or "claude"
+        act["large_text"] = _cut(game["name"]) or "Game"
+        if np and cover:
+            act["small_image"] = cover
+            act["small_text"] = _cut(song)
+        elif claude_act and claude_act.get("small_image"):
+            act["small_image"] = claude_act["small_image"]
+            if claude_act.get("small_text"):
+                act["small_text"] = claude_act["small_text"]
+        b = _button(cfg)
+        if b:
+            act["buttons"] = b
+        return {k: v for k, v in act.items() if v not in ("", None)}, mood or "game"
+
+    if claude_act:
+        app = claude_act.get("small_text") or {"code": cfg["nameCode"], "work": cfg["nameWork"],
+                                               "desktop": cfg["nameDesktop"], "web": cfg["nameWeb"]}.get(st["source"], "Claude")
+        if _cut(app):
+            claude_act["name"] = _cut(app)
+        return claude_act, mood
+
+    if np:
+        plat = platform_name(np.get("platform") or "other", "en" if en else "es")
+        name = plat if np.get("platform") not in (None, "other", "browser") else ("Music" if en else "Música")
+        act = {"activity_type": 2, "name": name, "details": _cut(np["title"])}
+        if _cut(np.get("artist")):
+            act["state"] = _cut(np["artist"])
+        act["large_image"] = cover or cfg["largeImage"] or "claude"
+        lt = _cut(np.get("album")) or _cut(np["title"])
+        if lt:
+            act["large_text"] = lt
+        b = _button(cfg)
+        if b:
+            act["buttons"] = b
+        return {k: v for k, v in act.items() if v not in ("", None)}, "music"
+
+    return None, None

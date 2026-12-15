@@ -6,12 +6,13 @@ from . import media as media_mod
 from .config import Config
 from .detect import GRACE, Candidate, Detector
 from .discord import Rpc
-from .presence import build_activity
+from .presence import build_activity, build_free_activity
 
 
 class Service:
-    def __init__(self, cfg: Config, detector=None, rpc=None, media_fn=None, clock=time.time):
+    def __init__(self, cfg: Config, detector=None, rpc=None, media_fn=None, clock=time.time, games=None):
         self.cfg = cfg
+        self.games = games
         self.detector = detector or Detector()
         self.rpc = rpc or Rpc()
         self.media_fn = media_fn or media_mod.now_playing
@@ -93,6 +94,8 @@ class Service:
             if self._last_alive is not None and ps.alive != self._last_alive:
                 self._wake.set()                        # Claude se abrió o se cerró: reaccionar ya
             self._last_alive = ps.alive
+            if cfg.get("freeMode"):
+                return                                  # en modo Libre, juego/música siguen sin Claude: decide tick()
             if self.rt["shown"] and not ps.alive and now - self.detector.last_activity_ts > GRACE:
                 self.clear_presence("nothing")
 
@@ -106,6 +109,9 @@ class Service:
             st = self.detector.state(cfg, now=now)
             np = self.media_fn(cfg["musicOnly"], cfg.get("musicApps")) if cfg["showMusic"] else None
             self._set(music=np)
+            if cfg.get("freeMode"):
+                self._tick_free(cfg, st, np, now)
+                return
             if st is None:
                 if cfg["hideWhenNothing"]:
                     self.clear_presence("nothing")
@@ -137,6 +143,58 @@ class Service:
                     return
             self._set(code="active", shown=True, detected=st.as_dict(), mood=mood,
                       activity=act, startUnix=self._start_unix)
+
+    def _games(self):
+        if self.games is None:
+            from .config import data_dir
+            from .games import Games
+            self.games = Games(data_dir())
+        return self.games
+
+    def _ensure_rpc(self, now, detected):
+        cid = self.cfg.client_id()
+        if self.rpc.connected and self.rpc.client_id != cid:
+            self.rpc.close()
+        if not self.rpc.connected:
+            if now - self._last_try >= 15:
+                self._last_try = now
+                self.rpc.connect(cid)
+            if not self.rpc.connected:
+                self._set(code="discord_off", detected=detected, shown=False)
+                return False
+        return True
+
+    def _tick_free(self, cfg, st, np, now):
+        """Modo Libre: juego > Claude > solo música. El nombre de la actividad cambia solo."""
+        games = self._games()
+        game = games.running() if cfg.get("freeGames", True) else None
+        cover = ""
+        if np and cfg.get("freeCovers", True):
+            cover = games.cover(np.get("title", ""), np.get("artist", ""))
+        self._set(game=game)
+        det = st.as_dict() if st else None
+        if st is None and not game and not np:
+            self.clear_presence("nothing")
+            self._set(music=np, game=None)
+            return
+        if not self._ensure_rpc(now, det):
+            return
+        src = (game or {}).get("id") or (st.source if st else "music")
+        if src != self._cur_source:
+            self._cur_source = src
+            self._start_unix = int(now)
+        act, mood = build_free_activity(det, cfg, np, game, cover, self._start_unix, now)
+        if not act:
+            self.clear_presence("nothing")
+            return
+        key = repr(sorted(act.items(), key=lambda kv: kv[0]))
+        if key != self._last_json:
+            if self.rpc.update(act):
+                self._last_json = key
+            else:
+                self._set(code="discord_off", detected=det, shown=False)
+                return
+        self._set(code="active", shown=True, detected=det, mood=mood, activity=act, startUnix=self._start_unix)
 
     # ---------- para la interfaz ----------
     def snapshot(self):

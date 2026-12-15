@@ -55,7 +55,10 @@ DEFAULTS = {
     "musicInState": False,
     "musicLine": "♪ {title} - {artist}",
     "musicOnly": "",
-    "musicPlatform": True,          # añade la plataforma (Apple Music, Spotify…) al texto de la música
+    "freeMode": False,              # Modo Libre: el nombre cambia solo (juego / Claude / música)
+    "freeGames": True,              # en modo Libre, mostrar el juego abierto con su nombre e icono
+    "freeCovers": True,             # en modo Libre, portada de la canción (iTunes Search)
+    "musicPlatform": True,         # añade la plataforma (Apple Music, Spotify…) al texto de la música
     "musicApps": {"apple": True, "spotify": True, "youtube": True, "deezer": True, "tidal": True,
                   "amazon": True, "browser": True, "other": True},
     "ui": {"lang": "es", "theme": "gray", "scale": "1", "motion": "full"},

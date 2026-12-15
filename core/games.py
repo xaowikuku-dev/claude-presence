@@ -1,0 +1,189 @@
+"""Modo Libre: juegos abiertos (con la lista pública de juegos de Discord) y portadas de canciones.
+
+- Juegos: Discord publica la lista de juegos que detecta (nombre + ejecutables). Se descarga una vez
+  por semana, se guarda reducida en la carpeta de datos y se compara con los procesos abiertos.
+  El icono de cada juego sale de /applications/<id>/rpc (se guarda en caché).
+- Portadas: búsqueda en iTunes Search (gratis, sin cuenta), igual que Music Presence.
+"""
+import json
+import os
+import threading
+import time
+import urllib.parse
+import urllib.request
+from pathlib import Path
+
+import psutil
+
+UA = {"User-Agent": "ClaudePresence"}
+DETECTABLE_URL = "https://discord.com/api/v9/applications/detectable"
+RPC_URL = "https://discord.com/api/v9/applications/{}/rpc"
+ICON_URL = "https://cdn.discordapp.com/app-icons/{}/{}.png?size=512"
+REFRESH_DAYS = 7
+
+# Ejecutables que nunca cuentan como juego aunque estén en la lista de Discord.
+IGNORE_EXES = {"claudepresence.exe", "claude.exe", "discord.exe", "discordcanary.exe", "discordptb.exe",
+               "explorer.exe", "chrome.exe", "msedge.exe", "firefox.exe", "opera.exe", "brave.exe",
+               "code.exe", "python.exe", "pythonw.exe", "node.exe", "java.exe", "javaw.exe",
+               "steam.exe", "epicgameslauncher.exe", "applemusic.exe", "spotify.exe"}
+
+
+def _get_json(url, timeout=20):
+    req = urllib.request.Request(url, headers=UA)
+    with urllib.request.urlopen(req, timeout=timeout) as r:
+        return json.loads(r.read())
+
+
+def build_index(detectable: list) -> dict:
+    """{nombre_exe: [[id, nombre, sufijo_ruta], ...]} solo con ejecutables de Windows que no son lanzadores."""
+    idx = {}
+    for app in detectable or []:
+        for ex in app.get("executables") or []:
+            if ex.get("os") != "win32" or ex.get("is_launcher"):
+                continue
+            path = str(ex.get("name") or "").lower().replace("\\", "/").lstrip(">")
+            base = path.rsplit("/", 1)[-1]
+            if not base.endswith(".exe") or base in IGNORE_EXES:
+                continue
+            idx.setdefault(base, []).append([str(app["id"]), str(app.get("name") or ""), path])
+    return idx
+
+
+def match_process(idx: dict, name: str, exe_path: str):
+    """Devuelve (id, nombre) del juego si el proceso está en el índice."""
+    base = (name or "").lower()
+    cands = idx.get(base)
+    if not cands:
+        return None
+    exe = (exe_path or "").lower().replace("\\", "/")
+    # Si el ejecutable trae carpeta (ej. win64/cs2.exe), la ruta real debe terminar igual.
+    exact = [c for c in cands if "/" in c[2] and exe.endswith("/" + c[2])]
+    if exact:
+        return exact[0][0], exact[0][1]
+    plain = [c for c in cands if "/" not in c[2]]
+    if len(plain) == 1 or (plain and len({c[0] for c in plain}) == 1):
+        return plain[0][0], plain[0][1]
+    return None
+
+
+class Games:
+    def __init__(self, data_dir: Path, fetch=_get_json, clock=time.time):
+        self.dir = Path(data_dir)
+        self.fetch = fetch
+        self.clock = clock
+        self._lock = threading.Lock()
+        self._idx = None
+        self._icons = {}
+        self._covers = {}
+        self._loading = False
+        self._seen = {}                 # id -> momento en que se vio abierto por primera vez
+        self._load_cache()
+
+    # ---------- caché en disco ----------
+    def _idx_path(self):
+        return self.dir / "games_index.json"
+
+    def _icons_path(self):
+        return self.dir / "games_icons.json"
+
+    def _load_cache(self):
+        try:
+            self._icons = json.loads(self._icons_path().read_text(encoding="utf-8"))
+        except (OSError, ValueError):
+            self._icons = {}
+        try:
+            p = self._idx_path()
+            data = json.loads(p.read_text(encoding="utf-8"))
+            self._idx = data
+            if self.clock() - p.stat().st_mtime > REFRESH_DAYS * 86400:
+                self._refresh_async()
+        except (OSError, ValueError):
+            self._refresh_async()
+
+    def _save(self, path, data):
+        try:
+            self.dir.mkdir(parents=True, exist_ok=True)
+            tmp = path.with_suffix(".tmp")
+            tmp.write_text(json.dumps(data, ensure_ascii=False), encoding="utf-8")
+            os.replace(tmp, path)
+        except OSError:
+            pass
+
+    def _refresh_async(self):
+        with self._lock:
+            if self._loading:
+                return
+            self._loading = True
+        threading.Thread(target=self._refresh, daemon=True).start()
+
+    def _refresh(self):
+        try:
+            idx = build_index(self.fetch(DETECTABLE_URL, 60))
+            if idx:
+                self._idx = idx
+                self._save(self._idx_path(), idx)
+        except Exception:
+            pass
+        finally:
+            with self._lock:
+                self._loading = False
+
+    # ---------- juego abierto ----------
+    def running(self):
+        """{id, name, icon, start} del juego abierto, o None."""
+        idx = self._idx
+        if not idx:
+            return None
+        found = None
+        try:
+            for p in psutil.process_iter(["name", "exe"]):
+                info = p.info
+                m = match_process(idx, info.get("name"), info.get("exe") or "")
+                if m:
+                    found = m
+                    break
+        except Exception:
+            return None
+        now = int(self.clock())
+        if not found:
+            self._seen.clear()
+            return None
+        gid, name = found
+        start = self._seen.setdefault(gid, now)
+        for k in list(self._seen):
+            if k != gid:
+                self._seen.pop(k, None)
+        return {"id": gid, "name": name, "icon": self.icon(gid), "start": start}
+
+    def icon(self, gid: str) -> str:
+        if gid in self._icons:
+            return self._icons[gid]
+        url = ""
+        try:
+            info = self.fetch(RPC_URL.format(gid), 10)
+            if info.get("icon"):
+                url = ICON_URL.format(gid, info["icon"])
+        except Exception:
+            return ""                 # sin internet: se vuelve a intentar en la siguiente vuelta
+        self._icons[gid] = url
+        self._save(self._icons_path(), self._icons)
+        return url
+
+    # ---------- portada de la canción ----------
+    def cover(self, title: str, artist: str) -> str:
+        key = f"{title}\n{artist}".lower()
+        if key in self._covers:
+            return self._covers[key]
+        url = ""
+        try:
+            q = urllib.parse.quote_plus(f"{title} {artist}".strip())
+            res = self.fetch(f"https://itunes.apple.com/search?term={q}&entity=song&limit=1", 8)
+            items = res.get("results") or []
+            if items and items[0].get("artworkUrl100"):
+                url = items[0]["artworkUrl100"].replace("100x100bb", "512x512bb")
+        except Exception:
+            return ""
+        if len(self._covers) > 200:
+            self._covers.clear()
+        self._covers[key] = url
+        return url
