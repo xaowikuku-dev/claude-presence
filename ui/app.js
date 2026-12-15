@@ -144,7 +144,8 @@ function wire(){
   $("#btnHelp").onclick=tutStart;$("#btnTut").onclick=tutStart;
   $("#tutNext").onclick=()=>{if(ti>=t("tut").length-1)tutEnd();else{ti++;tutShow()}};$("#tutPrev").onclick=()=>{ti=Math.max(0,ti-1);tutShow()};$("#tutSkip").onclick=tutEnd;
   $("#btnPortal").onclick=()=>call("open_url","https://discord.com/developers/applications");
-  $("#btnRepo").onclick=()=>call("open_url",S.repoUrl);$("#btnData").onclick=()=>call("open_data_folder");
+  $("#btnRepo").onclick=()=>call("open_url",S.repoUrl);
+  $("#btnFlGet").onclick=()=>call("open_url","https://followlog.willig.workers.dev");$("#btnFlRepo").onclick=()=>call("open_url","https://github.com/xaowikuku-dev/followlog");$("#btnData").onclick=()=>call("open_data_folder");
   $("#btnCheck").onclick=async()=>{const r=await call("check_update");if(!r||!r.ok){toast(t("upd_fail"));return}if(r.newer){updShown=true;showUpdate(r)}else showUpToDate();poll()};
   $("#ver").style.cursor="pointer";$("#ver").onclick=()=>UPD?showUpdate(UPD):$("#btnCheck").click();
   $("#btnReset").onclick=()=>confirmBox(t("reset_q"),async()=>{const r=await call("reset_config");if(r){S.config=r.config;applyUi();applyI18n();bindFields();renderSprites();toast(t("done"))}});

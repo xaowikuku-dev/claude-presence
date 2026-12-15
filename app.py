@@ -7,7 +7,9 @@ UPDATE_REPO = "xaowikuku-dev/claude-presence"
 REPO_URL = "https://github.com/xaowikuku-dev/claude-presence"
 SUPPORT_URL = "https://link.mercadopago.com.pe/followlog"
 DISCORD_PORTAL_URL = "https://discord.com/developers/applications"
-OPEN_URL_OK = (REPO_URL, SUPPORT_URL, DISCORD_PORTAL_URL, "https://github.com/xaowikuku-dev")
+FOLLOWLOG_URL = "https://followlog.willig.workers.dev"
+FOLLOWLOG_REPO = "https://github.com/xaowikuku-dev/followlog"
+OPEN_URL_OK = (REPO_URL, SUPPORT_URL, DISCORD_PORTAL_URL, FOLLOWLOG_URL, "https://github.com/xaowikuku-dev")
 
 import json
 import os

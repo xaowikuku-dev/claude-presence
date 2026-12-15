@@ -49,6 +49,22 @@ Para publicar: sube `APP_VERSION` en `app.py`, compila con `build_instalador.ps1
 ## Imágenes de Discord
 Las claves esperadas (`claude`, `claude_code`, `claude_work`, `clawd_idle`, `claude_desktop`, `claude_web`, `clawd_hello`) están en la aplicación de Discord del Application ID. Si usas tu propio ID, sube allí tus imágenes con esos nombres (ver carpeta `assets/`).
 
+## Otros proyectos / Other projects
+
+<a href="https://followlog.willig.workers.dev"><img src="docs/img/otros/followlog_banner.png" alt="FollowLog" width="520"></a>
+
+**FollowLog** · el registro de tus seguidores de Instagram: quién te siguió, quién se fue y quién cambió de @. Gratis y de código abierto para Windows.
+*A log of your Instagram followers: who followed you, who left and who changed their @. Free and open source for Windows.*
+
+<p>
+  <a href="https://followlog.willig.workers.dev"><img alt="Descargar FollowLog" src="https://img.shields.io/badge/Descargar%20%2F%20Download-FollowLog-e4e4e7?style=for-the-badge&labelColor=1b1b1e"></a>
+  <a href="https://github.com/xaowikuku-dev/followlog"><img alt="FollowLog en GitHub" src="https://img.shields.io/badge/GitHub-followlog-e4e4e7?style=for-the-badge&logo=github&labelColor=1b1b1e"></a>
+</p>
+
+| Página de descarga | Qué trae |
+|---|---|
+| <img src="docs/img/otros/followlog_pagina.png" width="400"> | <img src="docs/img/otros/followlog_funciones.png" width="400"> |
+
 ## Aviso
 Proyecto independiente de la comunidad. **No está afiliado, patrocinado ni respaldado por Anthropic ni por Discord.** «Claude» es marca de Anthropic; «Discord» es marca de Discord Inc.
 

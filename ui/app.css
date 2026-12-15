@@ -114,6 +114,7 @@ main{flex:1;overflow:auto;padding:24px 28px 70px}
 .plat label:first-of-type{flex:1}.plat.off .plogo{filter:grayscale(1);opacity:.45}
 .np-art{position:relative;flex:none}.np-art .plogo{position:absolute;right:-6px;bottom:-6px;width:26px;height:26px;filter:drop-shadow(0 2px 6px #000a)}.np-art .plogo:empty{display:none}
 .np-plat{font-size:12px;color:var(--mut);margin-top:2px}
+.proj{display:flex;gap:14px;align-items:center;margin-bottom:14px}.proj img{width:52px;height:52px;border-radius:12px;background:#222226;flex:none}.proj b{font-size:15px}.proj .d{margin:4px 0 0}
 .upd{display:none;align-items:center;gap:10px;margin-bottom:16px;padding:10px 14px;border-radius:12px;border:1px solid #9db4cf55;background:#9db4cf12;color:var(--info)}.upd.on{display:flex}
 /* tutorial */
 .tut{position:fixed;inset:0;z-index:90;display:none}.tut.on{display:block}
