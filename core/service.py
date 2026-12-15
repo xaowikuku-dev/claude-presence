@@ -168,9 +168,11 @@ class Service:
         """Modo Libre: juego > Claude > solo música. El nombre de la actividad cambia solo."""
         games = self._games()
         game = games.running() if cfg.get("freeGames", True) else None
-        cover = ""
+        cover = logo = ""
         if np and cfg.get("freeCovers", True):
             cover = games.cover(np.get("title", ""), np.get("artist", ""))
+        if np:
+            logo = games.player_logo(np.get("platform") or "")
         self._set(game=game)
         det = st.as_dict() if st else None
         if st is None and not game and not np:
@@ -183,7 +185,7 @@ class Service:
         if src != self._cur_source:
             self._cur_source = src
             self._start_unix = int(now)
-        act, mood = build_free_activity(det, cfg, np, game, cover, self._start_unix, now)
+        act, mood = build_free_activity(det, cfg, np, game, cover, self._start_unix, now, logo=logo)
         if not act:
             self.clear_presence("nothing")
             return

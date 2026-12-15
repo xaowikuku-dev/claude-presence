@@ -35,12 +35,14 @@ GAME = {"id": "1", "name": "Counter-Strike 2", "icon": "https://cdn/icon.png", "
 
 
 def test_game_with_music_and_claude():
-    act, _ = build_free_activity(ST, cfg(), SONG, GAME, "https://cover.jpg", 50, now=200)
+    act, _ = build_free_activity(ST, cfg(), SONG, GAME, "https://cover.jpg", 50, now=200, logo="https://logo.png")
     assert act["activity_type"] == 0 and act["name"] == "Counter-Strike 2"
     assert act["large_image"] == "https://cdn/icon.png"
-    assert act["details"] == "♪ LOVE DIVE - IVE"
-    assert act["state"].startswith("Claude Code")
-    assert act["small_image"] == "https://cover.jpg" and act["start"] == 100
+    assert act["details"] == "♪ LOVE DIVE - IVE" and act["state"] == "LOVE DIVE"   # álbum, sin Claude
+    assert "Claude" not in repr(act.get("state"))
+    assert act["small_image"] == "https://logo.png" and act["small_text"] == "Apple Music" and act["start"] == 100
+    solo, _ = build_free_activity(ST, cfg(), None, GAME, "", 50, now=200)
+    assert "details" not in solo and "small_image" not in solo
 
 
 def test_claude_only_renames_activity():
@@ -49,8 +51,8 @@ def test_claude_only_renames_activity():
 
 
 def test_music_only_listening():
-    act, mood = build_free_activity(None, cfg(), SONG, None, "https://cover.jpg", 50, now=200)
-    assert act["activity_type"] == 2 and act["name"] == "Apple Music"
+    act, mood = build_free_activity(None, cfg(), SONG, None, "https://cover.jpg", 50, now=200, logo="https://logo.png")
+    assert act["activity_type"] == 2 and act["name"] == "Apple Music" and act["small_image"] == "https://logo.png"
     assert act["details"] == "LOVE DIVE" and act["state"] == "IVE" and act["large_image"] == "https://cover.jpg"
     other, _ = build_free_activity(None, cfg(), {**SONG, "platform": "other"}, None, "", 50)
     assert other["name"] == "Música" and other["large_image"] == "claude"

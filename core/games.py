@@ -20,6 +20,9 @@ DETECTABLE_URL = "https://discord.com/api/v9/applications/detectable"
 RPC_URL = "https://discord.com/api/v9/applications/{}/rpc"
 ICON_URL = "https://cdn.discordapp.com/app-icons/{}/{}.png?size=512"
 REFRESH_DAYS = 7
+# Id de cada reproductor en la App Store: de ahí sale su logo oficial (sin subir imágenes a Discord).
+PLAYER_APP_IDS = {"apple": 1108187390, "spotify": 324684580, "youtube": 1017492454,
+                  "deezer": 292738169, "tidal": 913943275, "amazon": 510855668}
 
 # Ejecutables que nunca cuentan como juego aunque estén en la lista de Discord.
 IGNORE_EXES = {"claudepresence.exe", "claude.exe", "discord.exe", "discordcanary.exe", "discordptb.exe",
@@ -166,6 +169,24 @@ class Games:
         except Exception:
             return ""                 # sin internet: se vuelve a intentar en la siguiente vuelta
         self._icons[gid] = url
+        self._save(self._icons_path(), self._icons)
+        return url
+
+    # ---------- logo del reproductor ----------
+    def player_logo(self, platform: str) -> str:
+        """Icono oficial de la app de música (App Store, vía iTunes Lookup). Vacío si no se conoce."""
+        app_id = PLAYER_APP_IDS.get(platform or "")
+        if not app_id:
+            return ""
+        key = "player:" + platform
+        if key in self._icons:
+            return self._icons[key]
+        try:
+            res = self.fetch(f"https://itunes.apple.com/lookup?id={app_id}", 8).get("results") or []
+            url = (res[0].get("artworkUrl512") or "") if res else ""
+        except Exception:
+            return ""
+        self._icons[key] = url
         self._save(self._icons_path(), self._icons)
         return url
 

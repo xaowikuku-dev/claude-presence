@@ -111,7 +111,7 @@ def _cut(text, n=128):
     return text[:n] if len(text) >= 2 else ""
 
 
-def build_free_activity(st, cfg, now_playing, game, cover, start_unix, now=None):
+def build_free_activity(st, cfg, now_playing, game, cover, start_unix, now=None, logo=""):
     """Modo Libre: el nombre de la actividad cambia solo.
     Juego abierto -> «Jugando <juego>» con su icono y la música debajo.
     Solo Claude   -> «Jugando Claude Code» (o Work/Desktop/Web).
@@ -125,32 +125,24 @@ def build_free_activity(st, cfg, now_playing, game, cover, start_unix, now=None)
 
     claude_act, mood = (build_activity(st, cfg, now_playing, start_unix, now) if st else (None, None))
 
+    plat = ""
+    if np:
+        plat = platform_name(np.get("platform") or "other", "en" if en else "es")
+        if np.get("platform") in (None, "other", "browser"):
+            plat = "Music" if en else "Música"
+
     if game:
-        app = ""
-        if st:
-            app = {"code": cfg["nameCode"], "work": cfg["nameWork"], "desktop": cfg["nameDesktop"],
-                   "web": cfg["nameWeb"]}.get(st["source"], "Claude")
-        lines = []
-        if np:
-            lines.append("♪ " + song)
-        if claude_act and claude_act.get("details"):
-            lines.append(claude_act["details"])
-        elif app:
-            lines.append(app)
+        # Mientras juegas solo se muestra el juego y la música (Claude no aparece).
         act = {"activity_type": 0, "name": _cut(game["name"]) or "Game", "start": int(game["start"])}
-        if lines:
-            act["details"] = _cut(lines[0])
-        if len(lines) > 1:
-            act["state"] = _cut(lines[1])
+        if np:
+            act["details"] = _cut("♪ " + song)
+            if _cut(np.get("album")):
+                act["state"] = _cut(np["album"])
         act["large_image"] = game.get("icon") or cfg["largeImage"] or "claude"
         act["large_text"] = _cut(game["name"]) or "Game"
-        if np and cover:
-            act["small_image"] = cover
-            act["small_text"] = _cut(song)
-        elif claude_act and claude_act.get("small_image"):
-            act["small_image"] = claude_act["small_image"]
-            if claude_act.get("small_text"):
-                act["small_text"] = claude_act["small_text"]
+        if np and (logo or cover):
+            act["small_image"] = logo or cover
+            act["small_text"] = _cut(plat)
         b = _button(cfg)
         if b:
             act["buttons"] = b
@@ -164,9 +156,10 @@ def build_free_activity(st, cfg, now_playing, game, cover, start_unix, now=None)
         return claude_act, mood
 
     if np:
-        plat = platform_name(np.get("platform") or "other", "en" if en else "es")
-        name = plat if np.get("platform") not in (None, "other", "browser") else ("Music" if en else "Música")
-        act = {"activity_type": 2, "name": name, "details": _cut(np["title"])}
+        act = {"activity_type": 2, "name": plat, "details": _cut(np["title"])}
+        if logo:
+            act["small_image"] = logo
+            act["small_text"] = plat
         if _cut(np.get("artist")):
             act["state"] = _cut(np["artist"])
         act["large_image"] = cover or cfg["largeImage"] or "claude"
