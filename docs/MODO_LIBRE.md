@@ -32,6 +32,9 @@ Se activa en la pestaña **Música → tarjeta «Modo Libre»** (ajustes `freeMo
 - El botón del perfil dice por defecto **«Descargar Presence»** («Get Presence» en inglés) y lleva a la página **https://claude-presence.willig.workers.dev** (antes «Descargar Claude Presence» → GitHub).
 - Quien tenga el texto o el enlace antiguos sin tocar pasa solo a los nuevos al abrir la app (`OLD_BUTTON_LABELS` / `OLD_BUTTON_URLS` en `core/config.py`). Si alguien lo personalizó, se respeta.
 
+## Pendiente para mañana: portadas animadas
+Williams confirmó que se refería a las portadas animadas (las que se mueven, solo en algunos álbumes de Apple Music/TIDAL). Music Presence saca el vídeo de la API de Apple Music y lo convierte en servidores de su comunidad. Para nosotros: token web de Apple + conversión con ffmpeg + alojar la animación en Cloudflare para tener un enlace. Se decide mañana si se hace y cuándo.
+
 ## Archivos
 `core/games.py` (nuevo), `core/presence.py` (`build_free_activity`), `core/service.py` (`_tick_free`; en modo Libre la comprobación rápida no borra la presencia al cerrar Claude), `core/config.py`, `ui/index.html`, `ui/i18n.js`, `tests/test_free_mode.py`.
 
