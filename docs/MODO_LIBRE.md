@@ -12,7 +12,7 @@ El nombre de la actividad (antes siempre «Clawd») cambia solo:
 | Solo música | «Escuchando **Apple Music**» (o Spotify, YouTube Music…), canción, artista, portada grande y logo pequeño |
 | Nada | Sin presencia |
 
-Se activa en la pestaña **Música → tarjeta «Modo Libre»** (ajustes `freeMode`, `freeGames`, `freeCovers`; por defecto apagado).
+Se activa en la pestaña **Estado → tarjeta «Modo Libre»**, debajo de la Vista previa (movida ahí a pedido de Williams). Con el Modo Libre activo, la Vista previa muestra el nombre real (juego / Claude Code / Apple Music), «Escuchando» cuando toca y el icono del juego, la portada y el logo del reproductor (ajustes `freeMode`, `freeGames`, `freeCovers`; por defecto apagado).
 
 ## Cómo funciona (hallazgos)
 - Music Presence usa `activity_type = LISTENING` y una Application ID por reproductor (la app de Discord se llama «Apple Music»). Nosotros no necesitamos varias apps: el campo **`name`** de la actividad (pypresence `update(name=...)`) cambia el nombre con la misma app Clawd. Probado: se vio «Escuchando Prueba Nombre».

@@ -29,10 +29,11 @@ function schedulePreview(){clearTimeout(pvTimer);pvTimer=setTimeout(renderPrevie
 
 function assetUrl(){return null}
 async function renderPreview(){const r=await call("preview",formValues())||mockPreview();const a=r.activity||{};
-  $("#dcT").textContent=t("playing");$("#dcD").textContent=a.details||"";$("#dcS").textContent=a.state||"";
+  $("#dcT").textContent=a.activity_type==2?t("at2"):t("playing");$("#dcN").textContent=a.name||"Clawd";$("#dcD").textContent=a.details||"";$("#dcS").textContent=a.state||"";
   const el=$("#dcE");el.textContent=a.start?"00:"+String(Math.max(0,Math.floor((Date.now()/1000-a.start)%3600/60))).padStart(2,"0")+" min":"";
-  const big=$("#dcBig");big.style.cssText="background:#1f1a17 url(img/claude_logo.png) center/62% no-repeat;image-rendering:pixelated";big.title=a.large_text||"";
-  const sm=$("#dcSm");sm.style.cssText=a.small_image?`background:#1f1a17 url(img/${MOOD_IMG[r.mood]||"clawd_vebien"}.png) center/80% no-repeat`:"display:none";
+  const web=u=>/^https:\/\//.test(u||"")?u.replace(/[()"'\\]/g,encodeURIComponent):"";
+  const big=$("#dcBig"),bu=web(a.large_image);big.style.cssText=bu?`background:#1f1a17 url("${bu}") center/cover no-repeat`:"background:#1f1a17 url(img/claude_logo.png) center/62% no-repeat;image-rendering:pixelated";big.title=a.large_text||"";
+  const sm=$("#dcSm"),su=web(a.small_image);sm.style.cssText=su?`background:#1f1a17 url("${su}") center/cover no-repeat`:a.small_image?`background:#1f1a17 url(img/${MOOD_IMG[r.mood]||"clawd_vebien"}.png) center/80% no-repeat`:"display:none";
   $("#dcNote").textContent=r.sample?t("sample"):""}
 function mockPreview(){return{activity:{details:"Claude Code · Opus 5.5",state:lang==="en"?"Working · MyProject":"Trabajando · MiProyecto",start:Date.now()/1000-60,small_image:"x"},mood:"working",sample:true}}
 

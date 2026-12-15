@@ -173,7 +173,7 @@ class Service:
             cover = games.cover(np.get("title", ""), np.get("artist", ""))
         if np:
             logo = games.player_logo(np.get("platform") or "")
-        self._set(game=game)
+        self._set(game=game, cover=cover, logo=logo)
         det = st.as_dict() if st else None
         if st is None and not game and not np:
             self.clear_presence("nothing")
@@ -218,5 +218,14 @@ class Service:
         st = det or {"source": "code", "status": "working", "model": "Opus 5.5",
                      "project": "MyProject" if en else "MiProyecto", "subagents": 2, "sessions": 1}
         start = start0 or int(self.clock())
+        if cfg.get("freeMode"):
+            with self._rt_lock:
+                game, cover, logo = self.rt.get("game"), self.rt.get("cover", ""), self.rt.get("logo", "")
+            if not np:
+                cover = logo = ""
+            act, mood = build_free_activity(det or (None if (game or np) else st), cfg, sample_np if (np or not game) else None,
+                                            game, cover, start - 60, logo=logo)
+            if act:
+                return {"activity": act, "mood": mood, "sample": det is None and not game and not np}
         act, mood = build_activity(st, cfg, sample_np, start - 60)
         return {"activity": act, "mood": mood, "sample": det is None}
