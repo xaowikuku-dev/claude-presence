@@ -387,3 +387,56 @@ def test_default_button_and_toggle(tmp_path):
     c = Config(p)
     c.set_lang("en")
     assert c.get("buttonLabel") == "Get Presence"
+
+
+class FakeGames:
+    def running(self):
+        return {"id": "1", "name": "Counter-Strike 2", "icon": "https://cdn/icon.png", "start": 100}
+
+    def cover(self, title, artist):
+        return ""
+
+    def player_logo(self, platform):
+        return ""
+
+
+def _toggle_off_like_the_app(cfg, svc):
+    """Lo que hace la app al apagar «Presencia en Discord»: guarda la opción y pide revisar ya."""
+    was_on = cfg.get("enabled")
+    cfg.update({"enabled": False})
+    if was_on:
+        svc.clear_presence("paused", disconnect=True)
+    svc.refresh()                                   # refresh() vaciaba la marca y el borrado no se enviaba
+
+
+def test_switch_off_clears_discord_even_after_refresh(tmp_path):
+    cfg = Config(tmp_path / "c.json")
+    det, rpc = FakeDet(), FakeRpc()
+    svc = Service(cfg, detector=det, rpc=rpc, media_fn=lambda only, apps=None: None)
+    svc.tick()
+    assert svc.rt["shown"]
+    cfg.update({"enabled": False})
+    svc.refresh()                                   # camino antiguo: sin borrar antes
+    svc.tick()
+    assert rpc.clears == 1 and not rpc.connected and svc.rt["code"] == "paused"
+    for _ in range(3):
+        svc.tick()                                  # apagado no vuelve a conectarse
+    assert not rpc.connected and len(rpc.updates) == 1
+
+
+def test_switch_off_clears_discord_in_free_mode(tmp_path):
+    cfg = Config(tmp_path / "c.json")
+    cfg.update({"freeMode": True})
+    det, rpc = FakeDet(), FakeRpc()
+    song = {"title": "LOVE DIVE", "artist": "IVE", "album": "LOVE DIVE", "platform": "apple"}
+    svc = Service(cfg, detector=det, rpc=rpc, media_fn=lambda only, apps=None: song, games=FakeGames())
+    svc.tick()
+    assert svc.rt["shown"] and rpc.updates
+    _toggle_off_like_the_app(cfg, svc)
+    assert rpc.clears == 1 and not rpc.connected and not svc.rt["shown"]
+    svc.tick()
+    assert not rpc.connected and len(rpc.updates) == 1
+    cfg.update({"enabled": True})                   # al volver a encenderla, reaparece
+    svc.refresh()
+    svc.tick()
+    assert rpc.connected and svc.rt["shown"] and len(rpc.updates) == 2

@@ -73,7 +73,10 @@ class Api:
 
     def set_config(self, patch):
         patch = patch or {}
+        was_on = self._cfg.get("enabled")
         cfg = self._cfg.update(patch)
+        if was_on and not cfg.get("enabled"):
+            self._service.clear_presence("paused", disconnect=True)   # al apagar, quitarla de Discord ya
         if "autostart" in patch:
             system.set_autostart(bool(patch["autostart"]))
         self._service.refresh()
@@ -101,6 +104,8 @@ class Api:
 
     def toggle_enabled(self):
         cfg = self._cfg.update({"enabled": not self._cfg.get("enabled")})
+        if not cfg["enabled"]:
+            self._service.clear_presence("paused", disconnect=True)
         self._service.refresh()
         return cfg["enabled"]
 
