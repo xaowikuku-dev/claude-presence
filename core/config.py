@@ -60,7 +60,7 @@ DEFAULTS = {
                   "amazon": True, "browser": True, "other": True},
     "ui": {"lang": "es", "theme": "gray", "scale": "1", "motion": "full"},
     "tutorialDone": False,
-    "onlineCounter": True,          # suma tus horas a «Horas Totales Globales» (solo números)
+    "onlineCounter": True,          # suma tus minutos a «Minutos Totales Globales» (solo números)
     "anonId": "",                   # número al azar de esta instalación (nada personal)
     "pendingMinutes": 0,            # minutos aún no enviados al contador (sin internet...)
 }

@@ -52,12 +52,12 @@ function renderPlats(){const apps=S.config.musicApps||{};
   $$("#plats [data-mk]").forEach(e=>e.addEventListener("change",async()=>{const patch={[e.dataset.mk]:e.checked};S.config.musicApps={...(S.config.musicApps||{}),...patch};
     e.closest(".plat").classList.toggle("off",!e.checked);const r=await call("set_config",{musicApps:patch});if(r)S.config=r.config;schedulePreview()}))}
 
-/* Horas Totales Globales (contador online en Cloudflare) */
+/* Minutos Totales Globales (contador online en Cloudflare) */
 let GH=null;
 function renderHours(){const box=$("#ghours"),n=$("#ghN");if(!box)return;
   if(!GH||!GH.enabled){box.classList.add("off");n.textContent=GH&&GH.enabled===false?t("gh_off"):"—";return}
   if(!GH.online){box.classList.add("off");n.textContent=t("gh_wait");return}
-  box.classList.remove("off");const txt=Number(GH.hours||0).toLocaleString(LOC());
+  box.classList.remove("off");const m=Number(GH.minutes||0),txt=m<1000?String(m):new Intl.NumberFormat("en",{notation:"compact",maximumFractionDigits:1}).format(m).toLowerCase();
   if(n.textContent!==txt){n.textContent=txt;n.classList.remove("bump");void n.offsetWidth;n.classList.add("bump")}
   box.title=t("gh_tip")+(GH.people?` (${Number(GH.people).toLocaleString(LOC())} ${t("gh_people")})`:"")}
 async function loadHours(){const r=await call("get_global_hours");if(r){GH=r;renderHours()}}
@@ -159,11 +159,11 @@ function wire(){
 }
 async function boot(){if(booted)return;booted=true;api=window.pywebview&&window.pywebview.api;
   const s=api?await call("get_state"):null;
-  if(s){S={...S,...s}}else{GH={enabled:true,online:true,hours:0,people:0};S.config={...Object.fromEntries([["enabled",true],["showButton",true],["buttonLabel","Descargar Claude Presence"],["buttonUrl","https://github.com/xaowikuku-dev/claude-presence"],["musicPlatform",true],["musicInHover",true],["musicLine","♪ {title} - {artist}"],["showProject",true],["showModel",true],["showSmall",true],["hideWhenNothing",true],["detectCode",true],["detectWork",true],["detectDesktop",true],["detectWeb",true],["autostart",true],["startMinimized",true],["closeToTray",true],["checkUpdates",true],["onlineCounter",true],["activityType",0],["largeImage","claude"],["nameCode","Claude Code"],["nameWork","Claude Work"],["nameDesktop","Claude Desktop"],["nameWeb","Claude Web"],["statusWorking","Trabajando"],["statusIdle","En espera"],["statusOpen","Abierto"],["smallHello","clawd_hello"],["smallSubagents","claude_work"],["smallWorking","claude_code"],["smallIdle","clawd_idle"],["smallOpen","claude_desktop"],["smallWeb","claude_web"],["updateSeconds",5],["livenessSeconds",3],["idleSeconds",45],["details","{app} · {model}"],["state","{status} · {project} {subagents}"],["largeText","Claude Presence"],["showElapsed",true],["showMusic",true]]),ui:{lang:"es",theme:"gray",scale:"1",motion:"full"},tutorialDone:true};S.version="1.0.0";const en0=location.hash.includes("en");S.runtime={code:"nothing",music:en0?{title:"Song",artist:"Artist",album:"Album",platform:"apple"}:{title:"Canción",artist:"Artista",album:"Álbum",platform:"apple"}}}
+  if(s){S={...S,...s}}else{GH={enabled:true,online:true,minutes:0,hours:0,people:0};S.config={...Object.fromEntries([["enabled",true],["showButton",true],["buttonLabel","Descargar Claude Presence"],["buttonUrl","https://github.com/xaowikuku-dev/claude-presence"],["musicPlatform",true],["musicInHover",true],["musicLine","♪ {title} - {artist}"],["showProject",true],["showModel",true],["showSmall",true],["hideWhenNothing",true],["detectCode",true],["detectWork",true],["detectDesktop",true],["detectWeb",true],["autostart",true],["startMinimized",true],["closeToTray",true],["checkUpdates",true],["onlineCounter",true],["activityType",0],["largeImage","claude"],["nameCode","Claude Code"],["nameWork","Claude Work"],["nameDesktop","Claude Desktop"],["nameWeb","Claude Web"],["statusWorking","Trabajando"],["statusIdle","En espera"],["statusOpen","Abierto"],["smallHello","clawd_hello"],["smallSubagents","claude_work"],["smallWorking","claude_code"],["smallIdle","clawd_idle"],["smallOpen","claude_desktop"],["smallWeb","claude_web"],["updateSeconds",5],["livenessSeconds",3],["idleSeconds",45],["details","{app} · {model}"],["state","{status} · {project} {subagents}"],["largeText","Claude Presence"],["showElapsed",true],["showMusic",true]]),ui:{lang:"es",theme:"gray",scale:"1",motion:"full"},tutorialDone:true};S.version="1.0.0";const en0=location.hash.includes("en");S.runtime={code:"nothing",music:en0?{title:"Song",artist:"Artist",album:"Album",platform:"apple"}:{title:"Canción",artist:"Artista",album:"Álbum",platform:"apple"}}}
   $("#ver").textContent="v"+(S.version||"");$("#aboutV").textContent=S.version||"";
   applyUi();wire();applyI18n();renderSprites();renderPlats();bindFields();renderPreview();
   requestAnimationFrame(()=>{movePill(false);setTimeout(()=>{$("#pill").style.opacity=1},50)});
-  setInterval(poll,2000);loadHours();setInterval(loadHours,60000);setInterval(()=>{if($("#v-status").classList.contains("on"))renderPreview()},30000);
+  setInterval(poll,2000);loadHours();setInterval(loadHours,30000);setInterval(()=>{if($("#v-status").classList.contains("on"))renderPreview()},30000);
   if(!S.config.tutorialDone)setTimeout(tutStart,700);
   if(!api&&location.hash){const h=location.hash.slice(1).split(",");   /* solo copia de desarrollo: capturas para el README */
     if(h.includes("en"))setUi({lang:"en"});const v=h.find(x=>["activity","images","music","adv"].includes(x));if(v)setTimeout(()=>go(v),100);

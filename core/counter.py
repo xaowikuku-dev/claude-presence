@@ -1,4 +1,4 @@
-"""Contador online «Horas Totales Globales» (Cloudflare Worker + D1).
+"""Contador online «Minutos Totales Globales» (Cloudflare Worker + D1).
 
 Cada minuto en que la app muestra que usas Claude suma 1 minuto pendiente. Los pendientes se envían
 cada pocos minutos con un id anónimo al azar (nada de tu cuenta ni de tu PC). Si no hay internet, se
@@ -12,7 +12,7 @@ import urllib.request
 import uuid
 
 COUNTER_URL = os.environ.get("CLAUDEPRESENCE_COUNTER") or "https://claude-presence-contador.willig.workers.dev"
-SEND_EVERY = 300          # segundos entre envíos
+SEND_EVERY = 60           # segundos entre envíos (cada minuto)
 MAX_PENDING = 1440        # tope de minutos guardados sin enviar (un día)
 
 
@@ -74,8 +74,8 @@ class Counter:
                 self._last, self._last_at = res, self.clock()
             return res
 
-    def get(self, max_age=60):
-        """Para la interfaz: {"online", "hours", "minutes", "people"}."""
+    def get(self, max_age=30):
+        """Para la interfaz: {"online", "minutes", "hours", "people"}."""
         if not self.enabled():
             return {"online": False, "enabled": False}
         if self._last is None or self.clock() - self._last_at > max_age:

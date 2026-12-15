@@ -90,7 +90,7 @@ class Api:
         return {"config": self._cfg.all()}
 
     def get_global_hours(self):
-        """«Horas Totales Globales»: suma de las horas de uso de Claude de todas las instalaciones."""
+        """«Minutos Totales Globales»: minutos de uso de Claude de todas las instalaciones."""
         if not self._counter:
             return {"online": False, "enabled": False}
         return self._counter.get()

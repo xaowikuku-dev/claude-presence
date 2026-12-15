@@ -1,0 +1,315 @@
+/**
+ * Pagina de descarga de Claude Presence (Cloudflare Worker).
+ *
+ *   GET /           -> la pagina (espanol / ingles)
+ *   GET /api/info   -> {version, downloadUrl, releases: [{version, date, es: [...], en: [...]}], minutes, people}
+ *   GET /descargar  -> redirige al instalador de la ultima version
+ *   /img/*          -> capturas e icono (archivos estaticos de public/)
+ *
+ * Las versiones se leen de GitHub (cache de 10 min). Notas de la release: lineas "- " en espanol y "+ " en ingles.
+ * Los contadores salen de la misma D1 que usa el contador de la app (solo lectura).
+ */
+const REPO = "xaowikuku-dev/claude-presence";
+const DOWNLOAD = `https://github.com/${REPO}/releases/latest/download/ClaudePresence-Setup.exe`;
+const CACHE_SECONDS = 600;
+// Interruptor: false = la pagina no ofrece la descarga (boton gris "Disponible pronto"). Para reactivarlo: true y redesplegar.
+const DESCARGAS_ACTIVAS = true;
+
+// Copia del historial: se muestra cuando GitHub rechaza la consulta (limite de 60 por hora sin token).
+// Al publicar una version nueva, anadirla aqui arriba y redesplegar.
+const FALLBACK_RELEASES = [
+  {
+    version: "1.0.0",
+    date: "2026-12-15T00:00:00Z",
+    es: [
+      "Primera versión pública",
+      "Muestra en Discord que usas Claude: modelo, proyecto, estado y subagentes",
+      "Música, botón editable, contador global, español e inglés",
+    ],
+    en: [
+      "First public release",
+      "Shows on Discord that you're using Claude: model, project, status and subagents",
+      "Music, editable button, global counter, Spanish and English",
+    ],
+  },
+];
+
+function json(data, status = 200) {
+  return new Response(JSON.stringify(data), {
+    status,
+    headers: { "content-type": "application/json; charset=utf-8", "cache-control": "no-store" },
+  });
+}
+
+function notesOf(body) {
+  const lines = String(body || "").split(/\r?\n/).map((l) => l.trim());
+  const pick = (p) => lines.filter((l) => l.startsWith(p)).map((l) => l.slice(2).trim()).filter(Boolean).slice(0, 8);
+  const es = pick("- ").length ? pick("- ") : pick("* ");
+  const en = pick("+ ");
+  return { es: es.length ? es : ["Mejoras y correcciones"], en: en.length ? en : (es.length ? es : ["Improvements and fixes"]) };
+}
+
+function ver(v) {
+  return (String(v).match(/\d+/g) || []).slice(0, 3).map(Number).concat([0, 0, 0]).slice(0, 3);
+}
+
+async function releases(ctx) {
+  const cache = caches.default;
+  const key = new Request("https://claude-presence.cache/releases");
+  const hit = await cache.match(key);
+  if (hit) return hit.json();
+  let r;
+  try {
+    r = await fetch(`https://api.github.com/repos/${REPO}/releases?per_page=30`, {
+      headers: { accept: "application/vnd.github+json", "user-agent": "ClaudePresence-pagina" },
+    });
+  } catch {
+    return FALLBACK_RELEASES;
+  }
+  if (!r.ok) return FALLBACK_RELEASES;
+  const list = (await r.json())
+    .filter((x) => !x.draft && !x.prerelease)
+    .map((x) => ({ version: String(x.tag_name || "").replace(/^v/i, ""), date: x.published_at || x.created_at, ...notesOf(x.body) }))
+    .sort((a, b) => { const [x, y] = [ver(a.version), ver(b.version)]; return y[0] - x[0] || y[1] - x[1] || y[2] - x[2]; });
+  if (!list.length) return FALLBACK_RELEASES;   // todavia no hay releases publicadas
+  ctx.waitUntil(cache.put(key, new Response(JSON.stringify(list), {
+    headers: { "content-type": "application/json", "cache-control": `max-age=${CACHE_SECONDS}` },
+  })));
+  return list;
+}
+
+async function counters(env) {
+  try {
+    const rows = await env.DB.prepare("SELECT k, n FROM totals").all();
+    const t = Object.fromEntries((rows.results || []).map((r) => [r.k, r.n]));
+    return { minutes: t.minutes || 0, people: t.people || 0 };
+  } catch {
+    return { minutes: null, people: null };
+  }
+}
+
+export default {
+  async fetch(request, env, ctx) {
+    const { pathname } = new URL(request.url);
+    if (pathname === "/descargar") return Response.redirect(DESCARGAS_ACTIVAS ? DOWNLOAD : new URL("/", request.url).toString(), 302);
+    if (pathname === "/api/info") {
+      const [list, cnt] = await Promise.all([releases(ctx).catch(() => FALLBACK_RELEASES), counters(env)]);
+      return json({ version: list[0]?.version || null, downloadUrl: DESCARGAS_ACTIVAS ? DOWNLOAD : null, releases: list, ...cnt });
+    }
+    if (pathname === "/" || pathname === "/index.html") {
+      return new Response(PAGE, { headers: { "content-type": "text/html; charset=utf-8", "cache-control": "max-age=300" } });
+    }
+    if (env.ASSETS) return env.ASSETS.fetch(request);
+    return new Response("No encontrado", { status: 404 });
+  },
+};
+
+const DL_ICON = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4v11M7 10l5 5 5-5M5 20h14"/></svg>`;
+
+const PAGE = `<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Claude Presence · Descargar</title>
+<meta name="description" content="Claude Presence: muestra en tu perfil de Discord que estás usando Claude. Gratis y de código abierto para Windows.">
+<meta property="og:title" content="Claude Presence">
+<meta property="og:description" content="Muestra en Discord que estás usando Claude: modelo, proyecto, estado y música.">
+<meta property="og:image" content="/img/estado.png">
+<link rel="icon" type="image/png" href="/img/icono.png">
+<style>
+  :root{--bg:#141416;--panel:#1b1b1e;--panel2:#222226;--line:#2d2d32;--line2:#3a3a40;--txt:#ececef;--mut:#8c8c95;--main:#a1a1aa;--main-hi:#e4e4e7;--ok:#6fcf97;--accent:#e08a5f}
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{background:var(--bg);color:var(--txt);font:15px/1.5 "Segoe UI",system-ui,-apple-system,sans-serif;min-height:100vh}
+  a{color:inherit}
+  .wrap{max-width:900px;margin:0 auto;padding:28px 22px 60px}
+  header{display:flex;align-items:center;gap:10px;font-weight:700;font-size:16px}
+  header img{width:32px;height:32px;image-rendering:pixelated}
+  .hr{margin-left:auto;display:flex;gap:8px;align-items:center}
+  .pill{font-weight:600;font-size:13px;color:var(--mut);text-decoration:none;padding:7px 13px;border:1px solid var(--line2);border-radius:10px;background:none;cursor:pointer;font-family:inherit}
+  .pill:hover{color:var(--txt);border-color:var(--main)}
+  .lang{display:flex;border:1px solid var(--line2);border-radius:10px;overflow:hidden}
+  .lang button{background:none;border:0;color:var(--mut);font:600 13px inherit;font-family:inherit;padding:7px 11px;cursor:pointer}
+  .lang button.on{background:var(--panel2);color:var(--txt)}
+  .hero{text-align:center;padding:54px 0 26px;animation:pop .5s}
+  .big{width:120px;height:120px;margin:0 auto;border-radius:30px;background:linear-gradient(#2c2c31,#1c1c20);display:grid;place-items:center;box-shadow:0 18px 50px rgba(0,0,0,.5)}
+  .big img{width:84px;height:84px;image-rendering:pixelated;animation:bob 2.8s ease-in-out infinite}
+  h1{font-size:40px;letter-spacing:-.5px;margin-top:22px}
+  .tag{color:var(--mut);font-size:17px;margin-top:6px;max-width:620px;margin-left:auto;margin-right:auto}
+  .btn{display:inline-flex;align-items:center;gap:10px;margin-top:28px;padding:15px 30px;border-radius:14px;background:var(--accent);color:#141416;font-weight:700;font-size:16px;text-decoration:none;transition:transform .15s, box-shadow .2s}
+  .btn:hover{transform:translateY(-2px);box-shadow:0 10px 30px rgba(224,138,95,.25)}
+  .btn svg{width:18px;height:18px}
+  .btn.off,.btn.off:hover{background:var(--panel2);color:var(--mut);border:1px solid var(--line2);cursor:not-allowed;transform:none;box-shadow:none}
+  .meta{margin-top:12px;color:var(--mut);font-size:13px}
+  .card{background:var(--panel);border:1px solid var(--line);border-radius:16px}
+  .shot{margin-top:8px;padding:10px;border-radius:20px;animation:pop .6s backwards .15s;box-shadow:0 18px 50px rgba(0,0,0,.45)}
+  .shot img{display:block;width:100%;border-radius:12px;background:#0e0e10}
+  .tabs{display:flex;gap:6px;justify-content:center;margin:12px 0 0;flex-wrap:wrap}
+  .tabs button{background:none;border:1px solid var(--line);color:var(--mut);font:600 13px inherit;font-family:inherit;padding:6px 14px;border-radius:20px;cursor:pointer}
+  .tabs button.on{border-color:var(--accent);color:var(--txt)}
+  .stats{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:30px}
+  .stat{padding:18px 22px;animation:pop .5s backwards}
+  .stat small{color:var(--mut);font-size:12px;font-weight:600;letter-spacing:.06em;text-transform:uppercase;display:flex;align-items:center;gap:8px}
+  .stat b{display:block;font-size:30px;margin-top:4px;font-variant-numeric:tabular-nums}
+  .dot{width:8px;height:8px;border-radius:50%;background:#3ddc84;animation:blink 1.6s ease-in-out infinite}
+  h2{font-size:12px;font-weight:600;letter-spacing:.06em;text-transform:uppercase;color:var(--mut);margin:34px 0 10px}
+  .feats{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}
+  .feat{padding:16px 18px;font-size:13.5px;color:var(--mut)} .feat b{display:block;color:var(--txt);font-size:14.5px;margin-bottom:3px}
+  .hist{display:flex;gap:12px;overflow-x:auto;scroll-snap-type:x mandatory;scroll-behavior:smooth;padding:2px 2px 12px;scrollbar-width:thin;scrollbar-color:var(--line2) transparent}
+  .hcard{flex:0 0 260px;scroll-snap-align:start;padding:14px 16px;background:var(--panel2);animation:pop .4s backwards}
+  .hcard.cur{border-color:color-mix(in srgb, var(--accent) 55%, var(--line))}
+  .hv{display:flex;align-items:center;gap:8px;font-weight:700;font-size:15px}
+  .hb{font-size:10.5px;font-weight:600;padding:2px 8px;border-radius:20px;background:color-mix(in srgb, var(--accent) 16%, var(--panel));color:var(--accent)}
+  .hd{font-size:12px;color:var(--mut);margin:2px 0 8px}
+  .hcard ul{list-style:none;font-size:13px} .hcard li{padding:2px 0 2px 14px;position:relative}
+  .hcard li::before{content:"";position:absolute;left:2px;top:10px;width:5px;height:5px;border-radius:50%;background:var(--accent)}
+  .note{padding:16px 18px;font-size:13.5px;color:var(--mut);line-height:1.6} .note b{color:var(--txt)}
+  .note + .note{margin-top:10px}
+  footer{margin-top:40px;text-align:center;color:var(--mut);font-size:12.5px;line-height:1.7}
+  @keyframes pop{from{opacity:0;transform:translateY(8px) scale(.98)}}
+  @keyframes blink{50%{opacity:.35}}
+  @keyframes bob{50%{transform:translateY(-5px)}}
+  @media (max-width:680px){h1{font-size:32px}.feats{grid-template-columns:1fr}.stats{grid-template-columns:1fr}.hr .pill{display:none}}
+  @media (prefers-reduced-motion:reduce){*{animation:none!important;scroll-behavior:auto!important}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header><img src="/img/icono.png" alt="">Claude Presence
+    <div class="hr">
+      <a class="pill" href="https://github.com/${REPO}" target="_blank" rel="noopener" data-t="gh">Código abierto en GitHub</a>
+      <div class="lang"><button data-l="es">ES</button><button data-l="en">EN</button></div>
+    </div>
+  </header>
+
+  <section class="hero">
+    <div class="big"><img src="/img/icono.png" alt=""></div>
+    <h1>Claude Presence</h1>
+    <p class="tag" data-t="tag">Muestra en tu perfil de Discord que estás usando Claude: el modelo, el proyecto, el estado, los subagentes y hasta la música que suena.</p>
+    ${DESCARGAS_ACTIVAS
+      ? `<a class="btn" id="dl" href="/descargar">${DL_ICON}<span data-t="dl">Descarga la última versión</span></a>`
+      : `<span class="btn off" aria-disabled="true">${DL_ICON}<span data-t="soon">Descarga disponible pronto</span></span>`}
+    <p class="meta" id="meta"></p>
+  </section>
+
+  <div class="card shot"><img id="shot" src="/img/estado.png" alt="Claude Presence"></div>
+  <div class="tabs" id="tabs"></div>
+
+  <div class="stats">
+    <div class="card stat"><small><span class="dot"></span><span data-t="sMin">Minutos totales globales</span></small><b id="sMin">—</b></div>
+    <div class="card stat" style="animation-delay:80ms"><small><span class="dot"></span><span data-t="sPeople">Instalaciones</span></small><b id="sPeople">—</b></div>
+  </div>
+
+  <h2 data-t="hFeat">Qué trae</h2>
+  <div class="feats" id="feats"></div>
+
+  <h2 data-t="hHist">Historial de actualizaciones</h2>
+  <div class="hist" id="hist"><div class="card hcard"><div class="hd" data-t="loading">Cargando…</div></div></div>
+
+  <h2 data-t="hInst">Al instalar</h2>
+  <div class="card note" data-t="inst">Windows puede mostrar <b>«Windows protegió su PC»</b> porque la app es nueva y no tiene una firma digital de pago. Pulsa <b>«Más información» → «Ejecutar de todas formas»</b>. Solo sale la primera vez. No necesita permisos de administrador y se actualiza sola.</div>
+  <div class="card note" data-t="req">Necesitas <b>Windows 10 u 11</b> y <b>Discord de escritorio</b> abierto. No hace falta crear ningún bot.</div>
+  <div class="card note" data-t="priv">Tus conversaciones nunca salen de tu PC: solo lee el nombre del modelo y de la carpeta de trabajo. El contador global recibe únicamente minutos de uso con un número al azar, y se apaga en Ajustes.</div>
+
+  <footer><span data-t="foot">Proyecto independiente de la comunidad. No está afiliado, patrocinado ni respaldado por Anthropic ni por Discord. «Claude» es marca de Anthropic; «Discord» es marca de Discord Inc.</span><br>
+    <a href="https://github.com/${REPO}" target="_blank" rel="noopener">github.com/${REPO}</a> · <a href="https://followlog.willig.workers.dev" target="_blank" rel="noopener" data-t="other">Otro proyecto: FollowLog</a></footer>
+</div>
+<script>
+const T = {
+  es: {
+    title: 'Claude Presence · Descargar', gh: 'Código abierto en GitHub',
+    tag: 'Muestra en tu perfil de Discord que estás usando Claude: el modelo, el proyecto, el estado, los subagentes y hasta la música que suena.',
+    dl: 'Descarga la última versión', soon: 'Descarga disponible pronto',
+    meta: 'Gratis · Windows 10 y 11 (64 bits) · Español e inglés', ver: 'Versión ',
+    sMin: 'Minutos totales globales', sPeople: 'Instalaciones',
+    hFeat: 'Qué trae', hHist: 'Historial de actualizaciones', hInst: 'Al instalar', loading: 'Cargando…', last: 'Última', noHist: 'No se pudo cargar el historial.',
+    inst: 'Windows puede mostrar <b>«Windows protegió su PC»</b> porque la app es nueva y no tiene una firma digital de pago. Pulsa <b>«Más información» → «Ejecutar de todas formas»</b>. Solo sale la primera vez. No necesita permisos de administrador y se actualiza sola.',
+    req: 'Necesitas <b>Windows 10 u 11</b> y <b>Discord de escritorio</b> abierto. No hace falta crear ningún bot.',
+    priv: 'Tus conversaciones nunca salen de tu PC: solo lee el nombre del modelo y de la carpeta de trabajo. El contador global recibe únicamente minutos de uso con un número al azar, y se apaga en Ajustes.',
+    foot: 'Proyecto independiente de la comunidad. No está afiliado, patrocinado ni respaldado por Anthropic ni por Discord. «Claude» es marca de Anthropic; «Discord» es marca de Discord Inc.',
+    other: 'Otro proyecto: FollowLog',
+    tabs: [['estado','Estado'],['musica','Música'],['actividad','Actividad'],['ajustes','Ajustes']],
+    feats: [
+      ['Claude en tu perfil','Claude Code, Claude Desktop, Claude Work o claude.ai, con modelo, proyecto, estado y subagentes.'],
+      ['Se limpia sola','Al cerrar Claude, tu perfil de Discord vuelve a la normalidad en segundos.'],
+      ['Música','Muestra lo que suena en Spotify, Apple Music, YouTube y más, y eliges qué plataformas.'],
+      ['Todo editable','Textos, imágenes y un botón propio, con vista previa antes de mostrarlo.'],
+      ['Contador global','Los minutos que toda la comunidad lleva usando Claude, en vivo.'],
+      ['Ligera y al día','Bandeja del sistema, inicio con Windows, 4 temas y actualizaciones automáticas.']
+    ],
+    months: ['ene','feb','mar','abr','may','jun','jul','ago','sep','oct','nov','dic'], locale: 'es-PE'
+  },
+  en: {
+    title: 'Claude Presence · Download', gh: 'Open source on GitHub',
+    tag: 'Shows on your Discord profile that you are using Claude: the model, the project, the status, the subagents and even the music that is playing.',
+    dl: 'Download the latest version', soon: 'Download available soon',
+    meta: 'Free · Windows 10 and 11 (64-bit) · English and Spanish', ver: 'Version ',
+    sMin: 'Global total minutes', sPeople: 'Installs',
+    hFeat: 'What it does', hHist: 'Update history', hInst: 'Installing', loading: 'Loading…', last: 'Latest', noHist: 'Could not load the history.',
+    inst: 'Windows may show <b>"Windows protected your PC"</b> because the app is new and has no paid digital signature. Click <b>"More info" → "Run anyway"</b>. It only shows the first time. No admin rights needed, and it updates itself.',
+    req: 'You need <b>Windows 10 or 11</b> and the <b>Discord desktop app</b> open. No bot to create.',
+    priv: 'Your conversations never leave your PC: it only reads the model name and the working folder name. The global counter only receives usage minutes with a random number, and you can turn it off in Settings.',
+    foot: 'Independent community project. Not affiliated with, sponsored or endorsed by Anthropic or Discord. "Claude" is a trademark of Anthropic; "Discord" is a trademark of Discord Inc.',
+    other: 'Another project: FollowLog',
+    tabs: [['status-en','Status'],['music-en','Music'],['actividad','Activity'],['ajustes','Settings']],
+    feats: [
+      ['Claude on your profile','Claude Code, Claude Desktop, Claude Work or claude.ai, with model, project, status and subagents.'],
+      ['Cleans up by itself','When you close Claude, your Discord profile goes back to normal within seconds.'],
+      ['Music','Shows what is playing on Spotify, Apple Music, YouTube and more, and you pick the platforms.'],
+      ['Fully editable','Texts, images and your own button, with a preview before it shows.'],
+      ['Global counter','The minutes the whole community has spent using Claude, live.'],
+      ['Light and up to date','System tray, start with Windows, 4 themes and automatic updates.']
+    ],
+    months: ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'], locale: 'en-US'
+  }
+};
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+let lang = localStorage.getItem('cp_lang') || ((navigator.language || 'es').toLowerCase().startsWith('es') ? 'es' : 'en');
+let info = null, counted = false;
+const $ = id => document.getElementById(id);
+const fecha = iso => { const d = new Date(iso); const m = T[lang].months; return isNaN(d) ? '' : (lang === 'es' ? d.getDate() + ' ' + m[d.getMonth()] + ' ' + d.getFullYear() : m[d.getMonth()] + ' ' + d.getDate() + ', ' + d.getFullYear()); };
+const num = n => Number(n).toLocaleString(T[lang].locale);
+function countUp(el, to){
+  if(to === null || to === undefined) return;
+  if(counted){ el.textContent = num(to); return; }
+  const t0 = performance.now(), dur = 1100;
+  const step = t => { const k = Math.min(1, (t - t0) / dur); el.textContent = num(Math.round(to * (1 - Math.pow(1 - k, 3)))); if(k < 1) requestAnimationFrame(step); };
+  requestAnimationFrame(step);
+}
+function shots(){
+  const tabs = $('tabs');
+  tabs.innerHTML = T[lang].tabs.map((t, i) => '<button data-s="' + t[0] + '"' + (i === 0 ? ' class="on"' : '') + '>' + esc(t[1]) + '</button>').join('');
+  $('shot').src = '/img/' + T[lang].tabs[0][0] + '.png';
+  tabs.querySelectorAll('button').forEach(b => b.onclick = () => {
+    tabs.querySelectorAll('button').forEach(x => x.classList.toggle('on', x === b));
+    $('shot').src = '/img/' + b.dataset.s + '.png';
+  });
+}
+function renderInfo(){
+  const t = T[lang];
+  $('meta').textContent = (info && info.version ? t.ver + info.version + ' · ' : '') + t.meta;
+  if(!info) return;
+  countUp($('sMin'), info.minutes); countUp($('sPeople'), info.people); counted = true;
+  const list = info.releases || [];
+  $('hist').innerHTML = list.length ? list.map((v, i) => '<div class="card hcard' + (i === 0 ? ' cur' : '') + '" style="animation-delay:' + Math.min(i, 6) * 60 + 'ms">' +
+      '<div class="hv">v' + esc(v.version) + (i === 0 ? '<span class="hb">' + t.last + '</span>' : '') + '</div>' +
+      '<div class="hd">' + esc(fecha(v.date)) + '</div><ul>' + (v[lang] || v.es || []).map(n => '<li>' + esc(n) + '</li>').join('') + '</ul></div>').join('')
+    : '<div class="card hcard"><div class="hd">' + t.noHist + '</div></div>';
+}
+function apply(){
+  const t = T[lang];
+  document.documentElement.lang = lang; document.title = t.title;
+  document.querySelectorAll('[data-t]').forEach(el => { if(t[el.dataset.t] !== undefined) el.innerHTML = t[el.dataset.t]; });
+  document.querySelectorAll('.lang button').forEach(b => b.classList.toggle('on', b.dataset.l === lang));
+  $('feats').innerHTML = t.feats.map((f, i) => '<div class="card feat" style="animation:pop .4s backwards ' + i * 50 + 'ms"><b>' + esc(f[0]) + '</b>' + esc(f[1]) + '</div>').join('');
+  shots(); renderInfo();
+}
+document.querySelectorAll('.lang button').forEach(b => b.onclick = () => { lang = b.dataset.l; localStorage.setItem('cp_lang', lang); apply(); });
+const hist = $('hist');
+hist.addEventListener('wheel', e => { if(Math.abs(e.deltaY) > Math.abs(e.deltaX) && hist.scrollWidth > hist.clientWidth){ e.preventDefault(); hist.scrollBy({left: e.deltaY > 0 ? 270 : -270}); } }, {passive: false});
+apply();
+fetch('/api/info').then(r => r.json()).then(d => { info = d; renderInfo(); })
+  .catch(() => { hist.innerHTML = '<div class="card hcard"><div class="hd">' + T[lang].noHist + '</div></div>'; });
+</script>
+</body>
+</html>`;

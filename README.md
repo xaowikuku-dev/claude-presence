@@ -31,11 +31,11 @@ Windows puede mostrar el aviso «SmartScreen» porque el instalador no está fir
 - Música desde Windows (Apple Music, Spotify, YouTube…).
 - Bandeja del sistema, inicio con Windows, 4 temas, español/inglés, tutorial integrado.
 - Busca actualizaciones al abrir y se actualiza sola desde GitHub Releases.
-- Contador «Horas Totales Globales» / *Global Total Hours*: horas que toda la comunidad lleva usando Claude.
+- Contador «Minutos Totales Globales» / *Global Total Minutes*: minutos que toda la comunidad lleva usando Claude (1k, 2k…).
 - Instalador en español o inglés; la app usa el idioma elegido.
 
 ## Privacidad
-Solo se comunica con tu Discord (conexión local), con GitHub para buscar versiones nuevas y con el contador «Horas Totales Globales» (Cloudflare), que recibe únicamente minutos de uso con un número al azar; se apaga en Ajustes. No envía ni guarda tus conversaciones: solo lee el **nombre del modelo y de la carpeta de trabajo** y las fechas de los archivos de sesión de Claude en tu PC. La configuración vive en `%APPDATA%\Claude Presence`.
+Solo se comunica con tu Discord (conexión local), con GitHub para buscar versiones nuevas y con el contador «Minutos Totales Globales» (Cloudflare), que recibe únicamente minutos de uso con un número al azar; se apaga en Ajustes. No envía ni guarda tus conversaciones: solo lee el **nombre del modelo y de la carpeta de trabajo** y las fechas de los archivos de sesión de Claude en tu PC. La configuración vive en `%APPDATA%\Claude Presence`.
 
 ## Desarrollo
 ```powershell
