@@ -153,12 +153,15 @@ function wire(){
 }
 async function boot(){if(booted)return;booted=true;api=window.pywebview&&window.pywebview.api;
   const s=api?await call("get_state"):null;
-  if(s){S={...S,...s}}else{GH={enabled:true,online:true,hours:12480,people:37};S.config={...Object.fromEntries([["enabled",true],["musicPlatform",true],["details","{app} · {model}"],["state","{status} · {project} {subagents}"],["largeText","Claude Presence"],["showElapsed",true],["showMusic",true]]),ui:{lang:"es",theme:"gray",scale:"1",motion:"full"},tutorialDone:true};S.version="dev";S.runtime={code:"nothing",music:{title:"Canción",artist:"Artista",album:"Álbum",platform:"apple"}}}
+  if(s){S={...S,...s}}else{GH={enabled:true,online:true,hours:0,people:0};S.config={...Object.fromEntries([["enabled",true],["musicPlatform",true],["musicInHover",true],["musicLine","♪ {title} - {artist}"],["showProject",true],["showModel",true],["showSmall",true],["hideWhenNothing",true],["detectCode",true],["detectWork",true],["detectDesktop",true],["detectWeb",true],["autostart",true],["startMinimized",true],["closeToTray",true],["checkUpdates",true],["onlineCounter",true],["activityType",0],["largeImage","claude"],["nameCode","Claude Code"],["nameWork","Claude Work"],["nameDesktop","Claude Desktop"],["nameWeb","Claude Web"],["statusWorking","Trabajando"],["statusIdle","En espera"],["statusOpen","Abierto"],["smallHello","clawd_hello"],["smallSubagents","claude_work"],["smallWorking","claude_code"],["smallIdle","clawd_idle"],["smallOpen","claude_desktop"],["smallWeb","claude_web"],["updateSeconds",5],["livenessSeconds",3],["idleSeconds",45],["details","{app} · {model}"],["state","{status} · {project} {subagents}"],["largeText","Claude Presence"],["showElapsed",true],["showMusic",true]]),ui:{lang:"es",theme:"gray",scale:"1",motion:"full"},tutorialDone:true};S.version="1.0.0";const en0=location.hash.includes("en");S.runtime={code:"nothing",music:en0?{title:"Song",artist:"Artist",album:"Album",platform:"apple"}:{title:"Canción",artist:"Artista",album:"Álbum",platform:"apple"}}}
   $("#ver").textContent="v"+(S.version||"");$("#aboutV").textContent=S.version||"";
   applyUi();wire();applyI18n();renderSprites();renderPlats();bindFields();renderPreview();
   requestAnimationFrame(()=>{movePill(false);setTimeout(()=>{$("#pill").style.opacity=1},50)});
   setInterval(poll,2000);loadHours();setInterval(loadHours,60000);setInterval(()=>{if($("#v-status").classList.contains("on"))renderPreview()},30000);
-  if(!S.config.tutorialDone)setTimeout(tutStart,700)}
+  if(!S.config.tutorialDone)setTimeout(tutStart,700);
+  if(!api&&location.hash){const h=location.hash.slice(1).split(",");   /* solo copia de desarrollo: capturas para el README */
+    if(h.includes("en"))setUi({lang:"en"});const v=h.find(x=>["activity","images","music","adv"].includes(x));if(v)setTimeout(()=>go(v),100);
+    if(h.includes("settings"))drawer(true);if(h.includes("support"))openD("#dSupport")}}
 window.addEventListener("pywebviewready",boot);
 window.addEventListener("DOMContentLoaded",()=>setTimeout(()=>{if(!window.pywebview)boot()},400));
 })();

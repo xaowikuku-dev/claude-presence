@@ -4,6 +4,17 @@ Muestra en tu perfil de **Discord** que estás usando **Claude** (Claude Code, C
 
 *Shows on your Discord profile that you're using Claude (Code, Work, Desktop or claude.ai): model, project, status and subagents. Optionally shows what's playing.*
 
+<p align="center"><img src="docs/img/estado.png" alt="Claude Presence" width="820"></p>
+
+## Capturas / Screenshots
+| Estado | Música y plataformas |
+|---|---|
+| <img src="docs/img/estado.png" width="400"> | <img src="docs/img/musica.png" width="400"> |
+| **Actividad** | **Ajustes** |
+| <img src="docs/img/actividad.png" width="400"> | <img src="docs/img/ajustes.png" width="400"> |
+| **English** | **Music (English)** |
+| <img src="docs/img/status-en.png" width="400"> | <img src="docs/img/music-en.png" width="400"> |
+
 ## Descarga / Download
 **[Descargar el instalador (Windows)](../../releases/latest/download/ClaudePresence-Setup.exe)** · instalación por usuario, sin permisos de administrador.
 
