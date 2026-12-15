@@ -19,6 +19,12 @@ const DESCARGAS_ACTIVAS = true;
 // Al publicar una version nueva, anadirla aqui arriba y redesplegar.
 const FALLBACK_RELEASES = [
   {
+    version: "1.0.2",
+    date: "2026-12-15T00:46:00Z",
+    es: ["Arreglo: el historial de actualizaciones es más pequeño y solo se desliza el texto", "Arreglo: tras actualizar ya se ve siempre el diseño nuevo"],
+    en: ["Fix: the update history is smaller and only the text scrolls", "Fix: after updating, the new design always shows"],
+  },
+  {
     version: "1.0.1",
     date: "2026-12-15T00:40:00Z",
     es: ["Mejora: el historial de actualizaciones ocupa todo el ancho y solo se desliza el texto"],
