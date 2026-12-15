@@ -233,6 +233,14 @@ class Api:
             self._on_quit()
 
 
+def _free_port() -> int:
+    """Un puerto local libre que nos da Windows (la interfaz no usa localStorage, así que puede cambiar)."""
+    import socket
+    with socket.socket(socket.AF_INET, socket.SOCK_STREAM) as s:
+        s.bind(("127.0.0.1", 0))
+        return s.getsockname()[1]
+
+
 def _clear_web_cache_if_new_version(storage: Path):
     """Tras actualizar, WebView2 podía seguir usando el app.css/app.js viejo de su caché: se borra al cambiar de versión."""
     import shutil
@@ -385,7 +393,9 @@ def main():
     storage = data_dir() / "webview"
     storage.mkdir(parents=True, exist_ok=True)
     _clear_web_cache_if_new_version(storage)
-    webview.start(debug=False, private_mode=False, storage_path=str(storage))
+    # Puerto propio y libre: sin http_port, pywebview usa siempre el 42001, el mismo que FollowLog,
+    # y entonces la ventana de FollowLog acababa mostrando la interfaz de Claude Presence.
+    webview.start(debug=False, private_mode=False, storage_path=str(storage), http_port=_free_port())
     counter.stop()
     service.stop()
 
