@@ -71,7 +71,7 @@ def build_activity(st: dict, cfg: dict, now_playing: dict | None, start_unix: in
     }
     details = expand_template(cfg["details"], variables)
     state = expand_template(cfg["state"], variables)
-    if cfg.get("musicInState") and mtxt:
+    if mtxt:                       # «Mostrar música» = la canción va en la línea 2
         line = expand_template(cfg["musicLine"], variables)
         if line:
             state = (state + " · " + line).strip(" ·")

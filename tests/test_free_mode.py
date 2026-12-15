@@ -83,3 +83,11 @@ def test_games_cache_and_cover(tmp_path):
     assert g.cover("LOVE DIVE", "IVE") == "https://x/512x512bb.jpg"
     g.cover("LOVE DIVE", "IVE")
     assert sum("itunes" in c for c in calls) == 1
+
+
+def test_show_music_puts_song_in_line_2():
+    from core.presence import build_activity
+    act, _ = build_activity(ST, cfg(musicInState=False), SONG, 50, now=200)
+    assert "♪ LOVE DIVE - IVE" in act["state"]
+    act, _ = build_activity(ST, cfg(showMusic=False), SONG, 50, now=200)
+    assert "♪" not in act.get("state", "")
