@@ -61,6 +61,7 @@ class Api:
         self._quitting = False
         self._on_quit = None
         self._update = None
+        self._update_checked = False        # ya se consultó GitHub con éxito en esta sesión
         self._updating = False
 
     # ---- estado ----
@@ -68,7 +69,7 @@ class Api:
         return {
             "version": APP_VERSION, "config": self._cfg.all(), "runtime": self._service.snapshot(),
             "defaultClientId": DEFAULT_CLIENT_ID, "supportUrl": SUPPORT_URL, "repoUrl": REPO_URL,
-            "autostartReal": system.autostart_enabled(), "update": self._update,
+            "autostartReal": system.autostart_enabled(), "update": self._update, "updateChecked": self._update_checked,
         }
 
     def set_config(self, patch):
@@ -144,6 +145,8 @@ class Api:
     def check_update(self):
         r = system.check_update(UPDATE_REPO, APP_VERSION)
         self._update = r if r.get("ok") and r.get("newer") else None
+        if r.get("ok"):
+            self._update_checked = True
         r["canInstall"] = FROZEN
         r["current"] = APP_VERSION
         return r
@@ -281,7 +284,8 @@ def main():
             ctypes.windll.shell32.SetCurrentProcessExplicitAppUserModelID("xaowikuku.ClaudePresence")
         except Exception:
             pass
-    start_hidden = "--minimized" in sys.argv
+    after_update = "--after-update" in sys.argv     # el instalador nos abre tras una actualización automática
+    start_hidden = "--minimized" in sys.argv and not after_update
     if not system.acquire_single_instance():
         return
     import webview
@@ -313,6 +317,7 @@ def main():
             window.restore()
         except Exception:
             pass
+        system.bring_to_front("Claude Presence")
 
     def quit_app():
         api._quitting = True
@@ -393,7 +398,20 @@ def main():
         threading.Thread(target=watch, daemon=True).start()
 
     if cfg.get("checkUpdates"):
-        threading.Thread(target=api.check_update, daemon=True).start()
+        def check_on_open():
+            # Solo al abrir la app: una comprobación (con un par de reintentos si aún no hay internet al arrancar).
+            for wait in (0, 30, 120):
+                if wait:
+                    time.sleep(wait)
+                if api.check_update().get("ok"):
+                    return
+        threading.Thread(target=check_on_open, daemon=True).start()
+
+    if after_update:
+        def front_after_update():
+            time.sleep(1.5)
+            show()
+        window.events.loaded += lambda: threading.Thread(target=front_after_update, daemon=True).start()
 
     storage = data_dir() / "webview"
     storage.mkdir(parents=True, exist_ok=True)

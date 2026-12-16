@@ -98,6 +98,27 @@ def wait_show_event(handle, ms=1000) -> bool:
     return ctypes.windll.kernel32.WaitForSingleObject(handle, ms) == 0
 
 
+def bring_to_front(title: str) -> bool:
+    """Trae la ventana al primer plano (Windows no deja a un proceso recién lanzado robar el foco sin este truco)."""
+    if sys.platform != "win32":
+        return False
+    try:
+        u = ctypes.windll.user32
+        hwnd = u.FindWindowW(None, title)
+        if not hwnd:
+            return False
+        if u.IsIconic(hwnd):
+            u.ShowWindow(hwnd, 9)               # SW_RESTORE
+        u.keybd_event(0x12, 0, 0, 0)            # pulsar y soltar Alt desbloquea SetForegroundWindow
+        u.keybd_event(0x12, 0, 2, 0)
+        u.SetWindowPos(hwnd, -1, 0, 0, 0, 0, 0x0003)   # HWND_TOPMOST sin mover ni cambiar tamaño
+        u.SetWindowPos(hwnd, -2, 0, 0, 0, 0, 0x0003)   # y se quita: queda delante pero no fija
+        u.SetForegroundWindow(hwnd)
+        return True
+    except Exception:
+        return False
+
+
 def parse_version(v: str):
     return tuple(int(x) for x in re.findall(r"\d+", v or "")[:3]) or (0,)
 

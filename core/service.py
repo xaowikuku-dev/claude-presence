@@ -28,6 +28,7 @@ class Service:
         self._cur_source = ""
         self._start_unix = int(clock())
         self._last_alive = None
+        self._song_ts = None                # (clave de la canción, inicio, fin) que se envió a Discord
         self.rt = {
             "code": "starting", "shown": False, "detected": None, "mood": None, "activity": None,
             "music": None, "startUnix": self._start_unix, "lastCheck": 0,
@@ -176,6 +177,20 @@ class Service:
         except Exception:
             return ""
 
+    def _stamp(self, np, now):
+        """Añade a la canción su inicio y fin (barra de progreso en Discord). Los valores se mantienen estables:
+        solo cambian al cambiar de canción, saltar a otro punto o reanudar, para no reenviar la actividad cada tick."""
+        if not np or not np.get("duration") or np.get("position") is None:
+            self._song_ts = None
+            return np
+        key = (np.get("title"), np.get("artist"), round(float(np["duration"])))
+        start = int(now - float(np["position"]))
+        old = self._song_ts
+        if old and old[0] == key and abs(old[1] - start) <= 4:
+            start = old[1]
+        self._song_ts = (key, start, start + int(round(float(np["duration"]))))
+        return {**np, "tsStart": self._song_ts[1], "tsEnd": self._song_ts[2]}
+
     def _ensure_rpc(self, now, detected):
         cid = self.cfg.client_id()
         if self.rpc.connected and self.rpc.client_id != cid:
@@ -214,7 +229,7 @@ class Service:
         if src != self._cur_source:
             self._cur_source = src
             self._start_unix = int(now)
-        act, mood = build_free_activity(det, cfg, np, game, cover, self._start_unix, now, logo=logo)
+        act, mood = build_free_activity(det, cfg, self._stamp(np, now), game, cover, self._start_unix, now, logo=logo)
         if not act:
             self.clear_presence("nothing")
             return

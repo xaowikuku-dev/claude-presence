@@ -486,3 +486,39 @@ def test_switch_off_clears_discord_in_free_mode(tmp_path):
     svc.refresh()
     svc.tick()
     assert rpc.connected and svc.rt["shown"] and len(rpc.updates) == 2
+
+
+# ---------- v1.2.0: anuncios de Spotify y barra de progreso ----------
+def test_spotify_ads_are_detected():
+    from core.media import is_ad
+    assert is_ad("spotify", "Advertisement", "", "")
+    assert is_ad("spotify", "Anuncio", "Spotify", "")
+    assert is_ad("spotify", "Spotify", "", "")
+    assert not is_ad("spotify", "Anuncio", "Una banda", "Un disco")
+    assert not is_ad("spotify", "Bohemian Rhapsody", "Queen", "A Night at the Opera")
+    assert not is_ad("apple", "Advertisement", "", "")
+
+
+def test_song_timestamps_are_stable_and_follow_seeks():
+    from core.service import Service
+    from core.config import Config
+    import tempfile, os
+    os.environ["CLAUDEPRESENCE_DATA"] = tempfile.mkdtemp()
+    svc = Service(Config())
+    np = {"title": "A", "artist": "B", "position": 30.0, "duration": 200.0}
+    a = svc._stamp(np, 1000.0)
+    assert a["tsEnd"] - a["tsStart"] == 200
+    b = svc._stamp({**np, "position": 35.9}, 1005.0)       # avance normal (jitter < 4 s)
+    assert (b["tsStart"], b["tsEnd"]) == (a["tsStart"], a["tsEnd"])
+    c = svc._stamp({**np, "position": 120.0}, 1010.0)      # salto en la canción
+    assert c["tsStart"] != a["tsStart"]
+    assert svc._stamp({**np, "duration": 0}, 1015.0)["duration"] == 0 and svc._song_ts is None
+
+
+def test_music_only_activity_has_progress_bar():
+    from core.presence import build_free_activity
+    from core.config import DEFAULTS
+    cfg = {**DEFAULTS, "showMusic": True, "freeMode": True}
+    np = {"title": "A", "artist": "B", "album": "C", "platform": "spotify", "tsStart": 1000, "tsEnd": 1200}
+    act, mood = build_free_activity(None, cfg, np, None, "", 0)
+    assert act["activity_type"] == 2 and act["start"] == 1000 and act["end"] == 1200

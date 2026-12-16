@@ -41,6 +41,42 @@ def platform_name(key: str, lang: str = "es") -> str:
     return next((n for k, n, _m in PLATFORMS if k == key), key)
 
 
+# Spotify Free: durante los anuncios la sesión de Windows manda un título genérico y ningún artista.
+AD_TITLES = {
+    "advertisement", "advertising", "ad", "anuncio", "publicidad", "anúncio", "publicidade", "werbung",
+    "publicité", "annonce", "pubblicità", "annuncio", "reclame", "reklam", "reklama", "реклама",
+    "広告", "광고", "广告", "廣告",
+}
+
+
+def is_ad(platform: str, title: str, artist: str = "", album: str = "") -> bool:
+    """True si lo que «suena» es un anuncio de Spotify Free (no una canción)."""
+    if platform != "spotify":
+        return False
+    t = (title or "").strip().lower()
+    a = (artist or "").strip().lower()
+    if t in AD_TITLES and a in ("", "spotify", t):
+        return True
+    return not a and not (album or "").strip() and t.startswith("spotify")
+
+
+def _timeline(s, playing_now: bool):
+    """(posición actual, duración) en segundos, o (None, 0) si la app no da la línea de tiempo."""
+    try:
+        import datetime as dt
+        tl = s.get_timeline_properties()
+        dur = (tl.end_time - tl.start_time).total_seconds()
+        pos = tl.position.total_seconds()
+        if dur <= 1:
+            return None, 0
+        lu = tl.last_updated_time
+        if playing_now and lu is not None:
+            pos += max(0.0, (dt.datetime.now(dt.timezone.utc) - lu).total_seconds())
+        return max(0.0, min(pos, dur)), dur
+    except Exception:
+        return None, 0
+
+
 def _matches(app_id: str, only: str) -> bool:
     items = [x.strip().lower() for x in (only or "").split(";") if x.strip()]
     return not items or any(i in (app_id or "").lower() for i in items)
@@ -64,7 +100,11 @@ async def _now_playing(only: str, apps: dict):
         p = await s.try_get_media_properties_async()
         if p and p.title:
             artist, album = clean_artist(p.artist or "", p.album_title or "")
-            return {"title": p.title, "artist": artist, "album": album, "app": app, "platform": plat}
+            if is_ad(plat, p.title, artist, album):
+                continue                                   # anuncio de Spotify Free: no se muestra
+            pos, dur = _timeline(s, True)
+            return {"title": p.title, "artist": artist, "album": album, "app": app, "platform": plat,
+                    "position": pos, "duration": dur}
     return None
 
 

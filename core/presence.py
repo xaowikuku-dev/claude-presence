@@ -163,6 +163,8 @@ def build_free_activity(st, cfg, now_playing, game, cover, start_unix, now=None,
         if _cut(np.get("artist")):
             act["state"] = _cut(np["artist"])
         act["large_image"] = cover or cfg["largeImage"] or "claude"
+        if np.get("tsStart") and np.get("tsEnd"):       # barra de progreso de la canción
+            act["start"], act["end"] = int(np["tsStart"]), int(np["tsEnd"])
         lt = _cut(np.get("album")) or _cut(np["title"])
         if lt:
             act["large_text"] = lt

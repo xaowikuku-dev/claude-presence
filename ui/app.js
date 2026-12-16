@@ -64,12 +64,12 @@ function renderHours(){const box=$("#ghours"),n=$("#ghN");if(!box)return;
 async function loadHours(){const r=await call("get_global_hours");if(r){GH=r;renderHours()}}
 
 /* actualizaciones (como FollowLog): aviso con novedades, descarga con progreso e instalación silenciosa */
-let UPD=null,updShown=false;
+let UPD=null,UPD_CHECKED=false;
 const notesOf=v=>{const l=lang==="en"&&v.notesEn&&v.notesEn.length?v.notesEn:v.notes;return l&&l.length?l:[t("upd_generic")]};
 function updBox(html,cls){const b=$("#updBox");b.className="box"+(cls?" "+cls:"");b.innerHTML=html;openD("#dUpd");return b}
 function setVersionLabel(){const b=$("#vbtn");if(!b)return;$("#vbtnT").textContent=t("ver_lbl")+" "+(S.version||"—");$("#vbtnDot").hidden=!UPD;
   b.title=UPD?t("ver_tip_new")+" · v"+UPD.latest:t("ver_tip");requestAnimationFrame(()=>document.documentElement.style.setProperty("--helpx",(b.offsetLeft+b.offsetWidth+10)+"px"))}
-async function versionClick(){if(UPD){showUpdate(UPD);return}const r=await call("check_update");if(!r||!r.ok){if(!api)showUpToDate();else toast(t("upd_fail"));return}
+async function versionClick(){if(UPD){showUpdate(UPD);return}if(UPD_CHECKED||!api){showUpToDate();return}const r=await call("check_update");if(!r||!r.ok){if(!api)showUpToDate();else toast(t("upd_fail"));return}
   if(r.newer){UPD=r;setVersionLabel();showUpdate(r)}else showUpToDate()}
 function showUpdate(info){UPD=info;setVersionLabel();
   const b=updBox(`<h3>${t("upd_title")} · v${esc(info.latest)}</h3><p>${t("version")} ${esc(S.version||"")} → ${esc(info.latest)}${info.sizeMB?" · "+info.sizeMB+" MB":""}</p>
@@ -110,8 +110,8 @@ function renderState(){const rt=S.runtime||{},code=rt.code||"starting";
   const np=rt.music;$("#npT").textContent=np?np.title:t("mus_none");$("#npA").textContent=np?[np.artist,np.album].filter(Boolean).join(" · "):"";
   const pk=np&&np.platform;$("#npLogo").innerHTML=pk?platLogo(pk):"";$("#npP").textContent=pk?t("mus_on")+" "+platName(pk):""}
 async function poll(){const s=await call("get_state");if(s){S.runtime=s.runtime;S.version=s.version;renderState();
-  if(s.update&&s.update.newer){$("#upd").classList.add("on");$("#updT").textContent=t("upd_new")+" · v"+s.update.latest;$("#updGo").onclick=()=>showUpdate(s.update);
-    if(!updShown){updShown=true;showUpdate(s.update)}}}}
+  /* la comprobación se hace una vez al abrir la app; aquí solo se enciende la luz naranja junto a la versión (sin ventana emergente) */
+  UPD=s.update&&s.update.newer?s.update:null;UPD_CHECKED=!!s.updateChecked;setVersionLabel()}}
 
 /* panel «Conexiones»: cada fuente como una capa de editor de vídeo, con su ojo */
 const EYE_ON='<svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg>';
@@ -173,7 +173,7 @@ function wire(){
   $("#btnPortal").onclick=()=>call("open_url","https://discord.com/developers/applications");
   $("#btnRepo").onclick=()=>call("open_url",S.repoUrl);
   $("#btnFlGet").onclick=()=>call("open_url","https://followlog.willig.workers.dev");$("#btnFlRepo").onclick=()=>call("open_url","https://github.com/xaowikuku-dev/followlog");$("#btnData").onclick=()=>call("open_data_folder");
-  $("#btnCheck").onclick=async()=>{const r=await call("check_update");if(!r||!r.ok){toast(t("upd_fail"));return}if(r.newer){updShown=true;showUpdate(r)}else showUpToDate();poll()};
+  $("#btnCheck").onclick=async()=>{const r=await call("check_update");if(!r||!r.ok){toast(t("upd_fail"));return}if(r.newer){showUpdate(r)}else showUpToDate();poll()};
   $("#ver").style.cursor="pointer";$("#ver").onclick=versionClick;$("#vbtn").onclick=versionClick;
   $("#btnReset").onclick=()=>confirmBox(t("reset_q"),async()=>{const r=await call("reset_config");if(r){S.config=r.config;applyUi();applyI18n();bindFields();renderSprites();toast(t("done"))}});
   $("#live").onclick=e=>{e.stopPropagation();connOpen(!$("#conn").classList.contains("on"))};
