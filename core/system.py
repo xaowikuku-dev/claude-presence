@@ -103,8 +103,26 @@ def bring_to_front(title: str) -> bool:
     if sys.platform != "win32":
         return False
     try:
+        import os
+        from ctypes import wintypes
         u = ctypes.windll.user32
-        hwnd = u.FindWindowW(None, title)
+        # Solo ventanas de este proceso: una carpeta del Explorador llamada igual no debe pasar delante.
+        pid, found = os.getpid(), []
+        buf = ctypes.create_unicode_buffer(256)
+
+        @ctypes.WINFUNCTYPE(wintypes.BOOL, wintypes.HWND, wintypes.LPARAM)
+        def _cb(h, _l):
+            owner = wintypes.DWORD()
+            u.GetWindowThreadProcessId(h, ctypes.byref(owner))
+            if owner.value == pid:
+                u.GetWindowTextW(h, buf, 256)
+                if buf.value == title:
+                    found.append(h)
+                    return False
+            return True
+
+        u.EnumWindows(_cb, 0)
+        hwnd = found[0] if found else None
         if not hwnd:
             return False
         if u.IsIconic(hwnd):
