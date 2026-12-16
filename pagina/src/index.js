@@ -19,6 +19,12 @@ const DESCARGAS_ACTIVAS = true;
 // Al publicar una version nueva, anadirla aqui arriba y redesplegar.
 const FALLBACK_RELEASES = [
   {
+    version: "1.2.0",
+    date: "2026-12-16T15:00:00Z",
+    es: ["Nuevo: barra de progreso de la canción en Discord", "Nuevo: la app busca actualizaciones al abrirse y avisa con una luz naranja junto a la versión («Actualizar» o «Estás al día»)", "Nuevo: el Modo Libre viene activado en instalaciones nuevas", "Cambio: el contador de minutos muestra el número completo", "Arreglo: vuelve el logo rojo de Apple Music", "Arreglo: los anuncios de Spotify Free ya no salen como canción", "Arreglo: después de actualizar, la ventana se abre delante"],
+    en: ["New: song progress bar on Discord", "New: the app checks for updates when it opens and shows an orange light next to the version («Update» or «You're up to date»)", "New: Free Mode is on by default in new installs", "Change: the minutes counter shows the full number", "Fix: the red Apple Music logo is back", "Fix: Spotify Free ads no longer show as a song", "Fix: after updating, the window opens in front"],
+  },
+  {
     version: "1.1.1",
     date: "2026-12-15T23:45:00Z",
     es: ["Nuevo: el botón «Conexiones» abre tus fuentes (Claude, Juego y Música) con un ojo para mostrar u ocultar cada una, y «Restablecer»", "Nuevo: cada conexión muestra el icono del juego o la portada de la canción que suena", "Arreglo: al cerrar Claude ya no sigue saliendo en tu perfil"],
