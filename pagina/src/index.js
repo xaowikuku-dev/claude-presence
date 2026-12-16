@@ -19,6 +19,12 @@ const DESCARGAS_ACTIVAS = true;
 // Al publicar una version nueva, anadirla aqui arriba y redesplegar.
 const FALLBACK_RELEASES = [
   {
+    version: "1.2.1",
+    date: "2026-12-16T16:30:00Z",
+    es: ["Arreglo: un juego en segundo plano (como Roblox cerrado a la bandeja) ya no sigue saliendo en tu perfil; solo cuenta si tiene ventana abierta", "Cambio: nuevo logo oficial de Apple Music", "Cambio: en Música, Apple Music y Spotify vienen activados por defecto en instalaciones nuevas"],
+    en: ["Fix: a game running in the background (like Roblox minimized to the tray) no longer stays on your profile; it only counts with an open window", "Change: new official Apple Music logo", "Change: in Music, Apple Music and Spotify are on by default in new installs"],
+  },
+  {
     version: "1.2.0",
     date: "2026-12-16T15:00:00Z",
     es: ["Nuevo: barra de progreso de la canción en Discord", "Nuevo: la app busca actualizaciones al abrirse y avisa con una luz naranja junto a la versión («Actualizar» o «Estás al día»)", "Nuevo: el Modo Libre viene activado en instalaciones nuevas", "Cambio: el contador de minutos muestra el número completo", "Arreglo: vuelve el logo rojo de Apple Music", "Arreglo: los anuncios de Spotify Free ya no salen como canción", "Arreglo: después de actualizar, la ventana se abre delante"],

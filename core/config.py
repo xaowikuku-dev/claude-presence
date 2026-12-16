@@ -59,8 +59,8 @@ DEFAULTS = {
     "freeGames": True,              # en modo Libre, mostrar el juego abierto con su nombre e icono
     "freeCovers": True,             # en modo Libre, portada de la canción (iTunes Search)
     "musicPlatform": True,         # añade la plataforma (Apple Music, Spotify…) al texto de la música
-    "musicApps": {"apple": True, "spotify": True, "youtube": True, "deezer": True, "tidal": True,
-                  "amazon": True, "browser": True, "other": True},
+    "musicApps": {"apple": True, "spotify": True, "youtube": False, "deezer": False, "tidal": False,
+                  "amazon": False, "browser": False, "other": False},
     "hiddenLayers": {"claude": False, "game": False, "music": False},  # ojos del panel Conexiones
     "ui": {"lang": "es", "theme": "gray", "scale": "1", "motion": "full"},
     "tutorialDone": False,

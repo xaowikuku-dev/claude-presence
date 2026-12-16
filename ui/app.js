@@ -38,7 +38,7 @@ async function renderPreview(){const r=await call("preview",formValues())||mockP
 function mockPreview(){return{activity:{details:"Claude Code · Opus 5.5",state:lang==="en"?"Working · MyProject":"Trabajando · MiProyecto",start:Date.now()/1000-60,small_image:"x"},mood:"working",sample:true}}
 
 /* plataformas de música con su logo (dibujado en SVG) */
-const PLATS=[["apple","Apple Music",'<svg viewBox="0 0 32 32"><defs><linearGradient id="gA" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fa5c74"/><stop offset="1" stop-color="#fa233b"/></linearGradient></defs><rect width="32" height="32" rx="8" fill="url(#gA)"/><path d="M20.5 7.5v12.2a2.9 2.9 0 1 1-1.6-2.6V11l-6.4 1.5v9.2a2.9 2.9 0 1 1-1.6-2.6V9.3z" fill="#fff"/></svg>'],
+const PLATS=[["apple","Apple Music",'<img src="img/apple-music.png" alt="" style="width:100%;height:100%">'],
  ["spotify","Spotify",'<svg viewBox="0 0 32 32"><circle cx="16" cy="16" r="16" fill="#1ed760"/><path d="M8.5 12.2c5-1.5 10.6-1 15 1.6M9.3 16.3c4.1-1.2 8.6-.8 12.2 1.3M10 20.1c3.3-.9 6.8-.6 9.6 1" stroke="#000" stroke-width="2.1" stroke-linecap="round" fill="none"/></svg>'],
  ["youtube","YouTube Music",'<svg viewBox="0 0 32 32"><circle cx="16" cy="16" r="16" fill="#ff0033"/><circle cx="16" cy="16" r="8.5" fill="none" stroke="#fff" stroke-width="1.6"/><path d="M13.6 12.3v7.4l6.3-3.7z" fill="#fff"/></svg>'],
  ["deezer","Deezer",'<svg viewBox="0 0 32 32"><rect width="32" height="32" rx="8" fill="#a238ff"/><g fill="#fff"><rect x="6" y="20" width="4" height="3" rx="1"/><rect x="11" y="17" width="4" height="6" rx="1"/><rect x="16" y="13" width="4" height="10" rx="1"/><rect x="21" y="9" width="4" height="14" rx="1"/></g></svg>'],

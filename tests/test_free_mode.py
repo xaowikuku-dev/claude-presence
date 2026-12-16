@@ -75,6 +75,9 @@ def test_games_cache_and_cover(tmp_path):
         return {"results": [{"artworkUrl100": "https://x/100x100bb.jpg"}]}
 
     g = Games(tmp_path, fetch=fetch)
+    import time
+    while g._loading:               # espera al hilo de arranque: comparte el archivo temporal
+        time.sleep(0.01)
     g._refresh()
     assert (tmp_path / "games_index.json").exists()
     assert g.icon("1") == "https://cdn.discordapp.com/app-icons/1/abc.png?size=512"

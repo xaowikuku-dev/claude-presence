@@ -72,6 +72,30 @@ def match_process(idx: dict, name: str, exe_path: str):
     return None
 
 
+def visible_window_pids():
+    """PIDs con alguna ventana visible (Windows). None si no se puede comprobar."""
+    if os.name != "nt":
+        return None
+    try:
+        import ctypes
+        from ctypes import wintypes
+        user32 = ctypes.windll.user32
+        pids = set()
+        proc = ctypes.WINFUNCTYPE(wintypes.BOOL, wintypes.HWND, wintypes.LPARAM)
+
+        def cb(hwnd, _):
+            if user32.IsWindowVisible(hwnd):
+                pid = wintypes.DWORD()
+                user32.GetWindowThreadProcessId(hwnd, ctypes.byref(pid))
+                pids.add(pid.value)
+            return True
+
+        user32.EnumWindows(proc(cb), 0)
+        return pids
+    except Exception:
+        return None
+
+
 class Games:
     def __init__(self, data_dir: Path, fetch=_get_json, clock=time.time):
         self.dir = Path(data_dir)
@@ -142,10 +166,14 @@ class Games:
             return None
         found = None
         try:
+            visible = visible_window_pids()   # None = no se pudo saber: no se filtra
             for p in psutil.process_iter(["name", "exe"]):
                 info = p.info
                 m = match_process(idx, info.get("name"), info.get("exe") or "")
                 if m:
+                    # Procesos en segundo plano (Roblox con --launch-to-tray, lanzadores) no son "jugar".
+                    if visible is not None and p.pid not in visible:
+                        continue
                     found = m
                     break
         except Exception:
