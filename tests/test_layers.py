@@ -51,7 +51,7 @@ class Games:
 
 def svc(tmp_path, game=None, **cfg):
     c = Config(tmp_path / "c.json")
-    c.update(cfg)
+    c.update({"freeMode": False, **cfg})
     st = Candidate("code", 1, "working", model="Opus 5.5", project="P")
     s = Service(c, detector=Det(st), rpc=Rpc(), media_fn=lambda *a: dict(SONG), clock=lambda: 1000.0, games=Games(game))
     return s, c

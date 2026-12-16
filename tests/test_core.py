@@ -255,6 +255,7 @@ class FakeDet:
 
 def test_liveness_clears_presence_when_claude_closes(tmp_path):
     cfg = Config(tmp_path / "c.json")
+    cfg.update({"freeMode": False})
     det, rpc = FakeDet(), FakeRpc()
     clock = [1000.0]
     svc = Service(cfg, detector=det, rpc=rpc, media_fn=lambda only, apps=None: None, clock=lambda: clock[0])

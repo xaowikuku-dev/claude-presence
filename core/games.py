@@ -24,6 +24,9 @@ REFRESH_DAYS = 7
 PLAYER_APP_IDS = {"apple": 1108187390, "spotify": 324684580, "youtube": 1017492454,
                   "deezer": 292738169, "tidal": 913943275, "amazon": 510855668}
 
+# Logos propios (el icono actual de la App Store de Apple Music ya no es el rojo de siempre).
+PLAYER_LOGO_OVERRIDE = {"apple": "https://claude-presence.willig.workers.dev/img/apple-music.png"}
+
 # Ejecutables que nunca cuentan como juego aunque estén en la lista de Discord.
 IGNORE_EXES = {"claudepresence.exe", "claude.exe", "discord.exe", "discordcanary.exe", "discordptb.exe",
                "explorer.exe", "chrome.exe", "msedge.exe", "firefox.exe", "opera.exe", "brave.exe",
@@ -175,6 +178,8 @@ class Games:
     # ---------- logo del reproductor ----------
     def player_logo(self, platform: str) -> str:
         """Icono oficial de la app de música (App Store, vía iTunes Lookup). Vacío si no se conoce."""
+        if platform in PLAYER_LOGO_OVERRIDE:
+            return PLAYER_LOGO_OVERRIDE[platform]
         app_id = PLAYER_APP_IDS.get(platform or "")
         if not app_id:
             return ""
