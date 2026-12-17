@@ -15,8 +15,6 @@ from pathlib import Path
 
 import psutil
 
-from .gamelists import custom_index, exe_base, is_ignored
-
 UA = {"User-Agent": "FreePresence"}
 DETECTABLE_URL = "https://discord.com/api/v9/applications/detectable"
 RPC_URL = "https://discord.com/api/v9/applications/{}/rpc"
@@ -34,6 +32,11 @@ IGNORE_EXES = {"freepresence.exe", "claudepresence.exe", "claude.exe", "discord.
                "explorer.exe", "chrome.exe", "msedge.exe", "firefox.exe", "opera.exe", "brave.exe",
                "code.exe", "python.exe", "pythonw.exe", "node.exe", "java.exe", "javaw.exe",
                "steam.exe", "epicgameslauncher.exe", "applemusic.exe", "spotify.exe"}
+
+
+def exe_base(value) -> str:
+    """Nombre del ejecutable en minúsculas: «C:\\x\\Juego.EXE» -> «juego.exe»."""
+    return str(value or "").strip().strip('"').replace("\\", "/").rsplit("/", 1)[-1].strip().lower()
 
 
 def _get_json(url, timeout=20):
@@ -161,54 +164,37 @@ class Games:
                 self._loading = False
 
     # ---------- juego abierto ----------
-    def running(self, custom=None, ignored=None):
-        """{id, name, icon, start, exe, custom} del juego abierto, o None.
-
-        custom: juegos propios [{exe, name, image}] (tienen prioridad sobre la lista de Discord).
-        ignored: nombres o .exe que se tratan como si el juego no estuviera abierto (se sigue buscando otro).
-        """
-        cidx = custom_index(custom)
+    def running(self):
+        """{id, name, icon, start, exe} del juego abierto (con ventana visible), o None."""
         idx = self._idx
-        if not idx and not cidx:
+        if not idx:
             return None
-        mine = theirs = None
+        theirs = None
         try:
             visible = visible_window_pids()   # None = no se pudo saber: no se filtra
             for p in psutil.process_iter(["name", "exe"]):
                 info = p.info
-                base = exe_base(info.get("name"))
-                c = cidx.get(base)
-                m = match_process(idx, info.get("name"), info.get("exe") or "") if idx else None
-                if not c and not m:
+                m = match_process(idx, info.get("name"), info.get("exe") or "")
+                if not m:
                     continue
                 # Procesos en segundo plano (Roblox con --launch-to-tray, lanzadores) no son "jugar".
                 if visible is not None and p.pid not in visible:
                     continue
-                if c and not mine and not is_ignored(ignored, c["name"], base):
-                    mine = (c, m, base)
-                elif m and not c and not theirs and not is_ignored(ignored, m[1], base):
-                    theirs = (m, base)
-                if mine:
-                    break
+                theirs = (m, exe_base(info.get("name")))
+                break
         except Exception:
             return None
-        now = int(self.clock())
-        if mine:
-            c, m, base = mine
-            gid = "custom:" + base
-            icon = c["image"] or (self.icon(m[0]) if m else "")
-            name, exe, is_custom = c["name"], base, True
-        elif theirs:
-            (gid, name), exe = theirs[0], theirs[1]
-            icon, is_custom = self.icon(gid), False
-        else:
+        if not theirs:
             self._seen.clear()
             return None
+        (gid, name), exe = theirs
+        icon = self.icon(gid)
+        now = int(self.clock())
         start = self._seen.setdefault(gid, now)
         for k in list(self._seen):
             if k != gid:
                 self._seen.pop(k, None)
-        return {"id": gid, "name": name, "icon": icon, "start": start, "exe": exe, "custom": is_custom}
+        return {"id": gid, "name": name, "icon": icon, "start": start, "exe": exe}
 
     def icon(self, gid: str) -> str:
         if gid in self._icons:

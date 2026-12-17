@@ -3,6 +3,7 @@ import threading
 import time
 
 from . import media as media_mod
+from . import steam as steam_mod
 from .config import Config
 from .detect import Detector
 from .discord import Rpc
@@ -29,6 +30,8 @@ class Service:
         self._cur_source = ""
         self._start_unix = int(clock())
         self._last_alive = None
+        self._steam_lock = threading.Lock()
+        self.steam_read = steam_mod.read_hours      # pruebas: se sustituye
         self._song_ts = None                # (clave de la canción, inicio, fin) que se envió a Discord
         self.rt = {
             "code": "starting", "shown": False, "detected": None, "mood": None, "activity": None,
@@ -126,6 +129,7 @@ class Service:
                     pass
                 return
             now = self.clock()
+            self._steam_auto(now)
             hid = cfg.get("hiddenLayers") or {}
             claude_on = bool(cfg.get("claudeEnabled", True))
             st_raw = self.detector.state(cfg, now=now) if claude_on else None    # Claude apagado: ni se mira
@@ -156,7 +160,46 @@ class Service:
 
     def game_stats(self):
         """Historial de juegos para la pestaña Juegos."""
-        return self._stats().summary(self.cfg.get("ignoredGames"))
+        return {**self._stats().summary(), "steam": bool(self.cfg.get("steamConnected"))}
+
+    # ---------- horas de Steam ----------
+    def steam_sync(self, force=False, now=None):
+        """Lee las horas de Steam del PC para los juegos ya registrados (como máximo cada 6 h, salvo force).
+        Devuelve {ok, error, matched, skipped}; error: nosteam | nodata | nogames."""
+        steam = steam_mod
+        now = self.clock() if now is None else now
+        if not steam.due(self.cfg.get("steamSyncAt"), now, force):
+            return {"ok": True, "error": "", "matched": 0, "skipped": True}
+        if not self._steam_lock.acquire(blocking=False):
+            return {"ok": True, "error": "", "matched": 0, "skipped": True}
+        try:
+            stats = self._stats()
+            names = stats.names()
+            if not names:
+                return {"ok": False, "error": "nogames", "matched": 0, "skipped": False}
+            r = self.steam_read(names)
+            if r["ok"]:
+                stats.set_steam(r["matches"])
+                self.cfg.update({"steamSyncAt": int(now)})
+            return {"ok": r["ok"], "error": r["error"], "matched": len(r["matches"]), "skipped": False}
+        finally:
+            self._steam_lock.release()
+
+    def steam_connect(self, on=True):
+        """Conecta (lee ya) o desconecta Steam. Si Steam no está, no se conecta."""
+        if not on:
+            self.cfg.update({"steamConnected": False})
+            return {"ok": True, "error": "", "matched": 0, "skipped": False}
+        r = self.steam_sync(force=not self.cfg.get("steamConnected"))   # ya conectado: respeta las 6 h
+        if r["ok"] or r["error"] == "nogames":
+            self.cfg.update({"steamConnected": True})
+        return r
+
+    def _steam_auto(self, now):
+        """Al abrir la app y cada 6 h: relee Steam en segundo plano si está conectado."""
+        steam = steam_mod
+        if self.cfg.get("steamConnected") and steam.due(self.cfg.get("steamSyncAt"), now) and not self._steam_lock.locked():
+            threading.Thread(target=self.steam_sync, daemon=True).start()
 
     def clear_game_stats(self):
         self._stats().clear()
@@ -202,17 +245,16 @@ class Service:
     def _tick_free(self, cfg, st, np, now, hid=None):
         """Presence Libre: juego > Claude (si está activado, con la música) > música > texto propio. El nombre cambia solo."""
         games = self._games()
-        game_raw = (games.running(custom=cfg.get("customGames"), ignored=cfg.get("ignoredGames"))
-                    if cfg.get("freeGames", True) else None)
+        game_raw = games.running() if cfg.get("freeGames", True) else None
         try:
-            self._stats().observe(game_raw, now)        # tiempo jugado (los ignorados ya no llegan aquí)
+            self._stats().observe(game_raw, now)        # tiempo jugado 
         except Exception:
             pass
         with self._rt_lock:
             self.rt["layers"] = {**(self.rt.get("layers") or {}), "game": (game_raw or {}).get("name") or None}
             self.rt["layerImg"] = {**(self.rt.get("layerImg") or {}), "game": (game_raw or {}).get("icon") or ""}
             self.rt["gameNow"] = ({"name": game_raw.get("name") or "", "icon": game_raw.get("icon") or "",
-                                   "exe": game_raw.get("exe") or "", "custom": bool(game_raw.get("custom"))}
+                                   "exe": game_raw.get("exe") or ""}
                                   if game_raw else None)
         game = None if (hid or {}).get("game") else game_raw
         cover = logo = ""

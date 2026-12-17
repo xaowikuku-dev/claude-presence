@@ -1,11 +1,9 @@
-"""Pestaña Juegos: ignorados, juegos propios, historial de tiempo y tarjeta «detectado ahora»."""
+"""Pestaña Juegos: detección, historial de tiempo, iconos locales y tarjeta «detectado ahora»."""
 import json
 import types
 
 import core.games as games_mod
 from core.config import DEFAULT_CLIENT_ID, Config
-from core.gamelists import (add_ignored, clean_custom, clean_ignored, exe_base, is_ignored, remove_custom,
-                            remove_ignored, upsert_custom)
 from core.gamestats import GameStats
 from core.service import Service
 
@@ -36,81 +34,22 @@ def make_games(tmp_path):
     return g
 
 
-# ---------- listas ----------
-def test_exe_base_and_clean_ignored():
-    assert exe_base(r'"C:\Juegos\Mi Juego.EXE"') == "mi juego.exe"
-    assert exe_base("cs2") == "cs2.exe" and exe_base("") == ""
-    assert clean_ignored(["  Roblox ", "ROBLOX", "", None, "cs2.exe"]) == ["Roblox", "cs2.exe"]
-    assert clean_ignored("no es lista") == []
-
-
-def test_is_ignored_by_name_or_exe_case_insensitive():
-    ign = ["counter-strike 2", "Foo.EXE"]
-    assert is_ignored(ign, "Counter-Strike 2", "cs2.exe")
-    assert is_ignored(ign, "Otro", "foo.exe") and is_ignored(["foo"], "Otro", "Foo.exe")
-    assert not is_ignored(ign, "Roblox", "robloxplayerbeta.exe")
-    assert not is_ignored([], "X", "x.exe")
-    assert remove_ignored(add_ignored(["A"], "b"), "A") == ["b"]
-
-
-def test_clean_custom_validates():
-    out = clean_custom([{"exe": r"C:\g\Mi.exe", "name": " Mi  Juego ", "image": "https://x/i.png"},
-                        {"exe": "mi.exe", "name": "dup"}, {"exe": "", "name": "x"}, "basura",
-                        {"exe": "otro", "name": "", "image": "http://inseguro/i.png"}])
-    assert out == [{"exe": "mi.exe", "name": "Mi Juego", "image": "https://x/i.png"},
-                   {"exe": "otro.exe", "name": "otro", "image": ""}]
-    up = upsert_custom(out, "MI.EXE", "Nuevo", "")
-    assert [c["name"] for c in up] == ["otro", "Nuevo"]
-    assert [c["exe"] for c in remove_custom(up, "otro")] == ["mi.exe"]
-
-
-def test_config_sanitizes_lists(tmp_path):
-    c = Config(tmp_path / "c.json")
-    assert c.get("ignoredGames") == [] and c.get("customGames") == []
-    c.update({"ignoredGames": ["A", "a", 5], "customGames": [{"exe": "x.exe", "image": "javascript:1"}, 7]})
-    assert c.get("ignoredGames") == ["A", "5"]
-    assert c.get("customGames") == [{"exe": "x.exe", "name": "x", "image": ""}]
-    (tmp_path / "c.json").write_text(json.dumps({"ignoredGames": "mal", "customGames": {"a": 1}}), encoding="utf-8")
-    c2 = Config(tmp_path / "c.json")
-    assert c2.get("ignoredGames") == [] and c2.get("customGames") == []
-
-
 # ---------- detección ----------
-def test_ignored_game_is_skipped_and_next_found(tmp_path, monkeypatch):
+def test_exe_base_and_old_lists_are_ignored(tmp_path):
+    assert games_mod.exe_base(r'"C:\Juegos\Mi Juego.EXE"') == "mi juego.exe" and games_mod.exe_base("") == ""
+    (tmp_path / "c.json").write_text(json.dumps({"ignoredGames": ["a"], "customGames": [{"exe": "x.exe"}]}), encoding="utf-8")
+    c = Config(tmp_path / "c.json")      # un config viejo con esas listas no rompe nada
+    assert "ignoredGames" not in c.all() and "customGames" not in c.all() and c.get("steamConnected") is False
+
+
+def test_running_finds_visible_game_with_icon(tmp_path, monkeypatch):
     g = make_games(tmp_path)
     fake_procs(monkeypatch, [(1, "cs2.exe"), (2, "RobloxPlayerBeta.exe")])
-    assert g.running()["name"] == "Counter-Strike 2"
-    assert g.running(ignored=["counter-strike 2"])["name"] == "ROBLOX"
-    assert g.running(ignored=["CS2.EXE"])["name"] == "ROBLOX"
-    assert g.running(ignored=["cs2.exe", "roblox"]) is None
-
-
-def test_custom_game_has_priority_and_image(tmp_path, monkeypatch):
-    g = make_games(tmp_path)
-    fake_procs(monkeypatch, [(1, "cs2.exe"), (2, "mijuego.exe")])
-    custom = [{"exe": "MiJuego.exe", "name": "Mi Juego", "image": "https://img/x.png"}]
-    r = g.running(custom=custom)
-    assert (r["name"], r["icon"], r["custom"], r["exe"], r["id"]) == ("Mi Juego", "https://img/x.png", True, "mijuego.exe", "custom:mijuego.exe")
-    assert g.running(custom=custom, ignored=["Mi Juego"])["name"] == "Counter-Strike 2"
-    assert g.running()["name"] == "Counter-Strike 2" and g.running()["custom"] is False
-
-
-def test_custom_without_image_uses_discord_icon_and_needs_window(tmp_path, monkeypatch):
-    g = make_games(tmp_path)
-    fake_procs(monkeypatch, [(1, "cs2.exe")])
-    r = g.running(custom=[{"exe": "cs2.exe", "name": "Mi CS", "image": ""}])
-    assert r["name"] == "Mi CS" and r["icon"].endswith("/1/ic.png?size=512") if "/1/" in r["icon"] else r["icon"]
+    r = g.running()
+    assert (r["name"], r["exe"], r["id"]) == ("Counter-Strike 2", "cs2.exe", "1") and r["icon"].endswith("/1/ic.png?size=512")
+    assert "custom" not in r
     fake_procs(monkeypatch, [(1, "cs2.exe")], visible={99})
-    assert g.running(custom=[{"exe": "cs2.exe", "name": "Mi CS", "image": ""}]) is None   # sin ventana visible
-
-
-def test_custom_works_before_index_loads(tmp_path, monkeypatch):
-    g = games_mod.Games(tmp_path, fetch=lambda *a, **k: (_ for _ in ()).throw(OSError()))
-    while g._loading:
-        pass
-    fake_procs(monkeypatch, [(1, "solo.exe")])
-    assert g.running() is None
-    assert g.running(custom=[{"exe": "solo.exe", "name": "Solo", "image": ""}])["icon"] == ""
+    assert g.running() is None                           # sin ventana visible
 
 
 # ---------- historial ----------
@@ -128,7 +67,7 @@ def test_stats_accumulate_sessions_and_persist(tmp_path):
     assert top[0]["lastPlayed"] == 5010
 
 
-def test_stats_gap_capped_and_ignored_hidden(tmp_path):
+def test_stats_gap_capped(tmp_path):
     s = GameStats(tmp_path)
     s.observe({"name": "A"}, 0)
     s.observe({"name": "A"}, 10)
@@ -137,7 +76,6 @@ def test_stats_gap_capped_and_ignored_hidden(tmp_path):
     s.close(4000)
     out = s.summary()
     assert {g["name"]: g["totalSeconds"] for g in out["top"]} == {"A": 10, "B": 0}
-    assert [g["name"] for g in s.summary(ignored=["a"])["top"]] == ["B"]
     assert out["recent"][0]["name"] == "B" and out["total"] == 10
 
 
@@ -192,8 +130,8 @@ class FakeGames:
     def __init__(self, tmp):
         self.dir, self.game, self.calls = tmp, None, []
 
-    def running(self, custom=None, ignored=None):
-        self.calls.append((custom, ignored))
+    def running(self):
+        self.calls.append(1)
         return self.game
 
     def cover(self, *a):
@@ -203,21 +141,20 @@ class FakeGames:
         return ""
 
 
-def test_service_passes_lists_tracks_stats_and_snapshot(tmp_path):
+def test_service_tracks_stats_and_snapshot(tmp_path):
     c = Config(tmp_path / "c.json")
-    c.update({"ignoredGames": ["x"], "customGames": [{"exe": "m.exe", "name": "M"}]})
     fg = FakeGames(tmp_path)
     now = [1000.0]
     s = Service(c, detector=Det(), rpc=Rpc(), media_fn=lambda *a: None, clock=lambda: now[0], games=fg)
     s.tick()
-    assert fg.calls[-1] == ([{"exe": "m.exe", "name": "M", "image": ""}], ["x"])
+    assert fg.calls
     assert s.snapshot()["gameNow"] is None
-    fg.game = {"id": "1", "name": "CS2", "icon": "https://i/x.png", "start": 1000, "exe": "cs2.exe", "custom": False}
+    fg.game = {"id": "1", "name": "CS2", "icon": "https://i/x.png", "start": 1000, "exe": "cs2.exe"}
     s.tick()
     now[0] = 1020.0
     s.tick()
     snap = s.snapshot()
-    assert snap["gameNow"] == {"name": "CS2", "icon": "https://i/x.png", "exe": "cs2.exe", "custom": False}
+    assert snap["gameNow"] == {"name": "CS2", "icon": "https://i/x.png", "exe": "cs2.exe"}
     assert snap["layers"]["game"] == "CS2"
     assert s.game_stats()["top"][0]["totalSeconds"] == 20
     fg.game = None
@@ -243,14 +180,6 @@ def test_api_game_methods(tmp_path):
     c = Config(tmp_path / "c.json")
     s = Service(c, detector=Det(), rpc=Rpc(), media_fn=lambda *a: None, games=FakeGames(tmp_path))
     api = app.Api(c, s)
-    assert api.add_ignored_game("  ")["ok"] is False
-    assert api.add_ignored_game("Roblox")["config"]["ignoredGames"] == ["Roblox"]
-    assert api.remove_ignored_game("roblox")["config"]["ignoredGames"] == []
-    assert api.save_custom_game("", "x")["error"] == "exe"
-    assert api.save_custom_game("a.exe", "A", "http://mal")["error"] == "image"
-    r = api.save_custom_game(r"C:\g\A.exe", "A", "https://i/a.png")
-    assert r["config"]["customGames"] == [{"exe": "a.exe", "name": "A", "image": "https://i/a.png"}]
-    assert api.remove_custom_game("a.exe")["config"]["customGames"] == []
     assert api.get_game_stats()["top"] == [] and api.clear_game_stats()["count"] == 0
 
 
@@ -270,3 +199,61 @@ def test_pause_clears_detected_game(tmp_path):
     svc.tick()
     assert svc.rt["gameNow"] is None and svc.rt["game"] is None and svc.rt["layers"]["game"] is None
     assert stats._cur is None
+
+
+# ---------- iconos ----------
+PNG = b"\x89PNG\r\n\x1a\n" + b"x" * 40
+
+
+def make_stats(tmp_path, fetch):
+    s = GameStats(tmp_path, fetch_bytes=fetch)
+    s.sync = lambda fn: fn()                       # descarga síncrona para probar
+    return s
+
+
+def test_icon_downloaded_once_saved_locally_and_served_as_data_url(tmp_path):
+    calls = []
+    s = make_stats(tmp_path, lambda url: calls.append(url) or PNG)
+    g = {"name": "CS2", "icon": "https://cdn/x.png"}
+    s.observe(g, 100)
+    s.observe(g, 110)
+    s.observe(None, 120)
+    s.observe(g, 5000)
+    assert calls == ["https://cdn/x.png"]            # solo la primera vez
+    files = list((tmp_path / "icons").glob("*.png"))
+    assert len(files) == 1 and files[0].read_bytes() == PNG
+    icon = s.summary()["top"][0]["icon"]
+    assert icon.startswith("data:image/png;base64,")
+    assert GameStats(tmp_path).summary()["top"][0]["icon"] == icon      # persiste tras reiniciar
+    s.clear()
+    assert not list((tmp_path / "icons").glob("*")) and s.summary()["top"] == []
+
+
+def test_icon_failures_do_not_break_and_retry_later(tmp_path):
+    state = {"n": 0}
+
+    def fetch(url):
+        state["n"] += 1
+        if state["n"] == 1:
+            raise OSError("sin internet")
+        if state["n"] == 2:
+            return b"<html>no es imagen</html>"
+        return PNG
+    s = make_stats(tmp_path, fetch)
+    g = {"name": "A", "icon": "https://cdn/a.png"}
+    s.observe(g, 0)
+    assert s.summary()["top"][0]["icon"] == ""       # sin icono: la interfaz pone la inicial
+    s.observe(g, 10)                                   # dentro de los 10 min: no reintenta
+    assert state["n"] == 1
+    s.observe(g, 700)
+    assert state["n"] == 2 and s.summary()["top"][0]["icon"] == ""
+    s.observe(g, 1400)
+    assert state["n"] == 3 and s.summary()["top"][0]["icon"].startswith("data:image/png")
+
+
+def test_icon_ignores_non_https_and_missing(tmp_path):
+    called = []
+    s = make_stats(tmp_path, lambda url: called.append(url) or PNG)
+    s.observe({"name": "A", "icon": "http://x/a.png"}, 0)
+    s.observe({"name": "B", "icon": ""}, 1)
+    assert called == [] and all(g["icon"] == "" for g in s.summary()["top"])
