@@ -19,6 +19,12 @@ const DESCARGAS_ACTIVAS = true;
 // Al publicar una version nueva, anadirla aqui arriba y redesplegar.
 const FALLBACK_RELEASES = [
   {
+    version: "1.5.0",
+    date: "2026-12-17T14:30:00Z",
+    es: ["Nuevo: cada juego del historial muestra su logo (el mismo que ves en Discord), que se guarda en tu PC", "Nuevo: botón «Conectar horas con Steam» para ver tus horas de Steam junto a las de FreePresence (se leen de tu PC, sin cuenta ni internet)", "Cambio: se quitan «Juegos ignorados» y «Juegos personalizados» de la pestaña Juegos"],
+    en: ["New: every game in the history shows its logo (the same one you see on Discord), saved on your PC", "New: «Connect hours with Steam» button to see your Steam hours next to FreePresence's (read from your PC, no account or internet)", "Change: «Ignored games» and «Custom games» are removed from the Games tab"],
+  },
+  {
     version: "1.4.0",
     date: "2026-12-17T06:00:00Z",
     es: ["Nueva pestaña Juegos: el juego detectado ahora, juegos ignorados, añadir tu propio .exe, historial y horas jugadas", "Opción para mostrar en Discord las horas totales que llevas en el juego", "Texto propio mientras juegas, con variables como {game}, {time} o {song}", "Puedes elegir si mostrar la música mientras juegas y qué nombre lleva la actividad", "Nueva imagen por defecto (estrella violeta) y logo con esquinas redondeadas", "Si Discord no muestra nada, la vista previa de Inicio queda vacía", "El tutorial ahora enseña «Otros proyectos»"],
