@@ -3,8 +3,9 @@
 Python 3.11 + pywebview (WebView2) + bandeja del sistema. La interfaz está en ui/index.html.
 """
 APP_VERSION = "1.3.0"
-UPDATE_REPO = "xaowikuku-dev/claude-presence"
-REPO_URL = "https://github.com/xaowikuku-dev/claude-presence"
+UPDATE_REPO = "xaowikuku-dev/freepresence"
+OLD_UPDATE_REPO = "xaowikuku-dev/claude-presence"   # nombre antiguo del repo: GitHub redirige, pero se acepta por si acaso
+REPO_URL = "https://github.com/xaowikuku-dev/freepresence"
 SUPPORT_URL = "https://link.mercadopago.com.pe/followlog"
 DISCORD_PORTAL_URL = "https://discord.com/developers/applications"
 FOLLOWLOG_URL = "https://followlog.willig.workers.dev"
@@ -159,7 +160,7 @@ class Api:
             return {"ok": False, "error": "This is the development copy: only the installed app updates itself." if en
                     else "Esta es la copia de desarrollo: solo la app instalada se actualiza sola."}
         url = str((info or {}).get("download", ""))
-        if not info or not url.startswith(f"https://github.com/{UPDATE_REPO}/releases/download/"):
+        if not info or not url.startswith((f"https://github.com/{UPDATE_REPO}/releases/download/", f"https://github.com/{OLD_UPDATE_REPO}/releases/download/")):
             return {"ok": False, "error": "No update is ready." if en else "No hay ninguna actualización preparada."}
         if self._updating:
             return {"ok": True}

@@ -9,7 +9,7 @@
  * Las versiones se leen de GitHub (cache de 10 min). Notas de la release: lineas "- " en espanol y "+ " en ingles.
  * Los contadores salen de la misma D1 que usa el contador de la app (solo lectura).
  */
-const REPO = "xaowikuku-dev/claude-presence";
+const REPO = "xaowikuku-dev/freepresence";
 const DOWNLOAD = `https://github.com/${REPO}/releases/latest/download/FreePresence-Setup.exe`;
 const CACHE_SECONDS = 600;
 // Interruptor: false = la pagina no ofrece la descarga (boton gris "Disponible pronto"). Para reactivarlo: true y redesplegar.
@@ -172,7 +172,7 @@ const PAGE = `<!DOCTYPE html>
   a{color:inherit}
   .wrap{max-width:900px;margin:0 auto;padding:28px 22px 60px}
   header{display:flex;align-items:center;gap:10px;font-weight:700;font-size:16px}
-  header img{width:32px;height:32px;image-rendering:pixelated}
+  header img{width:32px;height:32px;border-radius:22.5%}
   .hr{margin-left:auto;display:flex;gap:8px;align-items:center}
   .pill{font-weight:600;font-size:13px;color:var(--mut);text-decoration:none;padding:7px 13px;border:1px solid var(--line2);border-radius:10px;background:none;cursor:pointer;font-family:inherit}
   .pill:hover{color:var(--txt);border-color:var(--main)}
@@ -181,7 +181,7 @@ const PAGE = `<!DOCTYPE html>
   .lang button.on{background:var(--panel2);color:var(--txt)}
   .hero{text-align:center;padding:54px 0 26px;animation:pop .5s}
   .big{width:120px;height:120px;margin:0 auto;border-radius:30px;background:linear-gradient(#2c2c31,#1c1c20);display:grid;place-items:center;box-shadow:0 18px 50px rgba(0,0,0,.5)}
-  .big img{width:84px;height:84px;image-rendering:pixelated;animation:bob 2.8s ease-in-out infinite}
+  .big img{width:84px;height:84px;border-radius:22.5%;animation:bob 2.8s ease-in-out infinite}
   h1{font-size:40px;letter-spacing:-.5px;margin-top:22px}
   .tag{color:var(--mut);font-size:17px;margin-top:6px;max-width:620px;margin-left:auto;margin-right:auto}
   .btn{display:inline-flex;align-items:center;gap:10px;margin-top:28px;padding:15px 30px;border-radius:14px;background:var(--accent);color:#141416;font-weight:700;font-size:16px;text-decoration:none;transition:transform .15s, box-shadow .2s}

@@ -220,6 +220,9 @@ class Service:
     def preview(self, patch: dict):
         """Vista previa de Inicio: lo real que se mostraría ahora; si no hay nada, el texto propio."""
         cfg = {**self.cfg.all(), **(patch or {})}
+        if not cfg.get("enabled", True):     # presencia en pausa: Discord no muestra nada
+            return {"activity": None, "mood": None, "empty": "paused", "hidden": False,
+                    "ownPreview": build_own_activity(cfg, int(self.clock()) - 60)}
         with self._rt_lock:
             det = self.rt.get("detected")
             np = self.rt.get("music")
@@ -246,10 +249,10 @@ class Service:
             if act:
                 return {"activity": act, "mood": mood}
         if cfg.get("hideWhenNothing", True):
-            if hidden_any:          # lo que hay está oculto con el ojo: Discord no muestra nada
-                return {"activity": None, "mood": None, "hidden": True}
-            # Perfil limpio ahora mismo, pero se enseña cómo se vería el texto propio.
-            return {"activity": build_own_activity(cfg, start - 60), "mood": "own", "own": True, "ownOff": True}
+            # Discord no muestra nada: «activity» va vacía (la tarjeta de Inicio queda en blanco) y en
+            # «ownPreview» va cómo se vería el texto propio, solo para la pestaña Personalizar.
+            return {"activity": None, "mood": None, "empty": "hidden" if hidden_any else "nothing",
+                    "hidden": hidden_any, "ownPreview": build_own_activity(cfg, start - 60)}
         return {"activity": build_own_activity(cfg, start - 60), "mood": "own", "own": True}
 
 

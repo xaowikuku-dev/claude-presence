@@ -1,7 +1,7 @@
 window.I18N={
 es:{
 tab_status:"Inicio",tab_custom:"Personalizar",tab_music:"Música",tab_games:"Juegos",tab_claude:"Claude",tab_adv:"Avanzado",
-now_t:"Qué se muestra ahora",claude_off:"Desactivado",own_note:"Tu texto propio: ahora no hay juego, música ni Claude.",own_off:"Así se vería tu texto propio. Ahora tu perfil queda limpio porque «Ocultar si no hay nada» está activado (Personalizar).",hide_nothing_d:"Si no hay nada que mostrar, tu perfil queda limpio. Apágalo para mostrar siempre tu texto propio.",
+now_t:"Qué se muestra ahora",claude_off:"Desactivado",own_note:"Tu texto propio: ahora no hay juego, música ni Claude.",pv_none:"Ahora mismo Discord no muestra nada.",pv_paused:"Presencia en pausa: Discord no muestra nada.",own_off:"Así se vería tu texto propio. Ahora tu perfil queda limpio porque «Ocultar si no hay nada» está activado (Personalizar).",hide_nothing_d:"Si no hay nada que mostrar, tu perfil queda limpio. Apágalo para mostrar siempre tu texto propio.",
 claude_t:"Claude",claude_d:"Claude es una fuente más de tu Presence (opcional). Si lo apagas, se ignora por completo. Encendido, un juego abierto va primero; la canción que suene se añade a la actividad de Claude.",claude_on:"Mostrar Claude en mi Presence",
 games_t:"Juegos",games_d:"Cuando abres un juego, tu actividad pasa a «Jugando <juego>» con su nombre e icono.",
 support:"Apoyar",settings:"Ajustes",help:"Ayuda",
@@ -49,11 +49,12 @@ tut:[
 ["#card","Vista previa","Así se ve en Discord. Cambia lo que quieras y mira el resultado al instante."],
 ["#btnRefresh","Actualizar ahora","¿No detecta algo? Fuerza una revisión inmediata, o abre el Diagnóstico."],
 [".support","Apoyar","Si la app te sirve, puedes ayudar a mantenerla."],
-["#btnSettings","Ajustes","Idioma, tema, tamaño, inicio con Windows y más."]
+["#btnSettings","Ajustes","Idioma, tema, tamaño, inicio con Windows y más."],
+["#otherCard","Otros proyectos","Aquí ves otros proyectos del autor, como FollowLog.","adv"]
 ]},
 en:{
 tab_status:"Home",tab_custom:"Customize",tab_music:"Music",tab_games:"Games",tab_claude:"Claude",tab_adv:"Advanced",
-now_t:"What's showing now",claude_off:"Off",own_note:"Your own text: no game, music or Claude right now.",own_off:"This is how your own text would look. Your profile is clear right now because «Hide when there's nothing to show» is on (Customize).",hide_nothing_d:"With nothing to show, your profile stays clean. Turn it off to always show your own text.",
+now_t:"What's showing now",claude_off:"Off",own_note:"Your own text: no game, music or Claude right now.",pv_none:"Discord shows nothing right now.",pv_paused:"Presence paused: Discord shows nothing.",own_off:"This is how your own text would look. Your profile is clear right now because «Hide when there's nothing to show» is on (Customize).",hide_nothing_d:"With nothing to show, your profile stays clean. Turn it off to always show your own text.",
 claude_t:"Claude",claude_d:"Claude is just one more optional source for your Presence. When off it is ignored completely. When on, an open game comes first; the song playing is added to the Claude activity.",claude_on:"Show Claude in my Presence",
 games_t:"Games",games_d:"When you open a game, your activity becomes «Playing <game>» with its name and icon.",
 support:"Support",settings:"Settings",help:"Help",
@@ -101,5 +102,6 @@ tut:[
 ["#card","Preview","This is how it looks on Discord. Change anything and watch it update."],
 ["#btnRefresh","Refresh now","Not detecting something? Force a check, or open Diagnostics."],
 [".support","Support","If the app helps you, you can help keep it going."],
-["#btnSettings","Settings","Language, theme, size, start with Windows and more."]
+["#btnSettings","Settings","Language, theme, size, start with Windows and more."],
+["#otherCard","Other projects","Here you can see other projects by the author, like FollowLog.","adv"]
 ]}};

@@ -161,7 +161,7 @@ def test_own_text_preview_when_claude_off(tmp_path):
     s.media_fn = lambda *a: None
     s.tick()
     pv = s.preview({})
-    assert pv["activity"]["details"] == "Hola mundo" and pv["own"] is True and pv["ownOff"] is True
+    assert pv["activity"] is None and pv["empty"] == "nothing" and pv["ownPreview"]["details"] == "Hola mundo"
 
 
 def test_free_mode_migration_and_forced(tmp_path):
@@ -210,15 +210,25 @@ def test_preview_nothing_shows_own_text_not_claude_sample(tmp_path):
     s.detector = Det(None)
     s.tick()
     pv = s.preview({})
-    assert pv["activity"]["details"] == "Hola mundo" and pv["ownOff"] is True and "Claude" not in repr(pv["activity"]["details"])
+    assert pv["activity"] is None and pv["empty"] == "nothing" and pv["ownPreview"]["details"] == "Hola mundo"
+    assert "Claude" not in repr(pv["ownPreview"])
     pv = s.preview({"hideWhenNothing": False})
-    assert pv["own"] is True and not pv.get("ownOff")
+    assert pv["own"] is True and pv["activity"]["details"] == "Hola mundo"
 
 
 def test_preview_hidden_source_shows_nothing(tmp_path):
     s, _ = svc(tmp_path, hiddenLayers={"claude": True, "music": True})
     s.tick()
-    assert s.preview({})["hidden"] is True
+    pv = s.preview({})
+    assert pv["hidden"] is True and pv["activity"] is None and pv["empty"] == "hidden"
+
+
+def test_preview_paused_is_empty(tmp_path):
+    s, _ = svc(tmp_path, ownDetails="Hola")
+    s.media_fn = lambda *a: None
+    s.tick()
+    pv = s.preview({"enabled": False})
+    assert pv["activity"] is None and pv["empty"] == "paused" and pv["ownPreview"]["details"] == "Hola"
 
 
 def test_own_text_migration_keeps_custom_texts(tmp_path):
