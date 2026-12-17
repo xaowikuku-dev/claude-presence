@@ -7,8 +7,8 @@
   <div class="brand"><img src="img/clawd_feliz.png" alt=""><div><b>Claude Presence</b><small id="ver"></small></div></div>
   <div class="ghours off" id="ghours"><span class="gi">◷</span><div><b id="ghN">—</b><small data-t="gh_label"></small></div></div>
   <nav id="nav"><div class="pill" id="pill"></div>
-    <button data-v="status" class="on" data-t="tab_status"></button><button data-v="activity" data-t="tab_activity"></button>
-    <button data-v="images" data-t="tab_images"></button><button data-v="music" data-t="tab_music"></button><button data-v="adv" data-t="tab_adv"></button></nav>
+    <button data-v="status" class="on" data-t="tab_status"></button><button data-v="custom" data-t="tab_custom"></button>
+    <button data-v="music" data-t="tab_music"></button><button data-v="games" data-t="tab_games"></button><button data-v="claude" data-t="tab_claude"></button><button data-v="adv" data-t="tab_adv"></button></nav>
   <div class="sp"></div>
   <div class="conn-wrap"><button class="live" id="live" aria-haspopup="true" aria-expanded="false"><i></i><span id="liveT"></span><b id="liveN">0</b><svg class="chev" viewBox="0 0 10 6" width="9" height="6"><path d="M1 1l4 4 4-4" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
     <div class="conn" id="conn" role="dialog">
@@ -24,56 +24,39 @@
 
 <section class="view on" id="v-status"><div class="grid">
   <div class="stack">
-    <div class="card"><div class="hero"><img id="heroImg" src="img/clawd_vebien.png" alt=""><div><h2 id="heroT"></h2><p id="heroD"></p></div></div></div>
+    <div id="pvStatus"><div class="card" id="card"><h3 data-t="preview"></h3><br>
+      <div class="dc lg"><h4 id="dcT"></h4><div class="r"><div class="art"><div class="big" id="dcBig"></div><div class="sm" id="dcSm"></div></div>
+      <div class="t"><b class="nm" id="dcN">Clawd</b><div id="dcD"></div><div id="dcS"></div><div class="el" id="dcE"></div></div></div></div>
+      <p class="d" id="dcNote" style="margin:12px 0 0"></p></div></div>
     <div class="card"><div class="row"><div class="l"><label data-t="presence"></label><small data-t="presence_d"></small></div><label class="switch"><input type="checkbox" data-k="enabled"><i></i></label></div>
       <div class="btns" style="margin-top:12px"><button class="btn" id="btnRefresh" data-t="refresh"></button><button class="btn ghost" id="btnDiag" data-t="diag"></button></div></div>
-    <div class="card"><h3 data-t="detected"></h3><br><div class="kv" id="kv"></div></div>
   </div>
-  <div class="stack"><div class="card" id="card"><h3 data-t="preview"></h3><br>
-    <div class="dc"><h4 id="dcT"></h4><div class="r"><div class="art"><div class="big" id="dcBig"></div><div class="sm" id="dcSm"></div></div>
-    <div class="t"><b class="nm" id="dcN">Clawd</b><div id="dcD"></div><div id="dcS"></div><div class="el" id="dcE"></div></div></div></div>
-    <p class="d" id="dcNote" style="margin:12px 0 0"></p></div>
-  <div class="card"><h3 data-t="free_t"></h3><p class="d" data-t="free_d"></p>
-    <div class="row"><label data-t="free_on"></label><label class="switch"><input type="checkbox" data-k="freeMode"><i></i></label></div>
-    <div class="row"><label data-t="free_games"></label><label class="switch"><input type="checkbox" data-k="freeGames"><i></i></label></div>
-    <div class="row"><label data-t="free_covers"></label><label class="switch"><input type="checkbox" data-k="freeCovers"><i></i></label></div></div></div>
+  <div class="stack">
+    <div class="card"><div class="hero"><img id="heroImg" src="img/clawd_vebien.png" alt=""><div><h2 id="heroT"></h2><p id="heroD"></p></div></div></div>
+    <div class="card"><h3 data-t="now_t"></h3><br><div class="kv" id="kv"></div></div>
+  </div>
 </div></section>
 
-<section class="view" id="v-activity"><div class="grid">
+<section class="view" id="v-custom"><div class="grid">
   <div class="stack">
     <div class="card"><h3 data-t="act_t"></h3><p class="d" data-t="act_d"></p>
-      <div class="f"><span data-t="l_details"></span><input data-k="details"></div>
-      <div class="f"><span data-t="l_state"></span><input data-k="state"></div>
-      <div class="f"><span data-t="l_large"></span><input data-k="largeText"></div>
-      <div class="f"><span data-t="act_type"></span><select data-k="activityType" data-num="1"><option value="0" data-t="at0"></option><option value="2" data-t="at2"></option><option value="3" data-t="at3"></option><option value="5" data-t="at5"></option></select></div></div>
-    <div class="card"><h3 data-t="names"></h3><br>
-      <div class="grid" style="gap:10px"><div class="f"><span>Claude Code</span><input data-k="nameCode"></div><div class="f"><span>Claude Work</span><input data-k="nameWork"></div>
-      <div class="f"><span>Claude Desktop</span><input data-k="nameDesktop"></div><div class="f"><span>Claude Web</span><input data-k="nameWeb"></div>
-      <div class="f"><span data-t="st_working"></span><input data-k="statusWorking"></div><div class="f"><span data-t="st_idle"></span><input data-k="statusIdle"></div>
-      <div class="f"><span data-t="st_open"></span><input data-k="statusOpen"></div></div></div>
+      <div class="f"><span data-t="l_name"></span><input data-k="ownName" data-ph="l_name_ph" maxlength="128"></div>
+      <div class="f"><span data-t="l_details"></span><input data-k="ownDetails" maxlength="128"></div>
+      <div class="f"><span data-t="l_state"></span><input data-k="ownState" maxlength="128"></div>
+      <div class="f"><span data-t="act_type"></span><select data-k="activityType" data-num="1"><option value="0" data-t="at0"></option><option value="2" data-t="at2"></option><option value="3" data-t="at3"></option><option value="5" data-t="at5"></option></select></div>
+      <div class="row"><label data-t="show_elapsed"></label><label class="switch"><input type="checkbox" data-k="showElapsed"><i></i></label></div>
+      <div class="row"><div class="l"><label data-t="hide_nothing"></label><small data-t="hide_nothing_d"></small></div><label class="switch"><input type="checkbox" data-k="hideWhenNothing"><i></i></label></div></div>
+    <div class="card"><h3 data-t="img_t"></h3><p class="d" data-t="img_d"></p>
+      <div class="f"><span data-t="img_large"></span><input data-k="largeImage"></div>
+      <div class="f" style="margin-bottom:0"><span data-t="l_large"></span><input data-k="largeText" maxlength="128"></div></div>
   </div>
   <div class="stack">
-    <div class="card"><h3 data-t="show"></h3><br>
-      <div class="row"><label data-t="show_elapsed"></label><label class="switch"><input type="checkbox" data-k="showElapsed"><i></i></label></div>
-      <div class="row"><label data-t="show_project"></label><label class="switch"><input type="checkbox" data-k="showProject"><i></i></label></div>
-      <div class="row"><label data-t="show_model"></label><label class="switch"><input type="checkbox" data-k="showModel"><i></i></label></div>
-      <div class="row"><label data-t="hide_nothing"></label><label class="switch"><input type="checkbox" data-k="hideWhenNothing"><i></i></label></div></div>
-    <div class="card"><h3 data-t="detect"></h3><br>
-      <div class="row"><label>Claude Code</label><label class="switch"><input type="checkbox" data-k="detectCode"><i></i></label></div>
-      <div class="row"><label>Claude Work</label><label class="switch"><input type="checkbox" data-k="detectWork"><i></i></label></div>
-      <div class="row"><label>Claude Desktop</label><label class="switch"><input type="checkbox" data-k="detectDesktop"><i></i></label></div>
-      <div class="row"><label>claude.ai (web)</label><label class="switch"><input type="checkbox" data-k="detectWeb"><i></i></label></div></div>
+    <div id="pvCustom"></div>
     <div class="card"><h3 data-t="btn_t"></h3><p class="d" data-t="btn_d"></p>
-      <div class="row" style="margin-bottom:10px"><label data-t="btn_show"></label><label class="switch"><input type="checkbox" data-k="showButton"><i></i></label></div><div class="f"><span data-t="btn_label"></span><input data-k="buttonLabel" maxlength="32"></div><div class="f"><span data-t="btn_url"></span><input data-k="buttonUrl"></div></div>
-    <div class="card"><h3 data-t="vars_t"></h3><br><table class="vars"><tbody id="vars"></tbody></table></div>
+      <div class="row" style="margin-bottom:10px"><label data-t="btn_show"></label><label class="switch"><input type="checkbox" data-k="showButton"><i></i></label></div><div class="f"><span data-t="btn_label"></span><input data-k="buttonLabel" maxlength="32"></div><div class="f" style="margin-bottom:0"><span data-t="btn_url"></span><input data-k="buttonUrl"></div></div>
+    <div class="card"><h3 data-t="prio_t"></h3><p class="d" data-t="prio_d"></p>
+      <ol class="prio"><li data-t="prio_1"></li><li data-t="prio_2"></li><li data-t="prio_3"></li><li data-t="prio_4"></li></ol></div>
   </div>
-</div></section>
-
-<section class="view" id="v-images"><div class="stack">
-  <div class="card"><h3 data-t="img_t"></h3><p class="d" data-t="img_d"></p>
-    <div class="grid"><div class="f"><span data-t="img_large"></span><input data-k="largeImage"></div>
-    <div class="row" style="border:0"><label data-t="img_small_show"></label><label class="switch"><input type="checkbox" data-k="showSmall"><i></i></label></div></div></div>
-  <div class="card"><div class="sprites" id="sprites"></div></div>
 </div></section>
 
 <section class="view" id="v-music"><div class="grid"><div class="stack">
@@ -82,19 +65,54 @@
     <div class="row"><label data-t="mus_hover"></label><label class="switch"><input type="checkbox" data-k="musicInHover"><i></i></label></div>
     <div class="f" style="margin-top:12px"><span data-t="mus_line"></span><input data-k="musicLine"></div>
     <div class="row"><label data-t="mus_plat_show"></label><label class="switch"><input type="checkbox" data-k="musicPlatform"><i></i></label></div>
-    <div class="f" style="margin-top:12px"><span data-t="mus_only"></span><input data-k="musicOnly"><small style="color:var(--mut)" data-t="mus_only_d"></small></div></div></div>
+    <div class="row"><label data-t="free_covers"></label><label class="switch"><input type="checkbox" data-k="freeCovers"><i></i></label></div>
+    <div class="f" style="margin-top:12px"><span data-t="mus_only"></span><input data-k="musicOnly"><small class="hint" data-t="mus_only_d"></small></div></div></div>
   <div class="stack"><div class="card"><h3 data-t="mus_now"></h3><br><div class="hero"><div class="np-art"><img src="img/clawd_enamorado.png" alt=""><span class="plogo" id="npLogo"></span></div><div><h2 id="npT" style="font-size:16px"></h2><p id="npA"></p><p class="np-plat" id="npP"></p></div></div></div>
     <div class="card"><h3 data-t="mus_plats"></h3><p class="d" data-t="mus_plats_d"></p><div class="plats" id="plats"></div></div></div>
 </div></section>
 
+<section class="view" id="v-games"><div class="stack">
+  <div class="card"><h3 data-t="games_t"></h3><p class="d" data-t="games_d"></p>
+    <div class="row"><label data-t="free_games"></label><label class="switch"><input type="checkbox" data-k="freeGames"><i></i></label></div></div>
+</div></section>
+
+<section class="view" id="v-claude"><div class="grid">
+  <div class="stack">
+    <div class="card"><h3 data-t="claude_t"></h3><p class="d" data-t="claude_d"></p>
+      <div class="row"><label data-t="claude_on"></label><label class="switch"><input type="checkbox" data-k="claudeEnabled"><i></i></label></div></div>
+    <div class="card"><h3 data-t="ctxt_t"></h3><p class="d" data-t="ctxt_d"></p>
+      <div class="f"><span data-t="l_details"></span><input data-k="details"></div>
+      <div class="f"><span data-t="l_state"></span><input data-k="state"></div>
+      <div class="row"><label data-t="show_project"></label><label class="switch"><input type="checkbox" data-k="showProject"><i></i></label></div>
+      <div class="row"><label data-t="show_model"></label><label class="switch"><input type="checkbox" data-k="showModel"><i></i></label></div></div>
+    <div class="card"><h3 data-t="vars_t"></h3><br><table class="vars"><tbody id="vars"></tbody></table></div>
+    <div class="card"><h3 data-t="detect"></h3><br>
+      <div class="row"><label>Claude Code</label><label class="switch"><input type="checkbox" data-k="detectCode"><i></i></label></div>
+      <div class="row"><label>Claude Work</label><label class="switch"><input type="checkbox" data-k="detectWork"><i></i></label></div>
+      <div class="row"><label>Claude Desktop</label><label class="switch"><input type="checkbox" data-k="detectDesktop"><i></i></label></div>
+      <div class="row"><label>claude.ai (web)</label><label class="switch"><input type="checkbox" data-k="detectWeb"><i></i></label></div></div>
+  </div>
+  <div class="stack">
+    <div class="card"><h3 data-t="names"></h3><br>
+      <div class="grid" style="gap:10px"><div class="f"><span>Claude Code</span><input data-k="nameCode"></div><div class="f"><span>Claude Work</span><input data-k="nameWork"></div>
+      <div class="f"><span>Claude Desktop</span><input data-k="nameDesktop"></div><div class="f"><span>Claude Web</span><input data-k="nameWeb"></div>
+      <div class="f"><span data-t="st_working"></span><input data-k="statusWorking"></div><div class="f"><span data-t="st_idle"></span><input data-k="statusIdle"></div>
+      <div class="f"><span data-t="st_open"></span><input data-k="statusOpen"></div></div></div>
+    <div class="card"><h3 data-t="moods_t"></h3><p class="d" data-t="moods_d"></p>
+      <div class="row" style="margin-bottom:10px"><label data-t="img_small_show"></label><label class="switch"><input type="checkbox" data-k="showSmall"><i></i></label></div>
+      <div class="sprites" id="sprites"></div></div>
+    <div class="card"><h3 data-t="ctime_t"></h3><br>
+      <div class="row"><div class="l"><label data-t="t_live"></label><small data-t="live_d"></small></div><div class="c n"><input type="number" min="1" max="60" data-k="livenessSeconds" data-num="1"></div><span class="chip" data-t="secs"></span></div>
+      <div class="row"><div class="l"><label data-t="t_idle"></label></div><div class="c n"><input type="number" min="5" max="900" data-k="idleSeconds" data-num="1"></div><span class="chip" data-t="secs"></span></div>
+      <div class="f" style="margin:12px 0 0"><span data-t="extra"></span><input data-k="extraPaths"><small class="hint" data-t="extra_d"></small></div></div>
+  </div>
+</div></section>
+
 <section class="view" id="v-adv"><div class="grid"><div class="stack">
   <div class="card"><h3 data-t="adv_t"></h3><br>
-    <div class="row"><div class="l"><label data-t="t_update"></label></div><div class="c n"><input type="number" min="2" max="120" data-k="updateSeconds" data-num="1"></div><span class="chip" data-t="secs"></span></div>
-    <div class="row"><div class="l"><label data-t="t_live"></label><small data-t="live_d"></small></div><div class="c n"><input type="number" min="1" max="60" data-k="livenessSeconds" data-num="1"></div><span class="chip" data-t="secs"></span></div>
-    <div class="row"><div class="l"><label data-t="t_idle"></label></div><div class="c n"><input type="number" min="5" max="900" data-k="idleSeconds" data-num="1"></div><span class="chip" data-t="secs"></span></div></div>
+    <div class="row"><div class="l"><label data-t="t_update"></label><small data-t="t_update_d"></small></div><div class="c n"><input type="number" min="2" max="120" data-k="updateSeconds" data-num="1"></div><span class="chip" data-t="secs"></span></div></div>
   <div class="card"><div class="f"><span data-t="cid"></span><input data-k="clientId" id="cid" inputmode="numeric"></div><p class="d" data-t="cid_d"></p><button class="btn ghost" id="btnPortal" data-t="cid_open"></button></div>
-</div><div class="stack"><div class="card"><div class="f"><span data-t="extra"></span><input data-k="extraPaths"></div><p class="d" data-t="extra_d"></p></div>
-  <div class="card"><h3 data-t="about"></h3><br><div class="kv"><span data-t="version"></span><span id="aboutV"></span></div><br>
+</div><div class="stack"><div class="card"><h3 data-t="about"></h3><br><div class="kv"><span data-t="version"></span><span id="aboutV"></span></div><br>
     <div class="btns"><button class="btn ghost" id="btnRepo" data-t="repo"></button><button class="btn ghost" id="btnCheck" data-t="check"></button></div><p class="d" style="margin-top:14px" data-t="disclaimer"></p></div>
   <div class="card"><h3 data-t="other_t"></h3><br><div class="proj"><img src="img/followlog.png" alt=""><div><b>FollowLog</b><p class="d" data-t="fl_d"></p></div></div>
     <div class="btns"><button class="btn" id="btnFlGet" data-t="fl_get"></button><button class="btn ghost" id="btnFlRepo">GitHub</button></div></div></div>

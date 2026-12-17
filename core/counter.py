@@ -1,6 +1,6 @@
 """Contador online «Minutos Totales Globales» (Cloudflare Worker + D1).
 
-Cada minuto en que la app muestra que usas Claude suma 1 minuto pendiente. Los pendientes se envían
+Cada minuto en que la app muestra algo en Discord suma 1 minuto pendiente. Los pendientes se envían
 cada pocos minutos con un id anónimo al azar (nada de tu cuenta ni de tu PC). Si no hay internet, se
 guardan y se envían después. Apagado en Ajustes: no envía nada.
 """

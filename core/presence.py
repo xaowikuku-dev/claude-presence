@@ -111,11 +111,33 @@ def _cut(text, n=128):
     return text[:n] if len(text) >= 2 else ""
 
 
+def build_own_activity(cfg, start_unix):
+    """Texto propio (Personalizar): nombre, dos líneas, tipo, imagen y botón que escribió el usuario.
+    No usa los textos de Claude; si alguien dejó variables ({app}, {title}…) salen vacías."""
+    blank = {k: "" for k in ("title", "artist", "album", "music", "platform", "app", "model", "project",
+                             "status", "subagents", "sessions")}
+    details = _cut(expand_template(cfg.get("ownDetails", ""), blank))
+    state = _cut(expand_template(cfg.get("ownState", ""), blank))
+    name = _cut(cfg.get("ownName", ""))
+    if not details and not state and not name:      # todo vacío: al menos el texto al pasar el mouse
+        details = _cut(cfg.get("largeText", ""))
+    act = {"activity_type": int(cfg["activityType"]), "name": name, "details": details, "state": state}
+    if cfg["showElapsed"]:
+        act["start"] = int(start_unix)
+    act["large_image"] = cfg["largeImage"] or "claude"
+    act["large_text"] = _cut(cfg["largeText"])
+    b = _button(cfg)
+    if b:
+        act["buttons"] = b
+    return {k: v for k, v in act.items() if v not in ("", None)}
+
+
 def build_free_activity(st, cfg, now_playing, game, cover, start_unix, now=None, logo=""):
-    """Modo Libre: el nombre de la actividad cambia solo.
+    """Presence Libre: el nombre de la actividad cambia solo. Prioridad:
     Juego abierto -> «Jugando <juego>» con su icono y la música debajo.
-    Solo Claude   -> «Jugando Claude Code» (o Work/Desktop/Web).
+    Claude        -> «Jugando Claude Code» (o Work/Desktop/Web), con la música en la línea 2 / al pasar el mouse.
     Solo música   -> «Escuchando <plataforma>» con la portada.
+    Nada          -> el texto propio, si «Ocultar si no hay nada» está apagado.
     Devuelve (actividad o None, ánimo)."""
     en = (cfg.get("ui") or {}).get("lang") == "en"
     np = now_playing if cfg.get("showMusic") and now_playing and now_playing.get("title") else None
@@ -173,4 +195,6 @@ def build_free_activity(st, cfg, now_playing, game, cover, start_unix, now=None,
             act["buttons"] = b
         return {k: v for k, v in act.items() if v not in ("", None)}, "music"
 
+    if not cfg.get("hideWhenNothing", True):      # sin juego, música ni Claude: el texto propio del usuario
+        return build_own_activity(cfg, start_unix), "own"
     return None, None

@@ -253,23 +253,20 @@ class FakeDet:
         return self.cand
 
 
-def test_liveness_clears_presence_when_claude_closes(tmp_path):
+def test_liveness_wakes_tick_when_claude_closes(tmp_path):
     cfg = Config(tmp_path / "c.json")
-    cfg.update({"freeMode": False})
     det, rpc = FakeDet(), FakeRpc()
     clock = [1000.0]
     svc = Service(cfg, detector=det, rpc=rpc, media_fn=lambda only, apps=None: None, clock=lambda: clock[0])
     svc.tick()
     assert svc.rt["shown"] and rpc.updates
-    # Claude sigue abierto: el verificador no toca nada
+    svc.liveness_tick()                    # Claude sigue abierto: nada cambia
+    assert svc.rt["shown"] and rpc.clears == 0 and not svc._wake.is_set()
+    det.ps = ProcState()                   # se cierra Claude: el verificador despierta el ciclo principal
+    det.cand = None
     svc.liveness_tick()
-    assert svc.rt["shown"] and rpc.clears == 0
-    # se cierra Claude
-    det.ps = ProcState()
-    det.last_activity_ts = 1019.0          # Remote Control sigue escribiendo transcripts
-    det.last_alive_ts = 900.0
-    clock[0] = 1020.0
-    svc.liveness_tick()
+    assert svc._wake.is_set() and rpc.clears == 0
+    svc.tick()                             # el tick limpia (sin juego, música ni Claude, y «ocultar si no hay nada»)
     assert not svc.rt["shown"] and rpc.clears == 1 and svc.rt["code"] == "nothing"
 
 

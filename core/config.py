@@ -25,8 +25,11 @@ DEFAULTS = {
     "livenessSeconds": 3,           # cada cuánto se comprueba que Claude sigue abierto
     "idleSeconds": 45,              # sin actividad durante este tiempo = "En espera"
     "activityType": 0,
-    "details": "{app} · {model}",
+    "details": "{app} · {model}",               # textos de Claude (pestaña Claude), con variables
     "state": "{status} · {project} {subagents}",
+    "ownName": "",                  # texto propio (Personalizar): nombre de la actividad; vacío = el de la app de Discord
+    "ownDetails": "Pasando el rato",  # texto propio, línea 1 (sin juego, música ni Claude)
+    "ownState": "",                 # texto propio, línea 2
     "nameCode": "Claude Code",
     "nameWork": "Claude Work",
     "nameDesktop": "Claude Desktop",
@@ -55,7 +58,8 @@ DEFAULTS = {
     "musicInState": False,
     "musicLine": "♪ {title} - {artist}",
     "musicOnly": "",
-    "freeMode": True,               # Modo Libre: el nombre cambia solo (juego / Claude / música)
+    "freeMode": True,               # Presence Libre: siempre activo (el nombre cambia solo: juego / música / Claude / texto propio)
+    "claudeEnabled": True,          # Claude como fuente más: si se apaga, Claude se ignora por completo
     "freeGames": True,              # en modo Libre, mostrar el juego abierto con su nombre e icono
     "freeCovers": True,             # en modo Libre, portada de la canción (iTunes Search)
     "musicPlatform": True,         # añade la plataforma (Apple Music, Spotify…) al texto de la música
@@ -72,9 +76,9 @@ DEFAULTS = {
 # Textos de estado que se ven en Discord, por idioma. Si el usuario no los cambió, siguen al idioma de la app.
 LANG_TEXTS = {
     "es": {"statusWorking": "Trabajando", "statusIdle": "En espera", "statusOpen": "Abierto",
-           "buttonLabel": "Descargar Presence"},
+           "buttonLabel": "Descargar Presence", "ownDetails": "Pasando el rato"},
     "en": {"statusWorking": "Working", "statusIdle": "Idle", "statusOpen": "Open",
-           "buttonLabel": "Get Presence"},
+           "buttonLabel": "Get Presence", "ownDetails": "Hanging out"},
 }
 
 OLD_BUTTON_LABELS = {"Descargar Claude Presence": "Descargar Presence", "Get Claude Presence": "Get Presence"}
@@ -135,11 +139,18 @@ class Config:
                     raw["buttonLabel"] = OLD_BUTTON_LABELS[raw["buttonLabel"]]
                 if raw.get("buttonUrl") in OLD_BUTTON_URLS:
                     raw.pop("buttonUrl")
+                # Antes el texto propio usaba las líneas de Claude: quien las personalizó y mostraba su texto
+                # sin Claude («Ocultar si no hay nada» apagado) conserva ese texto como texto propio.
+                if "ownDetails" not in raw and raw.get("hideWhenNothing") is False:
+                    d0, s0 = str(raw.get("details") or ""), str(raw.get("state") or "")
+                    if (d0, s0) != (DEFAULTS["details"], DEFAULTS["state"]) and (d0.strip() or s0.strip()):
+                        raw["ownDetails"], raw["ownState"] = d0, s0
                 for k, v in raw.items():
                     if k in DEFAULTS:
                         self._data[k] = _coerce(k, v)
                         if k in ("ui", "musicApps", "hiddenLayers"):
                             self._data[k] = {**DEFAULTS[k], **self._data[k]}
+                self._data["freeMode"] = True      # migración: el Presence Libre ya no se puede apagar
 
     def save(self):
         with self._lock:
@@ -172,6 +183,7 @@ class Config:
                     self._data[k] = {**self._data[k], **(v if isinstance(v, dict) else {})}
                 else:
                     self._data[k] = _coerce(k, v)
+            self._data["freeMode"] = True
             self.save()
             return self.all()
 

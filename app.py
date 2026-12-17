@@ -1,4 +1,4 @@
-"""Claude Presence: muestra en tu perfil de Discord que usas Claude.
+"""Claude Presence: tu perfil de Discord a tu manera (juego, música, texto propio y, si quieres, Claude).
 
 Python 3.11 + pywebview (WebView2) + bandeja del sistema. La interfaz está en ui/index.html.
 """
@@ -31,11 +31,11 @@ FROZEN = bool(getattr(sys, "frozen", False))
 TRAY_TEXT = {
     "es": {"open": "Abrir Claude Presence", "refresh": "Actualizar ahora", "enabled": "Presencia activada",
            "autostart": "Iniciar con Windows", "quit": "Salir",
-           "active": "Mostrando actividad", "paused": "Pausado", "nothing": "Claude no detectado",
+           "active": "Mostrando actividad", "paused": "Pausado", "nothing": "Nada que mostrar",
            "discord_off": "Discord no detectado", "starting": "Iniciando…", "stopped": "Detenido"},
     "en": {"open": "Open Claude Presence", "refresh": "Refresh now", "enabled": "Presence enabled",
            "autostart": "Start with Windows", "quit": "Quit",
-           "active": "Showing activity", "paused": "Paused", "nothing": "Claude not detected",
+           "active": "Showing activity", "paused": "Paused", "nothing": "Nothing to show",
            "discord_off": "Discord not detected", "starting": "Starting…", "stopped": "Stopped"},
 }
 
@@ -94,7 +94,7 @@ class Api:
         return {"config": self._cfg.all()}
 
     def get_global_hours(self):
-        """«Minutos Totales Globales»: minutos de uso de Claude de todas las instalaciones."""
+        """«Minutos Totales Globales»: minutos con el Presence mostrándose, de todas las instalaciones."""
         if not self._counter:
             return {"online": False, "enabled": False}
         return self._counter.get()

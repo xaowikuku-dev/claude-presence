@@ -1,12 +1,12 @@
-"""Servicio de fondo: revisa qué hace Claude y mantiene la actividad de Discord."""
+"""Servicio de fondo: revisa juego, música y Claude (opcional) y mantiene la actividad de Discord."""
 import threading
 import time
 
 from . import media as media_mod
 from .config import Config
-from .detect import GRACE, Candidate, Detector
+from .detect import Detector
 from .discord import Rpc
-from .presence import build_activity, build_free_activity
+from .presence import build_free_activity, build_own_activity
 
 
 class Service:
@@ -101,10 +101,7 @@ class Service:
             if self._last_alive is not None and ps.alive != self._last_alive:
                 self._wake.set()                        # Claude se abrió o se cerró: reaccionar ya
             self._last_alive = ps.alive
-            if cfg.get("freeMode"):
-                return                                  # en modo Libre, juego/música siguen sin Claude: decide tick()
-            if self.rt["shown"] and not ps.alive and now - getattr(self.detector, "last_alive_ts", 0.0) > GRACE:
-                self.clear_presence("nothing")
+            # Presence Libre: juego/música/texto propio siguen sin Claude, así que aquí no se borra nada: decide tick().
 
     def tick(self):
         cfg = self.cfg.all()
@@ -114,7 +111,8 @@ class Service:
                 return
             now = self.clock()
             hid = cfg.get("hiddenLayers") or {}
-            st_raw = self.detector.state(cfg, now=now)
+            claude_on = bool(cfg.get("claudeEnabled", True))
+            st_raw = self.detector.state(cfg, now=now) if claude_on else None    # Claude apagado: ni se mira
             np_raw = self.media_fn(cfg["musicOnly"], cfg.get("musicApps")) if cfg["showMusic"] else None
             self._set(music=np_raw, layers={"claude": _claude_label(st_raw, cfg),
                                             "music": _song(np_raw) or None,
@@ -123,41 +121,7 @@ class Service:
             # Ojos del panel «Conexiones»: una fuente oculta no llega a Discord (pero se sigue viendo aquí).
             st = None if hid.get("claude") else st_raw
             np = None if hid.get("music") else np_raw
-            if cfg.get("freeMode"):
-                self._tick_free(cfg, st, np, now, hid)
-                return
-            if st is None:
-                if cfg["hideWhenNothing"] or hid.get("claude"):
-                    self.clear_presence("nothing")
-                    self._set(music=np)
-                    return
-                st = Candidate("desktop", 0, "idle")
-
-            cid = self.cfg.client_id()
-            if self.rpc.connected and self.rpc.client_id != cid:
-                self.rpc.close()
-            if not self.rpc.connected:
-                if now - self._last_try >= 15:
-                    self._last_try = now
-                    self.rpc.connect(cid)
-                if not self.rpc.connected:
-                    self._set(code="discord_off", detected=st.as_dict(), shown=False)
-                    return
-
-            if st.source != self._cur_source:
-                self._cur_source = st.source
-                self._start_unix = int(now)
-            act, mood = build_activity(st.as_dict(), cfg, np, self._start_unix, now)
-            key = repr(sorted(act.items(), key=lambda kv: kv[0]))
-            if key != self._last_json:
-                if self.rpc.update(act):
-                    self._last_json = key
-                    self._sent = True
-                else:
-                    self._set(code="discord_off", detected=st.as_dict(), shown=False)
-                    return
-            self._set(code="active", shown=True, detected=st.as_dict(), mood=mood,
-                      activity=act, startUnix=self._start_unix, layersShown=_shown(act, ["claude"], np))
+            self._tick_free(cfg, st, np, now, hid)
 
     def _games(self):
         if self.games is None:
@@ -205,7 +169,7 @@ class Service:
         return True
 
     def _tick_free(self, cfg, st, np, now, hid=None):
-        """Modo Libre: juego > Claude > solo música. El nombre de la actividad cambia solo."""
+        """Presence Libre: juego > Claude (si está activado, con la música) > música > texto propio. El nombre cambia solo."""
         games = self._games()
         game_raw = games.running() if cfg.get("freeGames", True) else None
         with self._rt_lock:
@@ -219,13 +183,13 @@ class Service:
             logo = games.player_logo(np.get("platform") or "")
         self._set(game=game, cover=cover, logo=logo)
         det = st.as_dict() if st else None
-        if st is None and not game and not np:
+        if st is None and not game and not np and cfg.get("hideWhenNothing", True):
             self.clear_presence("nothing")
             self._set(music=np, game=None)
             return
         if not self._ensure_rpc(now, det):
             return
-        src = (game or {}).get("id") or (st.source if st else "music")
+        src = (game or {}).get("id") or (st.source if st else ("music" if np else "own"))
         if src != self._cur_source:
             self._cur_source = src
             self._start_unix = int(now)
@@ -254,38 +218,39 @@ class Service:
         return rt
 
     def preview(self, patch: dict):
+        """Vista previa de Inicio: lo real que se mostraría ahora; si no hay nada, el texto propio."""
         cfg = {**self.cfg.all(), **(patch or {})}
         with self._rt_lock:
             det = self.rt.get("detected")
             np = self.rt.get("music")
             start0 = self.rt.get("startUnix")
+            game, cover, logo = self.rt.get("game"), self.rt.get("cover", ""), self.rt.get("logo", "")
+            raw = dict(self.rt.get("layers") or {})          # lo detectado de verdad, antes de los ojos
         hid = cfg.get("hiddenLayers") or {}
+        claude_on = bool(cfg.get("claudeEnabled", True))
+        if not claude_on:
+            det = None
+        hidden_any = any(hid.get(k) and raw.get(k) for k in ("game", "music")) or bool(
+            claude_on and hid.get("claude") and raw.get("claude"))
         if hid.get("claude"):
             det = None
         if hid.get("music"):
             np = None
-        en = (cfg.get("ui") or {}).get("lang") == "en"
-        sample_np = np or ({"title": "Sample song", "artist": "Artist", "album": "Album", "platform": "apple"} if en else
-                           {"title": "Canción de ejemplo", "artist": "Artista", "album": "Álbum", "platform": "apple"})
-        st = det or {"source": "code", "status": "working", "model": "Opus 5.5",
-                     "project": "MyProject" if en else "MiProyecto", "subagents": 2, "sessions": 1}
+        if hid.get("game"):
+            game = None
+        if not np:
+            cover = logo = ""
         start = start0 or int(self.clock())
-        if cfg.get("freeMode"):
-            with self._rt_lock:
-                game, cover, logo = self.rt.get("game"), self.rt.get("cover", ""), self.rt.get("logo", "")
-            if hid.get("game"):
-                game = None
-            if not np:
-                cover = logo = ""
-            st_free = det or (None if (game or np or hid.get("claude")) else st)
-            np_free = None if hid.get("music") else (sample_np if (np or not game) else None)
-            act, mood = build_free_activity(st_free, cfg, np_free, game, cover, start - 60, logo=logo)
+        if det or game or np:
+            act, mood = build_free_activity(det, cfg, np, game, cover, start - 60, logo=logo)
             if act:
-                return {"activity": act, "mood": mood, "sample": det is None and not game and not np}
-        if hid.get("claude"):
-            return {"activity": None, "mood": None, "sample": False, "hidden": True}
-        act, mood = build_activity(st, cfg, None if hid.get("music") else sample_np, start - 60)
-        return {"activity": act, "mood": mood, "sample": det is None}
+                return {"activity": act, "mood": mood}
+        if cfg.get("hideWhenNothing", True):
+            if hidden_any:          # lo que hay está oculto con el ojo: Discord no muestra nada
+                return {"activity": None, "mood": None, "hidden": True}
+            # Perfil limpio ahora mismo, pero se enseña cómo se vería el texto propio.
+            return {"activity": build_own_activity(cfg, start - 60), "mood": "own", "own": True, "ownOff": True}
+        return {"activity": build_own_activity(cfg, start - 60), "mood": "own", "own": True}
 
 
 # ---------- panel «Conexiones» ----------
