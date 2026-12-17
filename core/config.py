@@ -4,7 +4,6 @@ import os
 import threading
 from pathlib import Path
 
-from .gamelists import clean_custom, clean_ignored
 
 APP_DIR_NAME = "Claude Presence"
 # Application ID público de Discord (no es un secreto): lo usan todas las instalaciones.
@@ -74,8 +73,8 @@ DEFAULTS = {
     "gameActivityName": "game",     # nombre de la actividad al jugar: "game" = el juego («Jugando <juego>»), "app" = «FreePresence»
     "gameDetails": "",              # texto propio al jugar, línea 1 ({game} {time} {song}…); vacías = automático
     "gameState": "",                # texto propio al jugar, línea 2
-    "ignoredGames": [],             # juegos (nombre o .exe) que nunca cuentan como «jugando»
-    "customGames": [],              # juegos propios: [{exe, name, image}]
+    "steamConnected": False,        # horas de Steam leídas del PC (localconfig.vdf) para los juegos del historial
+    "steamSyncAt": 0,               # última lectura de Steam (segundos Unix); se repite como máximo cada 6 h
     "freeCovers": True,             # en modo Libre, portada de la canción (iTunes Search)
     "musicPlatform": True,         # añade la plataforma (Apple Music, Spotify…) al texto de la música
     "musicApps": {"apple": True, "spotify": True, "youtube": False, "deezer": False, "tidal": False,
@@ -127,10 +126,6 @@ def _coerce(key, value):
         return "" if value is None else str(value)
     if isinstance(default, dict):
         return dict(value) if isinstance(value, dict) else dict(default)
-    if key == "ignoredGames":
-        return clean_ignored(value)
-    if key == "customGames":
-        return clean_custom(value)
     return value
 
 

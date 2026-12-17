@@ -75,8 +75,7 @@
   <div class="stack">
     <div class="card"><div class="row" style="padding-top:0"><div class="l"><label data-t="free_games"></label><small data-t="games_d"></small></div><label class="switch"><input type="checkbox" data-k="freeGames"><i></i></label></div>
       <h5 class="gh" data-t="g_now_t"></h5>
-      <div class="layer gnow" id="gNow"><div class="ic" id="gNowIc"></div><div class="tx"><b id="gNowN"></b><small><i class="dot"></i><span id="gNowS"></span></small></div></div>
-      <div class="btns gnow-b"><button class="btn ghost sm" id="gIgnoreNow" data-t="g_ignore_now" hidden></button><button class="btn ghost sm" id="gFillNow" data-t="g_fill_now" hidden></button></div></div>
+      <div class="layer gnow" id="gNow"><div class="ic" id="gNowIc"></div><div class="tx"><b id="gNowN"></b><small><i class="dot"></i><span id="gNowS"></span></small></div></div></div>
     <div class="card"><h3 data-t="g_show_t"></h3><p class="d" data-t="g_show_d"></p>
       <div class="f"><span data-t="g_name_mode"></span><select data-k="gameActivityName"><option value="game" data-t="g_name_game"></option><option value="app" data-t="g_name_app"></option></select></div>
       <div class="row"><div class="l"><label data-t="g_music_on"></label><small data-t="g_music_on_d"></small></div><label class="switch"><input type="checkbox" data-k="musicWhileGaming"><i></i></label></div>
@@ -88,19 +87,13 @@
   </div>
   <div class="stack">
     <div id="pvGames"></div>
-    <details class="card fold" id="gIgnCard"><summary><h3 data-t="g_ign_t"></h3><span class="chip" id="gIgnN">0</span><i class="chev"></i></summary>
-      <p class="d" data-t="g_ign_d"></p><div id="gIgnList"></div>
-      <div class="gadd"><input id="gIgnIn" maxlength="100" data-ph="g_ign_ph"><button class="btn ghost" id="gIgnAdd" data-t="g_add"></button></div></details>
-    <details class="card fold" id="gCusCard"><summary><h3 data-t="g_cus_t"></h3><span class="chip" id="gCusN">0</span><i class="chev"></i></summary>
-      <p class="d" data-t="g_cus_d"></p><div id="gCusList"></div>
-      <div class="f" style="margin-top:12px"><span data-t="g_cus_exe"></span><input id="gCusExe" maxlength="120" data-ph="g_cus_exe_ph"></div>
-      <div class="f"><span data-t="g_cus_name"></span><input id="gCusName" maxlength="100"></div>
-      <div class="f"><span data-t="g_cus_img"></span><input id="gCusImg" maxlength="500" data-ph="g_cus_img_ph"><small class="hint" data-t="g_cus_img_d"></small></div>
-      <div class="btns"><button class="btn" id="gCusSave" data-t="g_cus_save"></button></div></details>
     <div class="card"><div class="ghead"><h3 data-t="g_hist_t"></h3><span class="chip" id="gTotal" hidden></span></div><p class="d" data-t="g_hist_d"></p>
       <div class="opts gtabs" id="gTabs"><button class="opt on" data-v="top" data-t="g_hist_top"></button><button class="opt" data-v="recent" data-t="g_hist_recent"></button></div>
       <div id="gHist"></div>
-      <div class="btns" style="margin-top:12px"><button class="btn ghost danger sm" id="gClear" data-t="g_hist_clear"></button></div></div>
+      <div class="btns" style="margin-top:12px"><button class="btn ghost danger sm" id="gClear" data-t="g_hist_clear"></button></div>
+      <div class="steam"><button class="btn steam-b" id="gSteam"><svg viewBox="0 0 24 24" width="17" height="17" aria-hidden="true"><circle cx="12" cy="12" r="10.5" fill="none" stroke="currentColor" stroke-width="1.6"/><circle cx="15.2" cy="9.2" r="2.6" fill="none" stroke="currentColor" stroke-width="1.6"/><circle cx="8.3" cy="15.4" r="1.7" fill="currentColor"/><path d="M9.7 14.5l4-3.6" stroke="currentColor" stroke-width="1.6" fill="none"/></svg><span id="gSteamT" data-t="g_steam"></span></button>
+        <button class="btn ghost sm" id="gSteamOff" data-t="g_steam_off" hidden></button></div>
+      <small class="hint" data-t="g_steam_d"></small></div>
   </div>
 </div></section>
 
