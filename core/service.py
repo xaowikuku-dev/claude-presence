@@ -232,7 +232,9 @@ class Service:
         if src != self._cur_source:
             self._cur_source = src
             self._start_unix = int(now)
-        act, mood = build_free_activity(det, cfg, self._stamp(np, now), game, cover, self._start_unix, now, logo=logo)
+        total = self._stats().total_seconds(game["name"]) if game else None
+        act, mood = build_free_activity(det, cfg, self._stamp(np, now), game, cover, self._start_unix, now, logo=logo,
+                                        game_total=total)
         if not act:
             self.clear_presence("nothing")
             return
@@ -304,8 +306,15 @@ class Service:
         sample = not game
         if sample:
             game = {"id": "sample", "name": "Minecraft", "icon": "", "start": int(now) - 25 * 60}
+            total = 120 * 3600                                  # ejemplo: 120 h
+        else:
+            try:
+                total = self._stats().total_seconds(game["name"])
+            except Exception:
+                total = 0
         try:
-            act, _ = build_free_activity(None, cfg, np, game, cover, int(game["start"]), now=now, logo=logo)
+            act, _ = build_free_activity(None, cfg, np, game, cover, int(game["start"]), now=now, logo=logo,
+                                         game_total=total)
         except Exception:
             act = None
         return {"activity": act, "sample": sample}

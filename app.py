@@ -2,7 +2,7 @@
 
 Python 3.11 + pywebview (WebView2) + bandeja del sistema. La interfaz está en ui/index.html.
 """
-APP_VERSION = "1.3.0"
+APP_VERSION = "1.4.0"
 UPDATE_REPO = "xaowikuku-dev/freepresence"
 OLD_UPDATE_REPO = "xaowikuku-dev/claude-presence"   # nombre antiguo del repo: GitHub redirige, pero se acepta por si acaso
 REPO_URL = "https://github.com/xaowikuku-dev/freepresence"

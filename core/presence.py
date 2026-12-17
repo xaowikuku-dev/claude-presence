@@ -45,6 +45,14 @@ def fmt_duration(seconds) -> str:
     return f"{m} min" if m else "<1 min"
 
 
+def fmt_total(seconds, en=False) -> str:
+    """Horas totales jugadas: «120 h en total» / «120 h total»; con menos de 1 h, «45 min en total»."""
+    mins = max(0, int(seconds or 0)) // 60
+    h = mins // 60
+    body = f"{h} h" if h else f"{mins} min"
+    return body + (" total" if en else " en total")
+
+
 def claude_large_image(cfg) -> str:
     """Claude usa su imagen «claude», salvo que el usuario haya puesto su propia imagen grande."""
     li = str(cfg.get("largeImage") or "").strip()
@@ -147,12 +155,14 @@ def build_own_activity(cfg, start_unix):
     return {k: v for k, v in act.items() if v not in ("", None)}
 
 
-def build_free_activity(st, cfg, now_playing, game, cover, start_unix, now=None, logo=""):
+def build_free_activity(st, cfg, now_playing, game, cover, start_unix, now=None, logo="", game_total=None):
     """Presence Libre: el nombre de la actividad cambia solo. Prioridad:
     Juego abierto -> «Jugando <juego>» con su icono y la música debajo (o las líneas propias gameDetails/gameState).
     Claude        -> «Jugando Claude Code» (o Work/Desktop/Web), con la música en la línea 2 / al pasar el mouse.
     Solo música   -> «Escuchando <plataforma>» con la portada.
     Nada          -> el texto propio, si «Ocultar si no hay nada» está apagado.
+    game_total = segundos jugados en total en ese juego (historial): variable {total} y, si «showGameTotal» está
+    activo y no hay texto propio, la línea de estado.
     Devuelve (actividad o None, ánimo)."""
     en = (cfg.get("ui") or {}).get("lang") == "en"
     np = now_playing if cfg.get("showMusic") and now_playing and now_playing.get("title") else None
@@ -180,7 +190,7 @@ def build_free_activity(st, cfg, now_playing, game, cover, start_unix, now=None,
             gv = {"game": game_name, "time": fmt_duration(t_now - int(game["start"])),
                   "song": song if gnp else "", "title": (gnp or {}).get("title", ""),
                   "artist": (gnp or {}).get("artist", ""), "album": (gnp or {}).get("album", ""),
-                  "platform": plat if gnp else ""}
+                  "platform": plat if gnp else "", "total": fmt_total(game_total, en) if (game_total or 0) >= 60 else ""}
             act["details"] = _cut(expand_template(own_d, gv))
             act["state"] = _cut(expand_template(own_s, gv))
             if as_app and not act["details"] and not act["state"]:     # sin nada que decir: al menos el juego
@@ -193,6 +203,9 @@ def build_free_activity(st, cfg, now_playing, game, cover, start_unix, now=None,
             act["details"] = _cut("♪ " + song)
             if _cut(gnp.get("album")):
                 act["state"] = _cut(gnp["album"])
+        if not (own_d or own_s) and cfg.get("showGameTotal") and (game_total or 0) >= 60:
+            tot = fmt_total(game_total, en)                         # horas totales: junto a lo que ya haya en la línea de estado
+            act["state"] = _cut(act["state"] + " · " + tot) if act.get("state") else tot
         act["large_image"] = game.get("icon") or cfg["largeImage"] or DEFAULT_LARGE_IMAGE
         act["large_text"] = game_name
         if gnp and (logo or cover):

@@ -19,6 +19,11 @@ const DESCARGAS_ACTIVAS = true;
 // Al publicar una version nueva, anadirla aqui arriba y redesplegar.
 const FALLBACK_RELEASES = [
   {
+    version: "1.4.0",
+    date: "2026-12-17T06:00:00Z",
+    es: ["Nueva pestaña Juegos: el juego detectado ahora, juegos ignorados, añadir tu propio .exe, historial y horas jugadas", "Opción para mostrar en Discord las horas totales que llevas en el juego", "Texto propio mientras juegas, con variables como {game}, {time} o {song}", "Puedes elegir si mostrar la música mientras juegas y qué nombre lleva la actividad", "Nueva imagen por defecto (estrella violeta) y logo con esquinas redondeadas", "Si Discord no muestra nada, la vista previa de Inicio queda vacía", "El tutorial ahora enseña «Otros proyectos»"],
+    en: ["New Games tab: game detected now, ignored games, add your own .exe, history and hours played", "Option to show on Discord the total hours you've played the game", "Your own text while gaming, with variables like {game}, {time} or {song}", "Choose whether to show music while gaming and what the activity is called", "New default image (violet star) and rounded-corner logo", "When Discord shows nothing, the Home preview stays empty", "The tutorial now shows \"Other projects\""],
+  },  {
     version: "1.3.0",
     date: "2026-12-17T12:00:00Z",
     es: ["Nuevo: la app ahora se llama FreePresence, con logo nuevo", "Nuevo: el Modo Libre está siempre activo", "Nuevo: texto propio en tu perfil cuando no hay juego, música ni Claude", "Nuevo: Claude es opcional, con su propia pestaña e interruptor", "Nuevo: pestañas Inicio, Personalizar, Música, Juegos, Claude y Avanzado", "Cambio: el contador cuenta los minutos con el Presence encendido", "Cambio: tu configuración y el inicio con Windows se conservan al actualizar"],

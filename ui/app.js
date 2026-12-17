@@ -4,8 +4,8 @@ let S={config:{ui:{}},runtime:{}},lang="es",api=null,pvTimer=null,saveTimer=null
 const t=k=>(I18N[lang]||I18N.es)[k]??k;
 const MOODS=[["smallHello","mood_hello","clawd_feliz"],["smallSubagents","mood_subagents","clawd_estrellas"],["smallWorking","mood_working","clawd_programacion"],["smallIdle","mood_idle","clawd_durmiendo"],["smallOpen","mood_open","clawd_vebien"],["smallWeb","mood_web","clawd_conlentes"]];
 const MOOD_IMG={hello:"clawd_feliz",subagents:"clawd_estrellas",working:"clawd_programacion",idle:"clawd_durmiendo",open:"clawd_vebien",web:"clawd_conlentes"};
-const VARS_L={es:[["{app}","Claude Code"],["{model}","Opus 5.5"],["{project}","MiProyecto"],["{status}","Trabajando"],["{subagents}","+2 subagentes"],["{sessions}","1"],["{music}","♪ Canción - Artista"],["{title}","Canción"],["{artist}","Artista"],["{album}","Álbum"],["{platform}","Apple Music"]],
-  en:[["{app}","Claude Code"],["{model}","Opus 5.5"],["{project}","MyProject"],["{status}","Working"],["{subagents}","+2 subagents"],["{sessions}","1"],["{music}","♪ Song - Artist"],["{title}","Song"],["{artist}","Artist"],["{album}","Album"],["{platform}","Apple Music"]]};
+const VARS_L={es:[["{app}","Claude Code"],["{model}","Opus 5.5"],["{project}","MiProyecto"],["{status}","Trabajando"],["{subagents}","+2 subagentes"],["{sessions}","1"],["{music}","♪ Canción - Artista"],["{title}","Canción"],["{artist}","Artista"],["{album}","Álbum"],["{platform}","Apple Music"],["{total}","120 h en total"]],
+  en:[["{app}","Claude Code"],["{model}","Opus 5.5"],["{project}","MyProject"],["{status}","Working"],["{subagents}","+2 subagents"],["{sessions}","1"],["{music}","♪ Song - Artist"],["{title}","Song"],["{artist}","Artist"],["{album}","Album"],["{platform}","Apple Music"],["{total}","120 h total"]]};
 const VARS_G={es:[["{game}","Counter-Strike 2"],["{time}","1 h 20 min"],["{song}","Canción - Artista"],["{title}","Canción"],["{artist}","Artista"],["{platform}","Apple Music"]],
   en:[["{game}","Counter-Strike 2"],["{time}","1 h 20 min"],["{song}","Song - Artist"],["{title}","Song"],["{artist}","Artist"],["{platform}","Apple Music"]]};
 const esc=x=>String(x??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
@@ -51,14 +51,15 @@ function mockPreview(){const f=formValues(),a={activity_type:f.activityType||0,n
   return f.enabled===false?{activity:null,empty:"paused",ownPreview:a,gamePreview:gp}:f.hideWhenNothing?{activity:null,empty:"nothing",ownPreview:a,gamePreview:gp}:{activity:a,mood:"own",own:true,gamePreview:gp}}
 /* solo copia de desarrollo: imita build_free_activity (core/presence.py) para la vista previa de Juegos */
 function mockGame(f){const g=S.runtime.gameNow,np=f.showMusic!==false&&f.musicWhileGaming!==false?S.runtime.music:null,name=g?g.name:"Minecraft",pl=(lang==="en"?"Playing ":"Jugando ")+name;
-  const song=np?np.title+(np.artist?" - "+np.artist:""):"",app=f.gameActivityName==="app";
+  const song=np?np.title+(np.artist?" - "+np.artist:""):"",app=f.gameActivityName==="app",TOT=lang==="en"?"120 h total":"120 h en total";
   const a={activity_type:0,name:app?"FreePresence":name,start:Date.now()/1000-1500,large_image:(g&&g.icon)||f.largeImage,large_text:name};
   const d=(f.gameDetails||"").trim(),s=(f.gameState||"").trim();
-  if(d||s){const v={game:name,time:"25 min",song,title:np?np.title:"",artist:np?np.artist||"":"",album:np?np.album||"":"",platform:np?platName(np.platform):""};
+  if(d||s){const v={game:name,time:"25 min",song,title:np?np.title:"",artist:np?np.artist||"":"",album:np?np.album||"":"",platform:np?platName(np.platform):"",total:TOT};
     const ex=x=>x.replace(/\{(\w+)\}/g,(m,k)=>v[k]||"").replace(/\s{2,}/g," ").replace(/\s·(\s·)+/g," ·").trim().replace(/^[\s·\-|]+|[\s·\-|]+$/g,"");
     a.details=ex(d);a.state=ex(s);if(app&&!a.details&&!a.state)a.details=pl}
   else if(app){a.details=pl;if(np)a.state="♪ "+song}
   else if(np){a.details="♪ "+song;if(np.album)a.state=np.album}
+  if(!d&&!s&&f.showGameTotal)a.state=a.state?a.state+" · "+TOT:TOT;
   return a}
 
 /* plataformas de música con su logo (dibujado en SVG) */

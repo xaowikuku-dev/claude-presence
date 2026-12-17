@@ -220,3 +220,53 @@ def test_game_preview_sample_and_real(tmp_path):
     assert gp["sample"] is False and gp["activity"]["details"] == "2 min en Counter-Strike 2"
     gp = svc.preview({"hiddenLayers": {"game": True}})["gamePreview"]
     assert gp["activity"] is not None
+
+
+def test_game_total_hours_off_by_default():
+    assert DEFAULTS["showGameTotal"] is False
+    act, _ = build_free_activity(ST, cfg(), None, GAME, "", 50, now=200, game_total=120 * 3600)
+    assert "state" not in act and "total" not in repr(act)
+
+
+def test_game_total_hours_in_state_line():
+    on = cfg(showGameTotal=True)
+    act, _ = build_free_activity(ST, on, None, GAME, "", 50, now=200, game_total=120 * 3600 + 700)
+    assert act["state"] == "120 h en total"                                   # sin música: solo el total
+    act, _ = build_free_activity(ST, on, SONG, GAME, "", 50, now=200, game_total=120 * 3600)
+    assert act["details"] == "♪ LOVE DIVE - IVE" and act["state"] == "LOVE DIVE · 120 h en total"
+    act, _ = build_free_activity(ST, cfg(showGameTotal=True, gameActivityName="app"), SONG, GAME, "", 50, now=200,
+                                 game_total=7200)
+    assert act["state"] == "♪ LOVE DIVE - IVE · 2 h en total"
+    en = {**on, "ui": {"lang": "en"}}
+    act, _ = build_free_activity(ST, en, None, GAME, "", 50, now=200, game_total=3600)
+    assert act["state"] == "1 h total"
+    act, _ = build_free_activity(ST, on, None, GAME, "", 50, now=200, game_total=None)
+    assert "state" not in act                                                  # sin historial: nada
+
+
+def test_game_total_under_one_hour():
+    act, _ = build_free_activity(ST, cfg(showGameTotal=True), None, GAME, "", 50, now=200, game_total=45 * 60 + 20)
+    assert act["state"] == "45 min en total"
+    act, _ = build_free_activity(ST, cfg(showGameTotal=True), None, GAME, "", 50, now=200, game_total=30)
+    assert "state" not in act
+
+
+def test_game_total_variable_always_and_own_text_wins():
+    c = cfg(gameDetails="{game}", gameState="Llevo {total}")                  # {total} sin el interruptor
+    act, _ = build_free_activity(ST, c, SONG, GAME, "", 50, now=200, game_total=5 * 3600)
+    assert act["state"] == "Llevo 5 h en total"
+    # con texto propio y el interruptor activo, el total solo sale donde esté {total}
+    act, _ = build_free_activity(ST, cfg(gameDetails="Ranked", showGameTotal=True), None, GAME, "", 50, now=200,
+                                 game_total=5 * 3600)
+    assert act["details"] == "Ranked" and "state" not in act
+    act, _ = build_free_activity(ST, cfg(gameDetails="{total}"), None, GAME, "", 50, now=200, game_total=None)
+    assert "details" not in act                                                # sin historial la variable queda vacía
+
+
+def test_gamestats_total_seconds():
+    from core.gamestats import GameStats
+    s = GameStats(None)
+    g = {"name": "Minecraft"}
+    s.observe(g, 1000)
+    s.observe(g, 1060)
+    assert s.total_seconds("minecraft") == 60 and s.total_seconds("Minecraft") == 60 and s.total_seconds("otro") == 0

@@ -107,6 +107,12 @@ class GameStats:
         top = sorted(items, key=lambda g: g["totalSeconds"], reverse=True)[:limit]
         return {"recent": recent, "top": top, "total": sum(g["totalSeconds"] for g in items), "count": len(items)}
 
+    def total_seconds(self, name):
+        """Segundos jugados en total en un juego (en memoria, incluye la sesión actual hasta la última revisión)."""
+        with self._lock:
+            g = self._games.get(str(name or "").strip().lower())
+            return int(g["totalSeconds"]) if g else 0
+
     def clear(self):
         with self._lock:
             self._games = {}
