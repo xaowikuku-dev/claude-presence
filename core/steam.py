@@ -5,7 +5,9 @@ Solo se usan para los juegos que FreePresence ya registró; se empareja por nomb
 import re
 from pathlib import Path
 
-COOLDOWN = 6 * 3600     # se vuelve a leer como máximo cada 6 h
+COOLDOWN = 5 * 60       # se vuelve a leer como máximo cada 5 min
+CLOSE_GAP = 20          # al cerrar un juego: no se lee dos veces seguidas en menos de 20 s
+CLOSE_DELAY = 8         # al cerrar un juego se espera unos segundos a que Steam guarde las horas
 _TOKEN = re.compile(r'"((?:[^"\\]|\\.)*)"|([{}])|//[^\n]*')
 
 
@@ -87,8 +89,10 @@ def match_games(game_names, steam_names, minutes) -> dict:
     return out
 
 
-def due(last, now, force=False) -> bool:
-    return bool(force) or not last or now - float(last) >= COOLDOWN or now < float(last)
+def due(last, now, force=False, gap=None) -> bool:
+    """¿Toca leer? gap = tiempo mínimo desde la última lectura (por defecto COOLDOWN)."""
+    gap = COOLDOWN if gap is None else gap
+    return bool(force) or not last or now - float(last) >= gap or now < float(last)
 
 
 def steam_path():

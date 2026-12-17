@@ -19,6 +19,12 @@ const DESCARGAS_ACTIVAS = true;
 // Al publicar una version nueva, anadirla aqui arriba y redesplegar.
 const FALLBACK_RELEASES = [
   {
+    version: "1.5.1",
+    date: "2026-12-17T15:15:00Z",
+    es: ["Cambio: las horas de Steam se actualizan cada 5 min y al cerrar un juego (antes cada 6 h)"],
+    en: ["Change: Steam hours update every 5 min and when you close a game (was every 6 h)"],
+  },
+  {
     version: "1.5.0",
     date: "2026-12-17T14:30:00Z",
     es: ["Nuevo: cada juego del historial muestra su logo (el mismo que ves en Discord), que se guarda en tu PC", "Nuevo: botón «Conectar horas con Steam» para ver tus horas de Steam junto a las de FreePresence (se leen de tu PC, sin cuenta ni internet)", "Cambio: se quitan «Juegos ignorados» y «Juegos personalizados» de la pestaña Juegos"],

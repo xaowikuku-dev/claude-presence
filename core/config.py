@@ -74,7 +74,7 @@ DEFAULTS = {
     "gameDetails": "",              # texto propio al jugar, línea 1 ({game} {time} {song}…); vacías = automático
     "gameState": "",                # texto propio al jugar, línea 2
     "steamConnected": False,        # horas de Steam leídas del PC (localconfig.vdf) para los juegos del historial
-    "steamSyncAt": 0,               # última lectura de Steam (segundos Unix); se repite como máximo cada 6 h
+    "steamSyncAt": 0,               # última lectura de Steam (segundos Unix); se repite como máximo cada 5 min (y al cerrar un juego)
     "freeCovers": True,             # en modo Libre, portada de la canción (iTunes Search)
     "musicPlatform": True,         # añade la plataforma (Apple Music, Spotify…) al texto de la música
     "musicApps": {"apple": True, "spotify": True, "youtube": False, "deezer": False, "tidal": False,

@@ -61,10 +61,11 @@ def test_normalize_and_match_names():
     assert got == {"COUNTER-STRIKE 2": 34200, "Hollow Knight Silksong": 1260}     # solo juegos ya registrados y con horas
 
 
-def test_cooldown_6h():
+def test_cooldown_5min():
     assert steam.due(0, 100) and steam.due(None, 100)
-    assert not steam.due(1000, 1000 + 6 * 3600 - 1)
-    assert steam.due(1000, 1000 + 6 * 3600)
+    assert not steam.due(1000, 1000 + 5 * 60 - 1)
+    assert steam.due(1000, 1000 + 5 * 60)
+    assert not steam.due(1000, 1000 + 19, gap=steam.CLOSE_GAP) and steam.due(1000, 1000 + 20, gap=steam.CLOSE_GAP)
     assert steam.due(1000, 1000 + 10, force=True)
     assert steam.due(5000, 100)              # reloj atrasado: no se queda bloqueado
 
@@ -123,9 +124,9 @@ def test_service_connect_sync_and_cooldown(tmp_path):
     r = s.steam_connect()
     assert r["ok"] and r["matched"] == 1 and c.get("steamConnected") is True and c.get("steamSyncAt") == 100000
     assert s.game_stats()["top"][0]["steamMinutes"] == 1260 and s.game_stats()["steam"] is True
-    now[0] += 3600
-    assert s.steam_sync()["skipped"] and s.steam_connect()["skipped"] and len(calls) == 1      # dentro de 6 h no relee
-    now[0] += 6 * 3600
+    now[0] += 200
+    assert s.steam_sync()["skipped"] and s.steam_connect()["skipped"] and len(calls) == 1      # dentro de 5 min no relee
+    now[0] += 200
     assert not s.steam_sync()["skipped"] and len(calls) == 2
     assert s.steam_connect(False)["ok"] and c.get("steamConnected") is False
 
@@ -161,3 +162,31 @@ def test_auto_sync_only_when_connected_and_due(tmp_path):
     s._steam_auto(now[0] + 60)
     time.sleep(0.2)
     assert started == [1]                                  # aún en cooldown
+
+
+def test_steam_read_when_game_closes(tmp_path, monkeypatch):
+    monkeypatch.setattr(steam, "CLOSE_DELAY", 0)
+    calls, now = [], [10 ** 6]
+    c, s, stats = make_service(tmp_path, lambda names: calls.append(1) or {"ok": True, "error": "", "matches": {}}, now)
+    import time
+    s._steam_on_close({"name": "X"})
+    s._steam_on_close(None)
+    time.sleep(0.2)
+    assert calls == []                                     # Steam no conectado: no lee
+    c.update({"steamConnected": True})
+    s._steam_on_close({"name": "X"})
+    s._steam_on_close({"name": "X"})
+    time.sleep(0.2)
+    assert calls == []                                     # el juego sigue abierto
+    s._steam_on_close(None)
+    time.sleep(0.2)
+    assert calls == [1]                                    # se cerró: lee
+    s._steam_on_close({"name": "Y"})
+    s._steam_on_close(None)
+    time.sleep(0.2)
+    assert calls == [1]                                    # otro cierre a los pocos segundos: no relee
+    now[0] += 25
+    s._steam_on_close({"name": "Y"})
+    s._steam_on_close(None)
+    time.sleep(0.2)
+    assert calls == [1, 1]

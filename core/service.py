@@ -32,6 +32,7 @@ class Service:
         self._last_alive = None
         self._steam_lock = threading.Lock()
         self.steam_read = steam_mod.read_hours      # pruebas: se sustituye
+        self._had_game = False              # había un juego abierto en la revisión anterior (para leer Steam al cerrarlo)
         self._song_ts = None                # (clave de la canción, inicio, fin) que se envió a Discord
         self.rt = {
             "code": "starting", "shown": False, "detected": None, "mood": None, "activity": None,
@@ -163,12 +164,12 @@ class Service:
         return {**self._stats().summary(), "steam": bool(self.cfg.get("steamConnected"))}
 
     # ---------- horas de Steam ----------
-    def steam_sync(self, force=False, now=None):
-        """Lee las horas de Steam del PC para los juegos ya registrados (como máximo cada 6 h, salvo force).
+    def steam_sync(self, force=False, now=None, on_close=False):
+        """Lee las horas de Steam del PC para los juegos ya registrados (como máximo cada 5 min, salvo force; on_close: mínimo 20 s).
         Devuelve {ok, error, matched, skipped}; error: nosteam | nodata | nogames."""
         steam = steam_mod
         now = self.clock() if now is None else now
-        if not steam.due(self.cfg.get("steamSyncAt"), now, force):
+        if not steam.due(self.cfg.get("steamSyncAt"), now, force, steam.CLOSE_GAP if on_close else None):
             return {"ok": True, "error": "", "matched": 0, "skipped": True}
         if not self._steam_lock.acquire(blocking=False):
             return {"ok": True, "error": "", "matched": 0, "skipped": True}
@@ -190,16 +191,26 @@ class Service:
         if not on:
             self.cfg.update({"steamConnected": False})
             return {"ok": True, "error": "", "matched": 0, "skipped": False}
-        r = self.steam_sync(force=not self.cfg.get("steamConnected"))   # ya conectado: respeta las 6 h
+        r = self.steam_sync(force=not self.cfg.get("steamConnected"))   # ya conectado: respeta los 5 min
         if r["ok"] or r["error"] == "nogames":
             self.cfg.update({"steamConnected": True})
         return r
 
     def _steam_auto(self, now):
-        """Al abrir la app y cada 6 h: relee Steam en segundo plano si está conectado."""
+        """Al abrir la app y cada 5 min: relee Steam en segundo plano si está conectado."""
         steam = steam_mod
         if self.cfg.get("steamConnected") and steam.due(self.cfg.get("steamSyncAt"), now) and not self._steam_lock.locked():
             threading.Thread(target=self.steam_sync, daemon=True).start()
+
+    def _steam_on_close(self, game_raw):
+        """Al cerrarse un juego: relee Steam (si está conectado) tras unos segundos, sin repetir lecturas seguidas."""
+        had, self._had_game = self._had_game, bool(game_raw)
+        if had and not game_raw and self.cfg.get("steamConnected"):
+            def run():
+                import time
+                time.sleep(steam_mod.CLOSE_DELAY)
+                self.steam_sync(on_close=True)
+            threading.Thread(target=run, daemon=True).start()
 
     def clear_game_stats(self):
         self._stats().clear()
@@ -246,6 +257,7 @@ class Service:
         """Presence Libre: juego > Claude (si está activado, con la música) > música > texto propio. El nombre cambia solo."""
         games = self._games()
         game_raw = games.running() if cfg.get("freeGames", True) else None
+        self._steam_on_close(game_raw)
         try:
             self._stats().observe(game_raw, now)        # tiempo jugado 
         except Exception:

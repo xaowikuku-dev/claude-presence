@@ -6,8 +6,8 @@ claude_t:"Claude",claude_d:"Claude es una fuente más de tu Presence (opcional).
 games_t:"Juegos",games_d:"Cuando abres un juego, tu actividad pasa a «Jugando <juego>» con su nombre e icono.",
 g_now_t:"Juego detectado ahora",g_none:"Ninguno",g_now_on:"Abierto ahora",g_now_off:"Detección apagada",
 g_with_fp:"{t} con FreePresence",g_steam_h:"{n} h en Steam",g_steam:"Conectar horas con Steam",g_steam_on:"Steam conectado · actualizar",g_steam_off:"Desconectar",
-g_steam_d:"Lee las horas de Steam desde tu PC (sin cuenta ni internet). Solo para los juegos de esta lista. Se actualiza cada 6 h.",
-g_steam_ok:"Steam conectado: {n} juegos con horas.",g_steam_none:"Steam conectado, pero ningún juego de tu lista coincide todavía.",g_steam_nosteam:"No encuentro Steam en este PC.",g_steam_nodata:"No encuentro horas de Steam en este PC. Abre Steam una vez con tu cuenta.",g_steam_uptodate:"Ya está al día: se vuelve a leer cada 6 h.",g_steam_off_ok:"Steam desconectado.",
+g_steam_d:"Lee las horas de Steam desde tu PC (sin cuenta ni internet). Solo para los juegos de esta lista. Se actualiza cada 5 min y al cerrar un juego.",
+g_steam_ok:"Steam conectado: {n} juegos con horas.",g_steam_none:"Steam conectado, pero ningún juego de tu lista coincide todavía.",g_steam_nosteam:"No encuentro Steam en este PC.",g_steam_nodata:"No encuentro horas de Steam en este PC. Abre Steam una vez con tu cuenta.",g_steam_uptodate:"Ya está al día: se vuelve a leer cada 5 min y al cerrar un juego.",g_steam_off_ok:"Steam desconectado.",
 g_hist_t:"Historial y tiempo jugado",g_hist_d:"Se guarda solo en tu PC, mientras la detección de juegos esté activada.",g_hist_top:"Más jugados",g_hist_recent:"Últimos jugados",g_hist_empty:"Todavía no hay juegos registrados.",g_hist_clear:"Borrar historial",g_hist_clear_q:"¿Borrar todo el historial de juegos? No se puede deshacer.",g_sessions:"sesiones",g_session:"sesión",g_just_now:"ahora mismo",g_ago_min:"hace {n} min",g_ago_h:"hace {n} h",g_ago_d:"hace {n} d",g_h:"h",g_m:"min",g_less_min:"menos de 1 min",
 
 support:"Apoyar",settings:"Ajustes",help:"Ayuda",
@@ -65,8 +65,8 @@ claude_t:"Claude",claude_d:"Claude is just one more optional source for your Pre
 games_t:"Games",games_d:"When you open a game, your activity becomes «Playing <game>» with its name and icon.",
 g_now_t:"Game detected now",g_none:"None",g_now_on:"Open now",g_now_off:"Detection is off",
 g_with_fp:"{t} with FreePresence",g_steam_h:"{n} h on Steam",g_steam:"Connect hours with Steam",g_steam_on:"Steam connected · refresh",g_steam_off:"Disconnect",
-g_steam_d:"Reads your Steam hours from this PC (no account or internet). Only for the games in this list. Updates every 6 h.",
-g_steam_ok:"Steam connected: {n} games with hours.",g_steam_none:"Steam connected, but none of your listed games match yet.",g_steam_nosteam:"I can't find Steam on this PC.",g_steam_nodata:"No Steam hours found on this PC. Open Steam once with your account.",g_steam_uptodate:"Already up to date: it's read again every 6 h.",g_steam_off_ok:"Steam disconnected.",
+g_steam_d:"Reads your Steam hours from this PC (no account or internet). Only for the games in this list. Updates every 5 min and when you close a game.",
+g_steam_ok:"Steam connected: {n} games with hours.",g_steam_none:"Steam connected, but none of your listed games match yet.",g_steam_nosteam:"I can't find Steam on this PC.",g_steam_nodata:"No Steam hours found on this PC. Open Steam once with your account.",g_steam_uptodate:"Already up to date: it's read again every 5 min and when you close a game.",g_steam_off_ok:"Steam disconnected.",
 g_hist_t:"History and time played",g_hist_d:"Stored only on your PC, while game detection is on.",g_hist_top:"Most played",g_hist_recent:"Recently played",g_hist_empty:"No games recorded yet.",g_hist_clear:"Clear history",g_hist_clear_q:"Clear the whole game history? This can't be undone.",g_sessions:"sessions",g_session:"session",g_just_now:"just now",g_ago_min:"{n} min ago",g_ago_h:"{n} h ago",g_ago_d:"{n} d ago",g_h:"h",g_m:"min",g_less_min:"under 1 min",
 
 support:"Support",settings:"Settings",help:"Help",
