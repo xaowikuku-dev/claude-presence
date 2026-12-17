@@ -10,9 +10,10 @@ from .presence import build_free_activity, build_own_activity
 
 
 class Service:
-    def __init__(self, cfg: Config, detector=None, rpc=None, media_fn=None, clock=time.time, games=None):
+    def __init__(self, cfg: Config, detector=None, rpc=None, media_fn=None, clock=time.time, games=None, stats=None):
         self.cfg = cfg
         self.games = games
+        self.stats = stats
         self.detector = detector or Detector()
         self.rpc = rpc or Rpc()
         self.media_fn = media_fn or media_mod.now_playing
@@ -31,7 +32,7 @@ class Service:
         self._song_ts = None                # (clave de la canción, inicio, fin) que se envió a Discord
         self.rt = {
             "code": "starting", "shown": False, "detected": None, "mood": None, "activity": None,
-            "music": None, "startUnix": self._start_unix, "lastCheck": 0,
+            "music": None, "gameNow": None, "startUnix": self._start_unix, "lastCheck": 0,
         }
 
     # ---------- ciclo de vida ----------
@@ -47,6 +48,11 @@ class Service:
         with self._lock:
             self.clear_presence("stopped")
             self.rpc.close()
+            try:
+                if self.stats is not None:
+                    self.stats.close(self.clock())      # guarda el tiempo del juego que siga abierto
+            except Exception:
+                pass
 
     def refresh(self):
         """Fuerza una revisión inmediata (botón «Actualizar ahora»)."""
@@ -108,16 +114,28 @@ class Service:
         with self._lock:
             if not cfg["enabled"]:
                 self.clear_presence("paused", disconnect=True)
+                # En pausa no se mira qué juego hay: no dejar en pantalla (ni sumando tiempo) el último que se vio.
+                with self._rt_lock:
+                    self.rt["gameNow"], self.rt["game"] = None, None
+                    self.rt["layers"] = {**(self.rt.get("layers") or {}), "game": None}
+                    self.rt["layerImg"] = {**(self.rt.get("layerImg") or {}), "game": ""}
+                try:
+                    if self.stats is not None:
+                        self.stats.observe(None, self.clock())
+                except Exception:
+                    pass
                 return
             now = self.clock()
             hid = cfg.get("hiddenLayers") or {}
             claude_on = bool(cfg.get("claudeEnabled", True))
             st_raw = self.detector.state(cfg, now=now) if claude_on else None    # Claude apagado: ni se mira
             np_raw = self.media_fn(cfg["musicOnly"], cfg.get("musicApps")) if cfg["showMusic"] else None
+            with self._rt_lock:      # el juego se conserva hasta que _tick_free lo actualice (la tarjeta de Juegos no parpadea)
+                old_l, old_i = self.rt.get("layers") or {}, self.rt.get("layerImg") or {}
             self._set(music=np_raw, layers={"claude": _claude_label(st_raw, cfg),
                                             "music": _song(np_raw) or None,
-                                            "game": None}, layersShown=[],
-                      layerImg={"game": "", "music": self._music_img(np_raw, cfg)})
+                                            "game": old_l.get("game")}, layersShown=[],
+                      layerImg={"game": old_i.get("game", ""), "music": self._music_img(np_raw, cfg)})
             # Ojos del panel «Conexiones»: una fuente oculta no llega a Discord (pero se sigue viendo aquí).
             st = None if hid.get("claude") else st_raw
             np = None if hid.get("music") else np_raw
@@ -129,6 +147,19 @@ class Service:
             from .games import Games
             self.games = Games(data_dir())
         return self.games
+
+    def _stats(self):
+        if self.stats is None:
+            from .gamestats import GameStats
+            self.stats = GameStats(getattr(self._games(), "dir", None))   # sin carpeta (pruebas): solo en memoria
+        return self.stats
+
+    def game_stats(self):
+        """Historial de juegos para la pestaña Juegos."""
+        return self._stats().summary(self.cfg.get("ignoredGames"))
+
+    def clear_game_stats(self):
+        self._stats().clear()
 
     def _music_img(self, np, cfg):
         """Imagen de la capa Música en el panel «Conexiones»: portada de la canción o, si no hay, logo del reproductor."""
@@ -171,10 +202,18 @@ class Service:
     def _tick_free(self, cfg, st, np, now, hid=None):
         """Presence Libre: juego > Claude (si está activado, con la música) > música > texto propio. El nombre cambia solo."""
         games = self._games()
-        game_raw = games.running() if cfg.get("freeGames", True) else None
+        game_raw = (games.running(custom=cfg.get("customGames"), ignored=cfg.get("ignoredGames"))
+                    if cfg.get("freeGames", True) else None)
+        try:
+            self._stats().observe(game_raw, now)        # tiempo jugado (los ignorados ya no llegan aquí)
+        except Exception:
+            pass
         with self._rt_lock:
             self.rt["layers"] = {**(self.rt.get("layers") or {}), "game": (game_raw or {}).get("name") or None}
             self.rt["layerImg"] = {**(self.rt.get("layerImg") or {}), "game": (game_raw or {}).get("icon") or ""}
+            self.rt["gameNow"] = ({"name": game_raw.get("name") or "", "icon": game_raw.get("icon") or "",
+                                   "exe": game_raw.get("exe") or "", "custom": bool(game_raw.get("custom"))}
+                                  if game_raw else None)
         game = None if (hid or {}).get("game") else game_raw
         cover = logo = ""
         if np and cfg.get("freeCovers", True):
@@ -222,7 +261,8 @@ class Service:
         cfg = {**self.cfg.all(), **(patch or {})}
         if not cfg.get("enabled", True):     # presencia en pausa: Discord no muestra nada
             return {"activity": None, "mood": None, "empty": "paused", "hidden": False,
-                    "ownPreview": build_own_activity(cfg, int(self.clock()) - 60)}
+                    "ownPreview": build_own_activity(cfg, int(self.clock()) - 60),
+                    "gamePreview": self._game_preview(cfg, None, None, "", "")}
         with self._rt_lock:
             det = self.rt.get("detected")
             np = self.rt.get("music")
@@ -244,16 +284,31 @@ class Service:
         if not np:
             cover = logo = ""
         start = start0 or int(self.clock())
+        gp = self._game_preview(cfg, game, np, cover, logo)
+        gp["hidden"] = bool(hid.get("game") and raw.get("game"))     # hay juego pero su ojo está cerrado
+        extra = {"gamePreview": gp}
         if det or game or np:
             act, mood = build_free_activity(det, cfg, np, game, cover, start - 60, logo=logo)
             if act:
-                return {"activity": act, "mood": mood}
+                return {"activity": act, "mood": mood, **extra}
         if cfg.get("hideWhenNothing", True):
             # Discord no muestra nada: «activity» va vacía (la tarjeta de Inicio queda en blanco) y en
             # «ownPreview» va cómo se vería el texto propio, solo para la pestaña Personalizar.
             return {"activity": None, "mood": None, "empty": "hidden" if hidden_any else "nothing",
-                    "hidden": hidden_any, "ownPreview": build_own_activity(cfg, start - 60)}
-        return {"activity": build_own_activity(cfg, start - 60), "mood": "own", "own": True}
+                    "hidden": hidden_any, "ownPreview": build_own_activity(cfg, start - 60), **extra}
+        return {"activity": build_own_activity(cfg, start - 60), "mood": "own", "own": True, **extra}
+
+    def _game_preview(self, cfg, game, np, cover, logo):
+        """Vista previa de la pestaña Juegos: el juego abierto o, si no hay, uno de ejemplo, con la música real."""
+        now = self.clock()
+        sample = not game
+        if sample:
+            game = {"id": "sample", "name": "Minecraft", "icon": "", "start": int(now) - 25 * 60}
+        try:
+            act, _ = build_free_activity(None, cfg, np, game, cover, int(game["start"]), now=now, logo=logo)
+        except Exception:
+            act = None
+        return {"activity": act, "sample": sample}
 
 
 # ---------- panel «Conexiones» ----------

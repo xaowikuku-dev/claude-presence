@@ -25,6 +25,7 @@ from core import system
 from core.config import DEFAULT_CLIENT_ID, Config, data_dir
 from core.counter import Counter
 from core.diagnostics import build_report
+from core.gamelists import add_ignored, clean_image, exe_base, remove_custom, remove_ignored, upsert_custom
 from core.service import Service
 
 FROZEN = bool(getattr(sys, "frozen", False))
@@ -116,6 +117,42 @@ class Api:
         system.set_autostart(bool(cfg["autostart"]))
         self._service.refresh()
         return {"config": cfg}
+
+    # ---- juegos ----
+    def _games_cfg(self, key, value):
+        cfg = self._cfg.update({key: value})
+        self._service.refresh()
+        return {"ok": True, "config": cfg}
+
+    def add_ignored_game(self, name):
+        """Ignora un juego (por nombre o .exe): se trata como si no estuviera abierto."""
+        name = str(name or "").strip()
+        if not name:
+            return {"ok": False, "error": "empty"}
+        return self._games_cfg("ignoredGames", add_ignored(self._cfg.get("ignoredGames"), name))
+
+    def remove_ignored_game(self, name):
+        return self._games_cfg("ignoredGames", remove_ignored(self._cfg.get("ignoredGames"), name))
+
+    def save_custom_game(self, exe, name="", image=""):
+        """Añade o actualiza un juego propio (se detecta por su ejecutable). La imagen debe ser https."""
+        if not exe_base(exe):
+            return {"ok": False, "error": "exe"}
+        image = str(image or "").strip()
+        if image and not clean_image(image):
+            return {"ok": False, "error": "image"}
+        return self._games_cfg("customGames", upsert_custom(self._cfg.get("customGames"), exe, name, image))
+
+    def remove_custom_game(self, exe):
+        return self._games_cfg("customGames", remove_custom(self._cfg.get("customGames"), exe))
+
+    def get_game_stats(self):
+        """Últimos juegos y tiempo jugado por juego."""
+        return self._service.game_stats()
+
+    def clear_game_stats(self):
+        self._service.clear_game_stats()
+        return self._service.game_stats()
 
     # ---- sistema ----
     def open_url(self, url):

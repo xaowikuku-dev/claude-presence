@@ -55,7 +55,7 @@ def test_music_only_listening():
     assert act["activity_type"] == 2 and act["name"] == "Apple Music" and act["small_image"] == "https://logo.png"
     assert act["details"] == "LOVE DIVE" and act["state"] == "IVE" and act["large_image"] == "https://cover.jpg"
     other, _ = build_free_activity(None, cfg(), {**SONG, "platform": "other"}, None, "", 50)
-    assert other["name"] == "Música" and other["large_image"] == "claude"
+    assert other["name"] == "Música" and other["large_image"] == DEFAULTS["largeImage"] and other["large_image"].startswith("https://")
 
 
 def test_nothing():
@@ -94,3 +94,129 @@ def test_show_music_puts_song_in_line_2():
     assert "♪ LOVE DIVE - IVE" in act["state"]
     act, _ = build_activity(ST, cfg(showMusic=False), SONG, 50, now=200)
     assert "♪" not in act.get("state", "")
+
+
+def test_default_large_image_and_claude_keeps_its_own():
+    from core.presence import build_own_activity
+    assert DEFAULTS["largeImage"].endswith("/img/freepresence.png")
+    assert build_own_activity(cfg(), 50)["large_image"] == DEFAULTS["largeImage"]
+    act, _ = build_free_activity(ST, cfg(), None, None, "", 50, now=200)
+    assert act["large_image"] == "claude"                       # Claude conserva su imagen
+    act, _ = build_free_activity(ST, cfg(largeImage="otra"), None, None, "", 50, now=200)
+    assert act["large_image"] == "otra"                         # imagen propia del usuario: también en Claude
+    act, _ = build_free_activity(ST, cfg(largeImage=""), None, None, "", 50, now=200)
+    assert act["large_image"] == "claude"
+    own, _ = build_free_activity(None, cfg(hideWhenNothing=False), None, None, "", 50)
+    assert own["large_image"] == DEFAULTS["largeImage"]
+
+
+def test_large_image_migration(tmp_path):
+    import json
+    from core.config import Config
+    for old in ("claude", "", "  "):
+        p = tmp_path / "c.json"
+        p.write_text(json.dumps({"largeImage": old}), encoding="utf-8")
+        assert Config(p).get("largeImage") == DEFAULTS["largeImage"]
+    p.write_text(json.dumps({"largeImage": "mi_clave"}), encoding="utf-8")
+    assert Config(p).get("largeImage") == "mi_clave"
+    p.write_text(json.dumps({"largeImage": "https://x/y.png"}), encoding="utf-8")
+    assert Config(p).get("largeImage") == "https://x/y.png"
+    assert Config(tmp_path / "nuevo.json").get("largeImage") == DEFAULTS["largeImage"]
+
+
+def test_large_image_migrates_only_once(tmp_path):
+    import json
+    from core.config import CONFIG_VERSION, Config
+    p = tmp_path / "c.json"
+    p.write_text(json.dumps({"largeImage": "claude"}), encoding="utf-8")
+    c = Config(p)
+    assert c.get("largeImage") == DEFAULTS["largeImage"]
+    saved = json.loads(p.read_text(encoding="utf-8"))
+    assert saved["configVersion"] == CONFIG_VERSION and saved["largeImage"] == DEFAULTS["largeImage"]
+    c.update({"largeImage": "claude", "configVersion": 1})      # «claude» escrito a mano; la versión no se toca
+    assert Config(p).get("largeImage") == "claude" and Config(p).get("configVersion") == CONFIG_VERSION
+
+
+def test_game_default_name_and_music_on():
+    act, _ = build_free_activity(ST, cfg(), SONG, GAME, "https://cover.jpg", 50, now=200, logo="https://logo.png")
+    assert act["name"] == "Counter-Strike 2" and act["details"] == "♪ LOVE DIVE - IVE"
+    assert act["small_image"] == "https://logo.png"
+
+
+def test_game_music_off_drops_song_everywhere():
+    act, _ = build_free_activity(ST, cfg(musicWhileGaming=False), SONG, GAME, "https://cover.jpg", 50,
+                                 now=200, logo="https://logo.png")
+    assert act["name"] == "Counter-Strike 2" and act["activity_type"] == 0
+    assert "details" not in act and "state" not in act and "small_image" not in act
+    assert "♪" not in repr(act) and "LOVE DIVE" not in repr(act)
+    assert act["large_image"] == "https://cdn/icon.png" and act["large_text"] == "Counter-Strike 2"
+
+
+def test_game_activity_name_app():
+    act, _ = build_free_activity(ST, cfg(gameActivityName="app"), SONG, GAME, "", 50, now=200, logo="https://logo.png")
+    assert act["name"] == "FreePresence" and act["activity_type"] == 0
+    assert act["details"] == "Jugando Counter-Strike 2" and act["state"] == "♪ LOVE DIVE - IVE"
+    assert act["large_text"] == "Counter-Strike 2" and act["small_image"] == "https://logo.png"
+    en_cfg = {**cfg(gameActivityName="app"), "ui": {"lang": "en"}}
+    en = build_free_activity(ST, en_cfg, None, GAME, "", 50, now=200)[0]
+    assert en["details"] == "Playing Counter-Strike 2" and "state" not in en
+
+
+def test_game_activity_name_app_with_music_off():
+    act, _ = build_free_activity(ST, cfg(gameActivityName="app", musicWhileGaming=False), SONG, GAME, "", 50, now=200)
+    assert act["name"] == "FreePresence" and act["details"] == "Jugando Counter-Strike 2"
+    assert "state" not in act and "small_image" not in act and "♪" not in repr(act)
+
+
+def test_new_defaults():
+    assert DEFAULTS["musicWhileGaming"] is True and DEFAULTS["gameActivityName"] == "game"
+
+
+# ---------- texto propio al jugar ----------
+def test_game_own_lines_with_variables():
+    c = cfg(gameDetails="{game} · {time}", gameState="{song} ({platform})")
+    act, _ = build_free_activity(ST, c, SONG, GAME, "", 50, now=100 + 3 * 3600 + 5 * 60 + 30, logo="https://logo.png")
+    assert act["name"] == "Counter-Strike 2"
+    assert act["details"] == "Counter-Strike 2 · 3 h 5 min" and act["state"] == "LOVE DIVE - IVE (Apple Music)"
+    assert act["small_image"] == "https://logo.png"
+
+
+def test_game_own_lines_replace_automatic_ones():
+    act, _ = build_free_activity(ST, cfg(gameDetails="Ranked"), SONG, GAME, "", 50, now=200)
+    assert act["details"] == "Ranked" and "state" not in act       # sin {song} la canción no va en el texto
+    act, _ = build_free_activity(ST, cfg(gameDetails="   ", gameState=""), SONG, GAME, "", 50, now=200)
+    assert act["details"] == "♪ LOVE DIVE - IVE"                    # solo espacios = automático
+
+
+def test_game_own_lines_music_off_and_app_name():
+    c = cfg(gameDetails="{game}", gameState="♪ {song}", musicWhileGaming=False, gameActivityName="app")
+    act, _ = build_free_activity(ST, c, SONG, GAME, "", 50, now=200, logo="https://logo.png")
+    assert act["name"] == "FreePresence" and act["details"] == "Counter-Strike 2"
+    assert "state" not in act and "small_image" not in act and "LOVE DIVE" not in repr(act)
+    # en modo «FreePresence», si sus líneas quedan vacías al menos se dice qué juego es
+    act, _ = build_free_activity(ST, cfg(gameState="{song}", gameActivityName="app"), None, GAME, "", 50, now=200)
+    assert act["details"] == "Jugando Counter-Strike 2"
+
+
+def test_fmt_duration():
+    from core.presence import fmt_duration
+    assert fmt_duration(20) == "<1 min" and fmt_duration(61) == "1 min"
+    assert fmt_duration(3600) == "1 h" and fmt_duration(3600 + 120) == "1 h 2 min" and fmt_duration(-5) == "<1 min"
+
+
+def test_game_preview_sample_and_real(tmp_path):
+    from core.config import Config
+    from core.service import Service
+
+    class Rpc:
+        connected, client_id, user = False, "", ""
+    c = Config(tmp_path / "c.json")
+    c.update({"gameDetails": "{game} · {time}"})
+    svc = Service(c, detector=object(), rpc=Rpc(), media_fn=lambda *a: None, clock=lambda: 10_000, games=object())
+    gp = svc.preview({})["gamePreview"]
+    assert gp["sample"] is True and gp["activity"]["details"] == "Minecraft · 25 min"
+    svc.rt["game"] = {**GAME, "start": 10_000 - 120}
+    gp = svc.preview({"gameDetails": "{time} en {game}"})["gamePreview"]
+    assert gp["sample"] is False and gp["activity"]["details"] == "2 min en Counter-Strike 2"
+    gp = svc.preview({"hiddenLayers": {"game": True}})["gamePreview"]
+    assert gp["activity"] is not None

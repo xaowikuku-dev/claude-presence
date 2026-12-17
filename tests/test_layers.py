@@ -39,7 +39,7 @@ class Games:
     def __init__(self, game):
         self.game = game
 
-    def running(self):
+    def running(self, custom=None, ignored=None):
         return self.game
 
     def cover(self, *a):

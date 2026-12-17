@@ -6,6 +6,8 @@ const MOODS=[["smallHello","mood_hello","clawd_feliz"],["smallSubagents","mood_s
 const MOOD_IMG={hello:"clawd_feliz",subagents:"clawd_estrellas",working:"clawd_programacion",idle:"clawd_durmiendo",open:"clawd_vebien",web:"clawd_conlentes"};
 const VARS_L={es:[["{app}","Claude Code"],["{model}","Opus 5.5"],["{project}","MiProyecto"],["{status}","Trabajando"],["{subagents}","+2 subagentes"],["{sessions}","1"],["{music}","♪ Canción - Artista"],["{title}","Canción"],["{artist}","Artista"],["{album}","Álbum"],["{platform}","Apple Music"]],
   en:[["{app}","Claude Code"],["{model}","Opus 5.5"],["{project}","MyProject"],["{status}","Working"],["{subagents}","+2 subagents"],["{sessions}","1"],["{music}","♪ Song - Artist"],["{title}","Song"],["{artist}","Artist"],["{album}","Album"],["{platform}","Apple Music"]]};
+const VARS_G={es:[["{game}","Counter-Strike 2"],["{time}","1 h 20 min"],["{song}","Canción - Artista"],["{title}","Canción"],["{artist}","Artista"],["{platform}","Apple Music"]],
+  en:[["{game}","Counter-Strike 2"],["{time}","1 h 20 min"],["{song}","Song - Artist"],["{title}","Song"],["{artist}","Artist"],["{platform}","Apple Music"]]};
 const esc=x=>String(x??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const LOC=()=>lang==="en"?"en-US":"es-PE";
 const call=async(n,...a)=>{try{return api?await api[n](...a):null}catch(e){return null}};
@@ -14,7 +16,8 @@ function toast(m){const e=$("#toast");e.textContent=m;e.classList.add("on");clea
 function applyI18n(){document.documentElement.lang=lang;
   $$("[data-t]").forEach(e=>e.textContent=t(e.dataset.t));$$("[data-ph]").forEach(e=>e.placeholder=t(e.dataset.ph));
   $("#vars").innerHTML=(VARS_L[lang]||VARS_L.es).map(v=>`<tr><td>${v[0]}</td><td>${v[1]}</td></tr>`).join("");
-  $("#btnSettings").title=t("settings");$("#btnHelp").title=t("help");$("#ghours").title=t("gh_tip");setVersionLabel();if($("#plats")&&S.config)renderPlats();fitHeader();movePill(false);renderState();renderHours()}
+  $("#gVars").innerHTML=(VARS_G[lang]||VARS_G.es).map(v=>`<tr data-var="${v[0]}" title="${esc(t("g_var_add"))}"><td>${v[0]}</td><td>${esc(v[1])}</td></tr>`).join("");
+  $("#btnSettings").title=t("settings");$("#btnHelp").title=t("help");$("#ghours").title=t("gh_tip");setVersionLabel();if($("#plats")&&S.config)renderPlats();renderGameLists();renderGameStats();fitHeader();movePill(false);renderState();renderHours()}
 function applyUi(){const u=S.config.ui||{};lang=u.lang||"es";
   document.documentElement.dataset.theme=u.theme||"gray";document.documentElement.dataset.motion=u.motion||"full";
   document.documentElement.style.setProperty("--z",u.scale||"1");fitHeader();
@@ -29,19 +32,34 @@ function schedulePreview(){clearTimeout(pvTimer);pvTimer=setTimeout(renderPrevie
 
 function assetUrl(){return null}
 async function renderPreview(){const r=await call("preview",formValues())||mockPreview();
-  const custom=$("#card").parentNode.id==="pvCustom";
-  /* Inicio: si Discord no muestra nada la tarjeta queda vacía (solo el aviso). Personalizar: se ve cómo quedaría tu texto propio. */
-  const empty=!r.activity&&!(custom&&r.ownPreview);$("#card").querySelector(".dc").style.display=empty?"none":"";
-  const a=r.activity||(custom&&r.ownPreview)||{};
-  $("#dcT").textContent=empty?"":a.activity_type==2?t("at2"):t("playing");$("#dcN").textContent=empty?"":a.name||"Clawd";$("#dcD").textContent=a.details||"";$("#dcS").textContent=a.state||"";
+  const where=$("#card").parentNode.id,custom=where==="pvCustom",games=where==="pvGames",gp=r.gamePreview||{};
+  /* Inicio: si Discord no muestra nada la tarjeta queda vacía (solo el aviso). Personalizar: se ve cómo quedaría tu texto propio.
+     Juegos: el juego abierto (o uno de ejemplo) con tus ajustes de juego. */
+  const empty=games?!gp.activity:!r.activity&&!(custom&&r.ownPreview);$("#card").querySelector(".dc").style.display=empty?"none":"";
+  const a=games?(gp.activity||{}):(r.activity||(custom&&r.ownPreview)||{});
+  $("#dcT").textContent=empty?"":a.activity_type==2?t("at2"):t("playing");$("#dcN").textContent=empty?"":a.name||"FreePresence";$("#dcD").textContent=a.details||"";$("#dcS").textContent=a.state||"";
   const el=$("#dcE");el.textContent=a.start?"00:"+String(Math.max(0,Math.floor((Date.now()/1000-a.start)%3600/60))).padStart(2,"0")+" min":"";
-  const web=u=>/^https:\/\//.test(u||"")?u.replace(/[()"'\\]/g,encodeURIComponent):"";
-  const big=$("#dcBig"),bu=web(a.large_image);big.style.cssText=empty?"display:none":bu?`background:#1f1a17 url("${bu}") center/cover no-repeat`:"background:#1f1a17 url(img/claude_logo.png) center/62% no-repeat;image-rendering:pixelated";big.title=a.large_text||"";
+  /* la imagen por defecto de la app se dibuja con la copia local (se ve aunque no haya internet) */
+  const web=u=>u==="https://claude-presence.willig.workers.dev/img/freepresence.png"?"img/logo.png":/^https:\/\//.test(u||"")?u.replace(/[()"'\\]/g,encodeURIComponent):"";
+  const big=$("#dcBig"),bu=web(a.large_image);big.style.cssText=empty?"display:none":bu?`background:#1f1a17 url("${bu}") center/cover no-repeat`:a.large_image==="claude"?"background:#1f1a17 url(img/claude_logo.png) center/62% no-repeat;image-rendering:pixelated":"background:#1f1a17 url(img/logo.png) center/cover no-repeat";big.title=a.large_text||"";
   const sm=$("#dcSm"),su=web(a.small_image);sm.style.cssText=su?`background:#1f1a17 url("${su}") center/cover no-repeat`:a.small_image?`background:#1f1a17 url(img/${MOOD_IMG[r.mood]||"clawd_vebien"}.png) center/80% no-repeat`:"display:none";
   const why=r.empty||(r.hidden?"hidden":"");
+  if(games){$("#dcNote").textContent=r.empty==="paused"?t("pv_paused"):$('[data-k="freeGames"]').checked===false?t("g_pv_off"):gp.hidden?t("g_pv_hidden"):gp.sample?t("g_pv_sample"):t("g_pv_real");return}
   $("#dcNote").textContent=why==="paused"?t("pv_paused"):why==="hidden"?t("conn_pv_hidden"):why==="nothing"?t(custom?"own_off":"pv_none"):r.ownOff?t("own_off"):r.own?t("own_note"):""}
-function mockPreview(){const f=formValues(),a={activity_type:f.activityType||0,name:f.ownName||"",details:f.ownDetails||"",state:f.ownState||"",large_text:f.largeText||""};
-  if(f.showElapsed)a.start=Date.now()/1000-60;return f.enabled===false?{activity:null,empty:"paused",ownPreview:a}:f.hideWhenNothing?{activity:null,empty:"nothing",ownPreview:a}:{activity:a,mood:"own",own:true}}
+function mockPreview(){const f=formValues(),a={activity_type:f.activityType||0,name:f.ownName||"",details:f.ownDetails||"",state:f.ownState||"",large_text:f.largeText||"",large_image:f.largeImage||""};
+  if(f.showElapsed)a.start=Date.now()/1000-60;const gp={activity:mockGame(f),sample:!S.runtime.gameNow};
+  return f.enabled===false?{activity:null,empty:"paused",ownPreview:a,gamePreview:gp}:f.hideWhenNothing?{activity:null,empty:"nothing",ownPreview:a,gamePreview:gp}:{activity:a,mood:"own",own:true,gamePreview:gp}}
+/* solo copia de desarrollo: imita build_free_activity (core/presence.py) para la vista previa de Juegos */
+function mockGame(f){const g=S.runtime.gameNow,np=f.showMusic!==false&&f.musicWhileGaming!==false?S.runtime.music:null,name=g?g.name:"Minecraft",pl=(lang==="en"?"Playing ":"Jugando ")+name;
+  const song=np?np.title+(np.artist?" - "+np.artist:""):"",app=f.gameActivityName==="app";
+  const a={activity_type:0,name:app?"FreePresence":name,start:Date.now()/1000-1500,large_image:(g&&g.icon)||f.largeImage,large_text:name};
+  const d=(f.gameDetails||"").trim(),s=(f.gameState||"").trim();
+  if(d||s){const v={game:name,time:"25 min",song,title:np?np.title:"",artist:np?np.artist||"":"",album:np?np.album||"":"",platform:np?platName(np.platform):""};
+    const ex=x=>x.replace(/\{(\w+)\}/g,(m,k)=>v[k]||"").replace(/\s{2,}/g," ").replace(/\s·(\s·)+/g," ·").trim().replace(/^[\s·\-|]+|[\s·\-|]+$/g,"");
+    a.details=ex(d);a.state=ex(s);if(app&&!a.details&&!a.state)a.details=pl}
+  else if(app){a.details=pl;if(np)a.state="♪ "+song}
+  else if(np){a.details="♪ "+song;if(np.album)a.state=np.album}
+  return a}
 
 /* plataformas de música con su logo (dibujado en SVG) */
 const PLATS=[["apple","Apple Music",'<img src="img/apple-music.png" alt="" style="width:100%;height:100%">'],
@@ -112,10 +130,64 @@ function renderState(){const rt=S.runtime||{},code=rt.code||"starting";
   const d=rt.detected,ly=rt.layers||{},cOn=S.config.claudeEnabled!==false;const rows=[[t("discord"),`<span class="dot ${rt.discord?"ok":"bad"}"></span>${rt.discord?t("yes")+(rt.discordUser?" · "+rt.discordUser:""):t("no")}`],
     [t("conn_game"),esc(ly.game||"—")],[t("conn_music"),esc(ly.music||"—")],[t("conn_claude"),cOn?esc(ly.claude||"—"):t("claude_off")]];
   if(cOn&&d)rows.push([t("model"),esc(d.model||"—")],[t("project"),esc(d.project||"—")],[t("status"),esc(d.status)],[t("subs"),d.subagents||0]);
-  $("#kv").innerHTML=rows.map(r=>`<span>${r[0]}</span><span>${r[1]}</span>`).join("");
+  renderGameNow();$("#kv").innerHTML=rows.map(r=>`<span>${r[0]}</span><span>${r[1]}</span>`).join("");
   const np=rt.music;$("#npT").textContent=np?np.title:t("mus_none");$("#npA").textContent=np?[np.artist,np.album].filter(Boolean).join(" · "):"";
   const pk=np&&np.platform;$("#npLogo").innerHTML=pk?platLogo(pk):"";$("#npP").textContent=pk?t("mus_on")+" "+platName(pk):""}
-async function poll(){const s=await call("get_state");if(s){S.runtime=s.runtime;S.version=s.version;renderState();
+
+/* pestaña Juegos: detectado ahora, ignorados, juegos propios e historial */
+let GST=null,gstAt=0;
+const httpsUrl=u=>/^https:\/\//.test(u||"");
+const gIcon=(url,name)=>httpsUrl(url)?`<img src="${esc(url)}" alt="" onerror="this.remove()">`:esc((name||"?").trim().charAt(0).toUpperCase());
+const MOCK_STATS={top:[{name:"Counter-Strike 2",totalSeconds:41520,lastPlayed:Date.now()/1000-600,sessions:23},{name:"ROBLOX",totalSeconds:9300,lastPlayed:Date.now()/1000-86400*2,sessions:7},{name:"Mi Juego",totalSeconds:2400,lastPlayed:Date.now()/1000-86400*5,sessions:3}],total:53220,count:3};
+MOCK_STATS.recent=[...MOCK_STATS.top].sort((a,b)=>b.lastPlayed-a.lastPlayed);
+function fmtDur(sec){sec=Math.floor(sec||0);if(sec<60)return t("g_less_min");const h=Math.floor(sec/3600),m=Math.floor(sec%3600/60);return h?`${h} ${t("g_h")}${m?" "+m+" "+t("g_m"):""}`:`${m} ${t("g_m")}`}
+function fmtAgo(ts){const d=Date.now()/1000-ts;if(d<90)return t("g_just_now");if(d<3600)return t("g_ago_min").replace("{n}",Math.round(d/60));if(d<86400)return t("g_ago_h").replace("{n}",Math.round(d/3600));return t("g_ago_d").replace("{n}",Math.round(d/86400))}
+function renderGameNow(){const g=(S.runtime||{}).gameNow,off=S.config.freeGames===false;if(!$("#gNow"))return;
+  $("#gNowIc").className="ic"+(g&&httpsUrl(g.icon)?" pic":"");$("#gNowIc").innerHTML=g&&httpsUrl(g.icon)?`<img src="${esc(g.icon)}" alt="" onerror="const p=this.parentNode;p.classList.remove('pic');p.innerHTML=window.__LIC.game">`:LAYER_IC.game;
+  $("#gNow").classList.toggle("shown",!!g&&!off);$("#gNow").classList.toggle("off",!g);
+  $("#gNowN").textContent=g?g.name:t("g_none");$("#gNowS").textContent=off?t("g_now_off"):g?(g.custom?t("g_now_custom")+" · ":"")+t("g_now_on")+(g.exe?" · "+g.exe:""):"";
+  $("#gIgnoreNow").hidden=!g;$("#gFillNow").hidden=!(g&&g.exe&&!g.custom);
+  const gk=g?g.name+"|"+g.icon:"";if(gk!==renderGameNow.k){renderGameNow.k=gk;if($("#card").parentNode.id==="pvGames")schedulePreview()}}
+function renderGameLists(){if(!$("#gIgnList"))return;const ig=S.config.ignoredGames||[],cu=S.config.customGames||[];
+  $("#gIgnN").textContent=ig.length;$("#gCusN").textContent=cu.length;
+  $("#gIgnList").innerHTML=ig.length?ig.map(n=>`<div class="glist"><div class="gt"><b>${esc(n)}</b></div><button class="gx" data-ign="${esc(n)}" title="${t("g_remove")}">×</button></div>`).join(""):`<p class="gempty">${t("g_ign_empty")}</p>`;
+  $$("#gIgnList [data-ign]").forEach(b=>b.onclick=async()=>{const r=await gcall("remove_ignored_game",b.dataset.ign);if(r&&r.config)S.config=r.config;renderGameLists();renderGameNow();loadGameStats(true)});
+  $("#gCusList").innerHTML=cu.length?cu.map(c=>`<div class="glist"><div class="gi">${gIcon(c.image,c.name)}</div><div class="gt"><b>${esc(c.name)}</b><small>${esc(c.exe)}</small></div><button class="gx" data-cus="${esc(c.exe)}" title="${t("g_remove")}">×</button></div>`).join(""):`<p class="gempty">${t("g_cus_empty")}</p>`;
+  $$("#gCusList [data-cus]").forEach(b=>b.onclick=async()=>{const r=await gcall("remove_custom_game",b.dataset.cus);if(r&&r.config)S.config=r.config;renderGameLists()})}
+let GTAB="top";
+function renderGameStats(){if(!$("#gHist"))return;const g=GST||{top:[],recent:[]},list=(GTAB==="recent"?g.recent:g.top).slice(0,6);
+  const row=(x,sub)=>`<div class="glist"><div class="gi">${gIcon("",x.name)}</div><div class="gt"><b>${esc(x.name)}</b><small>${sub}</small></div><span class="gh2">${fmtDur(x.totalSeconds)}</span></div>`;
+  const n=x=>`${x.sessions} ${t(x.sessions===1?"g_session":"g_sessions")}`;
+  $("#gHist").innerHTML=list.length?list.map(x=>row(x,GTAB==="recent"?fmtAgo(x.lastPlayed):n(x))).join(""):`<p class="gempty">${t("g_hist_empty")}</p>`;
+  $$("#gTabs [data-v]").forEach(b=>b.classList.toggle("on",b.dataset.v===GTAB));$("#gTabs").hidden=!g.top.length;
+  $("#gTotal").hidden=!g.total;$("#gTotal").textContent=t("g_total").replace("{t}",fmtDur(g.total));
+  $("#gClear").hidden=!g.top.length}
+async function loadGameStats(force){if(!force&&Date.now()-gstAt<8000)return;gstAt=Date.now();const r=api?await call("get_game_stats"):MOCK_STATS;if(r){GST=r;renderGameStats()}}
+/* con la app real se llama a Api; en la copia de desarrollo (sin Api) se simula en memoria */
+async function gcall(n,...a){if(api)return call(n,...a);const c=S.config,low=x=>String(x||"").toLowerCase();
+  if(n==="add_ignored_game"){const v=String(a[0]||"").trim();if(v&&!(c.ignoredGames||[]).some(i=>low(i)===low(v)))c.ignoredGames=[...(c.ignoredGames||[]),v];return{ok:true,config:c}}
+  if(n==="remove_ignored_game"){c.ignoredGames=(c.ignoredGames||[]).filter(i=>low(i)!==low(a[0]));return{ok:true,config:c}}
+  if(n==="save_custom_game"){const exe=low(a[0]).replace(/^.*[\\/]/,"");c.customGames=[...(c.customGames||[]).filter(x=>x.exe!==exe),{exe:exe.includes(".")?exe:exe+".exe",name:a[1]||exe,image:a[2]||""}];return{ok:true,config:c}}
+  if(n==="remove_custom_game"){c.customGames=(c.customGames||[]).filter(x=>x.exe!==low(a[0]));return{ok:true,config:c}}
+  if(n==="clear_game_stats"){MOCK_STATS.top=[];MOCK_STATS.recent=[];return MOCK_STATS}return null}
+function wireGames(){
+  const addIgn=async v=>{v=String(v||"").trim();if(!v)return;const r=await gcall("add_ignored_game",v);if(r&&r.config)S.config=r.config;renderGameLists();renderGameNow();loadGameStats(true)};
+  $("#gIgnAdd").onclick=async()=>{await addIgn($("#gIgnIn").value);$("#gIgnIn").value=""};
+  $("#gIgnIn").addEventListener("keydown",e=>{if(e.key==="Enter")$("#gIgnAdd").click()});
+  $("#gIgnoreNow").onclick=async()=>{const g=(S.runtime||{}).gameNow;if(g){await addIgn(g.name);toast(t("done"))}};
+  $("#gFillNow").onclick=()=>{const g=(S.runtime||{}).gameNow;if(g){$("#gCusCard").open=true;$("#gCusExe").value=g.exe||"";$("#gCusName").value=g.name||"";$("#gCusCard").scrollIntoView({block:"nearest",behavior:"smooth"});$("#gCusImg").focus({preventScroll:true})}};
+  $("#gTabs").onclick=e=>{const b=e.target.closest("[data-v]");if(b){GTAB=b.dataset.v;renderGameStats()}};
+  /* tocar una variable la escribe en la última línea usada (o en la línea 1) */
+  let lastG=null;$$('[data-k="gameDetails"],[data-k="gameState"]').forEach(i=>i.addEventListener("focus",()=>lastG=i));
+  $("#gVars").addEventListener("mousedown",e=>e.preventDefault());
+  $("#gVars").onclick=e=>{const tr=e.target.closest("[data-var]");if(!tr)return;const el=lastG||$('[data-k="gameDetails"]'),v=tr.dataset.var;
+    const p=el.selectionStart??el.value.length,q=el.selectionEnd??p;el.setRangeText(v,p,q,"end");el.focus();el.dispatchEvent(new Event("input"))};
+  $("#gCusSave").onclick=async()=>{const exe=$("#gCusExe").value.trim(),img=$("#gCusImg").value.trim();
+    if(!exe){toast(t("g_cus_bad_exe"));return}if(img&&!httpsUrl(img)){toast(t("g_cus_bad_img"));return}
+    const r=await gcall("save_custom_game",exe,$("#gCusName").value.trim(),img);
+    if(r&&r.ok){S.config=r.config;["#gCusExe","#gCusName","#gCusImg"].forEach(i=>$(i).value="");renderGameLists();toast(t("done"))}else if(r)toast(t(r.error==="image"?"g_cus_bad_img":"g_cus_bad_exe"))};
+  $("#gClear").onclick=()=>confirmBox(t("g_hist_clear_q"),async()=>{const r=await gcall("clear_game_stats");GST=r||{top:[],recent:[]};renderGameStats();toast(t("done"))})}
+async function poll(){const s=await call("get_state");if(s){S.runtime=s.runtime;S.version=s.version;renderState();if($('#v-games').classList.contains('on'))loadGameStats();
   /* la comprobación se hace una vez al abrir la app; aquí solo se enciende la luz naranja junto a la versión (sin ventana emergente) */
   UPD=s.update&&s.update.newer?s.update:null;UPD_CHECKED=!!s.updateChecked;setVersionLabel()}}
 
@@ -146,9 +218,9 @@ function fitHeader(){const r=document.documentElement,h=$(".app>header"),L=[1,2,
 let pillPos=null;function movePill(anim=true){const on=$("#nav button.on"),p=$("#pill");if(!on)return;
   p.style.left=on.offsetLeft+"px";p.style.width=on.offsetWidth+"px";if(anim){p.classList.remove("sq");void p.offsetWidth;p.classList.add("sq")}}
 function go(v){$$("#nav button").forEach(b=>b.classList.toggle("on",b.dataset.v===v));$$(".view").forEach(x=>x.classList.toggle("on",x.id==="v-"+v));movePill();
-  /* la misma Vista previa se ve en Inicio y en Personalizar (mientras escribes tu texto) */
-  const pv=$(v==="custom"?"#pvCustom":"#pvStatus"),card=$("#card");if(pv&&card.parentNode!==pv)pv.appendChild(card);
-  if(v==="status"||v==="custom")schedulePreview()}
+  /* la misma Vista previa se ve en Inicio, en Personalizar (tu texto propio) y en Juegos (cómo se ve al jugar) */
+  const pv=$(v==="custom"?"#pvCustom":v==="games"?"#pvGames":"#pvStatus"),card=$("#card");if(pv&&card.parentNode!==pv)pv.appendChild(card);
+  if(v==="status"||v==="custom"||v==="games")schedulePreview();if(v==="games"){renderGameNow();loadGameStats(true)}}
 async function setUi(patch){S.config.ui={...S.config.ui,...patch};applyUi();applyI18n();renderSprites();const r=await call("set_ui",patch);
   if(r&&r.config){S.config=r.config;bindFields()}schedulePreview()}
 function openD(id){$(id).classList.add("on")}
@@ -169,7 +241,7 @@ function tutPlace(){const steps=t("tut"),[sel,h,p]=steps[ti];
 function tutStart(){ti=0;drawer(false);connOpen(false);$("#tut").classList.add("on");tutShow()}
 async function tutEnd(){$("#tut").classList.remove("on");go("status");await call("set_config",{tutorialDone:true})}
 
-function wire(){
+function wire(){wireGames();
   $$("#nav button").forEach(b=>b.onclick=()=>go(b.dataset.v));
   $$("[data-k]").forEach(e=>e.addEventListener(e.type==="checkbox"||e.tagName==="SELECT"?"change":"input",onEdit));
   $("#btnSettings").onclick=()=>drawer(true);$("#btnCloseDrawer").onclick=()=>drawer(false);$("#scrim").onclick=()=>drawer(false);
@@ -200,7 +272,7 @@ function wire(){
 }
 async function boot(){if(booted)return;booted=true;api=window.pywebview&&window.pywebview.api;
   const s=api?await call("get_state"):null;
-  if(s){S={...S,...s}}else{GH={enabled:true,online:true,minutes:2162,hours:36,people:10};S.config={...Object.fromEntries([["enabled",true],["showButton",true],["buttonLabel","Descargar Presence"],["buttonUrl","https://claude-presence.willig.workers.dev"],["musicPlatform",true],["musicInHover",true],["musicLine","♪ {title} - {artist}"],["showProject",true],["showModel",true],["showSmall",true],["hideWhenNothing",true],["detectCode",true],["detectWork",true],["detectDesktop",true],["detectWeb",true],["autostart",true],["startMinimized",true],["closeToTray",true],["checkUpdates",true],["onlineCounter",true],["activityType",0],["largeImage","claude"],["nameCode","Claude Code"],["nameWork","Claude Work"],["nameDesktop","Claude Desktop"],["nameWeb","Claude Web"],["statusWorking","Trabajando"],["statusIdle","En espera"],["statusOpen","Abierto"],["smallHello","clawd_hello"],["smallSubagents","claude_work"],["smallWorking","claude_code"],["smallIdle","clawd_idle"],["smallOpen","claude_desktop"],["smallWeb","claude_web"],["updateSeconds",5],["livenessSeconds",3],["idleSeconds",45],["details","{app} · {model}"],["state","{status} · {project} {subagents}"],["ownName",""],["ownDetails","Pasando el rato"],["ownState",""],["largeText","FreePresence"],["showElapsed",true],["showMusic",true],["claudeEnabled",true],["freeMode",true],["freeGames",true],["freeCovers",true]]),ui:{lang:"es",theme:"gray",scale:"1",motion:"full"},tutorialDone:true};S.version=((document.querySelector('link[href*="?v="]')||{}).href||"").split("?v=")[1]||"1.0.0";const en0=location.hash.includes("en");S.runtime={code:"nothing",music:en0?{title:"Song",artist:"Artist",album:"Album",platform:"apple"}:{title:"Canción",artist:"Artista",album:"Álbum",platform:"apple"}}}
+  if(s){S={...S,...s}}else{GH={enabled:true,online:true,minutes:2162,hours:36,people:10};S.config={...Object.fromEntries([["enabled",true],["showButton",true],["buttonLabel","Descargar Presence"],["buttonUrl","https://claude-presence.willig.workers.dev"],["musicPlatform",true],["musicInHover",true],["musicLine","♪ {title} - {artist}"],["showProject",true],["showModel",true],["showSmall",true],["hideWhenNothing",true],["detectCode",true],["detectWork",true],["detectDesktop",true],["detectWeb",true],["autostart",true],["startMinimized",true],["closeToTray",true],["checkUpdates",true],["onlineCounter",true],["activityType",0],["largeImage","https://claude-presence.willig.workers.dev/img/freepresence.png"],["nameCode","Claude Code"],["nameWork","Claude Work"],["nameDesktop","Claude Desktop"],["nameWeb","Claude Web"],["statusWorking","Trabajando"],["statusIdle","En espera"],["statusOpen","Abierto"],["smallHello","clawd_hello"],["smallSubagents","claude_work"],["smallWorking","claude_code"],["smallIdle","clawd_idle"],["smallOpen","claude_desktop"],["smallWeb","claude_web"],["updateSeconds",5],["livenessSeconds",3],["idleSeconds",45],["details","{app} · {model}"],["state","{status} · {project} {subagents}"],["ownName",""],["ownDetails","Pasando el rato"],["ownState",""],["largeText","FreePresence"],["showElapsed",true],["showMusic",true],["claudeEnabled",true],["freeMode",true],["freeGames",true],["musicWhileGaming",true],["gameActivityName","game"],["gameDetails",""],["gameState",""],["freeCovers",true],["ignoredGames",["Roblox"]],["customGames",[{exe:"minijuego.exe",name:"Mi Juego",image:""}]]]),ui:{lang:"es",theme:"gray",scale:"1",motion:"full"},tutorialDone:true};S.version=((document.querySelector('link[href*="?v="]')||{}).href||"").split("?v=")[1]||"1.0.0";const en0=location.hash.includes("en");S.runtime={code:"nothing",gameNow:{name:"Counter-Strike 2",icon:"",exe:"cs2.exe",custom:false},music:en0?{title:"Song",artist:"Artist",album:"Album",platform:"apple"}:{title:"Canción",artist:"Artista",album:"Álbum",platform:"apple"}}}
   $("#ver").textContent="v"+(S.version||"");$("#aboutV").textContent=S.version||"";
   applyUi();wire();applyI18n();renderSprites();renderPlats();bindFields();renderPreview();
   requestAnimationFrame(()=>{movePill(false);setTimeout(()=>{$("#pill").style.opacity=1},50)});

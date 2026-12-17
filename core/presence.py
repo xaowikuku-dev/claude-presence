@@ -1,6 +1,7 @@
 """Plantillas y construcción de la actividad de Discord."""
 import re
 
+from .config import DEFAULT_LARGE_IMAGE
 from .media import platform_name
 import time
 
@@ -33,6 +34,21 @@ MOOD_KEY = {
     "hello": "smallHello", "subagents": "smallSubagents", "working": "smallWorking",
     "idle": "smallIdle", "web": "smallWeb", "open": "smallOpen",
 }
+
+
+def fmt_duration(seconds) -> str:
+    """Tiempo legible para {time}: «45 min», «1 h», «2 h 5 min» (menos de un minuto: «<1 min»)."""
+    mins = max(0, int(seconds or 0)) // 60
+    h, m = divmod(mins, 60)
+    if h:
+        return f"{h} h {m} min" if m else f"{h} h"
+    return f"{m} min" if m else "<1 min"
+
+
+def claude_large_image(cfg) -> str:
+    """Claude usa su imagen «claude», salvo que el usuario haya puesto su propia imagen grande."""
+    li = str(cfg.get("largeImage") or "").strip()
+    return li if li and li != DEFAULT_LARGE_IMAGE else "claude"
 
 
 def music_text(np: dict | None, platform: str = "") -> str:
@@ -83,8 +99,7 @@ def build_activity(st: dict, cfg: dict, now_playing: dict | None, start_unix: in
         act["state"] = state[:128]
     if cfg["showElapsed"]:
         act["start"] = int(start_unix)
-    if cfg["largeImage"]:
-        act["large_image"] = cfg["largeImage"]
+    act["large_image"] = claude_large_image(cfg)
     hover = cfg["largeText"]
     if cfg.get("musicInHover") and mtxt:
         hover = mtxt
@@ -124,7 +139,7 @@ def build_own_activity(cfg, start_unix):
     act = {"activity_type": int(cfg["activityType"]), "name": name, "details": details, "state": state}
     if cfg["showElapsed"]:
         act["start"] = int(start_unix)
-    act["large_image"] = cfg["largeImage"] or "claude"
+    act["large_image"] = cfg["largeImage"] or DEFAULT_LARGE_IMAGE
     act["large_text"] = _cut(cfg["largeText"])
     b = _button(cfg)
     if b:
@@ -134,7 +149,7 @@ def build_own_activity(cfg, start_unix):
 
 def build_free_activity(st, cfg, now_playing, game, cover, start_unix, now=None, logo=""):
     """Presence Libre: el nombre de la actividad cambia solo. Prioridad:
-    Juego abierto -> «Jugando <juego>» con su icono y la música debajo.
+    Juego abierto -> «Jugando <juego>» con su icono y la música debajo (o las líneas propias gameDetails/gameState).
     Claude        -> «Jugando Claude Code» (o Work/Desktop/Web), con la música en la línea 2 / al pasar el mouse.
     Solo música   -> «Escuchando <plataforma>» con la portada.
     Nada          -> el texto propio, si «Ocultar si no hay nada» está apagado.
@@ -155,14 +170,32 @@ def build_free_activity(st, cfg, now_playing, game, cover, start_unix, now=None,
 
     if game:
         # Mientras juegas solo se muestra el juego y la música (Claude no aparece).
-        act = {"activity_type": 0, "name": _cut(game["name"]) or "Game", "start": int(game["start"])}
-        if np:
+        gnp = np if cfg.get("musicWhileGaming", True) else None      # apagado: el juego va sin música
+        game_name = _cut(game["name"]) or "Game"
+        as_app = cfg.get("gameActivityName") == "app"
+        act = {"activity_type": 0, "name": "FreePresence" if as_app else game_name, "start": int(game["start"])}
+        own_d, own_s = str(cfg.get("gameDetails") or "").strip(), str(cfg.get("gameState") or "").strip()
+        if own_d or own_s:                                          # texto propio al jugar: mandan sus líneas
+            t_now = time.time() if now is None else now
+            gv = {"game": game_name, "time": fmt_duration(t_now - int(game["start"])),
+                  "song": song if gnp else "", "title": (gnp or {}).get("title", ""),
+                  "artist": (gnp or {}).get("artist", ""), "album": (gnp or {}).get("album", ""),
+                  "platform": plat if gnp else ""}
+            act["details"] = _cut(expand_template(own_d, gv))
+            act["state"] = _cut(expand_template(own_s, gv))
+            if as_app and not act["details"] and not act["state"]:     # sin nada que decir: al menos el juego
+                act["details"] = _cut(("Playing " if en else "Jugando ") + game_name)
+        elif as_app:                                                # actividad «FreePresence», el juego en la línea 1
+            act["details"] = _cut(("Playing " if en else "Jugando ") + game_name)
+            if gnp:
+                act["state"] = _cut("♪ " + song)
+        elif gnp:                                                   # actividad «Jugando <juego>» (por defecto)
             act["details"] = _cut("♪ " + song)
-            if _cut(np.get("album")):
-                act["state"] = _cut(np["album"])
-        act["large_image"] = game.get("icon") or cfg["largeImage"] or "claude"
-        act["large_text"] = _cut(game["name"]) or "Game"
-        if np and (logo or cover):
+            if _cut(gnp.get("album")):
+                act["state"] = _cut(gnp["album"])
+        act["large_image"] = game.get("icon") or cfg["largeImage"] or DEFAULT_LARGE_IMAGE
+        act["large_text"] = game_name
+        if gnp and (logo or cover):
             act["small_image"] = logo or cover
             act["small_text"] = _cut(plat)
         b = _button(cfg)
@@ -184,7 +217,7 @@ def build_free_activity(st, cfg, now_playing, game, cover, start_unix, now=None,
             act["small_text"] = plat
         if _cut(np.get("artist")):
             act["state"] = _cut(np["artist"])
-        act["large_image"] = cover or cfg["largeImage"] or "claude"
+        act["large_image"] = cover or cfg["largeImage"] or DEFAULT_LARGE_IMAGE
         if np.get("tsStart") and np.get("tsEnd"):       # barra de progreso de la canción
             act["start"], act["end"] = int(np["tsStart"]), int(np["tsEnd"])
         lt = _cut(np.get("album")) or _cut(np["title"])

@@ -4,12 +4,20 @@ import os
 import threading
 from pathlib import Path
 
+from .gamelists import clean_custom, clean_ignored
+
 APP_DIR_NAME = "Claude Presence"
 # Application ID público de Discord (no es un secreto): lo usan todas las instalaciones.
 # Quien quiera su propia aplicación puede poner otro en Avanzado.
 DEFAULT_CLIENT_ID = "1576699801616121926"
+# Imagen grande por defecto (estrella blanca sobre violeta), servida desde la página. Claude usa siempre su clave «claude».
+DEFAULT_LARGE_IMAGE = "https://claude-presence.willig.workers.dev/img/freepresence.png"
+
+# Versión del formato de config.json: las migraciones de una sola vez miran este número.
+CONFIG_VERSION = 2
 
 DEFAULTS = {
+    "configVersion": CONFIG_VERSION,
     "clientId": "",                 # vacío = usar DEFAULT_CLIENT_ID
     "enabled": True,
     "autostart": True,
@@ -40,7 +48,7 @@ DEFAULTS = {
     "showElapsed": True,
     "showProject": True,
     "showModel": True,
-    "largeImage": "claude",
+    "largeImage": DEFAULT_LARGE_IMAGE,
     "largeText": "FreePresence",
     "showSmall": True,
     "smallWorking": "claude_code",
@@ -61,6 +69,12 @@ DEFAULTS = {
     "freeMode": True,               # Presence Libre: siempre activo (el nombre cambia solo: juego / música / Claude / texto propio)
     "claudeEnabled": True,          # Claude como fuente más: si se apaga, Claude se ignora por completo
     "freeGames": True,              # en modo Libre, mostrar el juego abierto con su nombre e icono
+    "musicWhileGaming": True,       # mientras juegas, mostrar también la música (apagado = solo el juego)
+    "gameActivityName": "game",     # nombre de la actividad al jugar: "game" = el juego («Jugando <juego>»), "app" = «FreePresence»
+    "gameDetails": "",              # texto propio al jugar, línea 1 ({game} {time} {song}…); vacías = automático
+    "gameState": "",                # texto propio al jugar, línea 2
+    "ignoredGames": [],             # juegos (nombre o .exe) que nunca cuentan como «jugando»
+    "customGames": [],              # juegos propios: [{exe, name, image}]
     "freeCovers": True,             # en modo Libre, portada de la canción (iTunes Search)
     "musicPlatform": True,         # añade la plataforma (Apple Music, Spotify…) al texto de la música
     "musicApps": {"apple": True, "spotify": True, "youtube": False, "deezer": False, "tidal": False,
@@ -112,6 +126,10 @@ def _coerce(key, value):
         return "" if value is None else str(value)
     if isinstance(default, dict):
         return dict(value) if isinstance(value, dict) else dict(default)
+    if key == "ignoredGames":
+        return clean_ignored(value)
+    if key == "customGames":
+        return clean_custom(value)
     return value
 
 
@@ -139,6 +157,14 @@ class Config:
                     raw["buttonLabel"] = OLD_BUTTON_LABELS[raw["buttonLabel"]]
                 if raw.get("buttonUrl") in OLD_BUTTON_URLS:
                     raw.pop("buttonUrl")
+                try:
+                    ver = int(raw.get("configVersion") or 1)
+                except (TypeError, ValueError):
+                    ver = 1
+                # Hasta la versión 1 la imagen grande por defecto era «claude»: sin tocar (o vacía) pasa a la
+                # nueva una sola vez; si luego alguien escribe «claude» a mano, se respeta.
+                if ver < 2 and str(raw.get("largeImage") or "").strip() in ("", "claude"):
+                    raw["largeImage"] = DEFAULT_LARGE_IMAGE
                 # Imagen grande con el nombre antiguo sin tocar: pasar al nuevo nombre de la app.
                 if raw.get("largeText") == "Claude Presence":
                     raw["largeText"] = "FreePresence"
@@ -154,6 +180,9 @@ class Config:
                         if k in ("ui", "musicApps", "hiddenLayers"):
                             self._data[k] = {**DEFAULTS[k], **self._data[k]}
                 self._data["freeMode"] = True      # migración: el Presence Libre ya no se puede apagar
+                self._data["configVersion"] = CONFIG_VERSION
+                if ver < CONFIG_VERSION:            # las migraciones quedan guardadas: no se repiten
+                    self.save()
 
     def save(self):
         with self._lock:
@@ -180,7 +209,7 @@ class Config:
     def update(self, patch: dict) -> dict:
         with self._lock:
             for k, v in (patch or {}).items():
-                if k not in DEFAULTS:
+                if k not in DEFAULTS or k == "configVersion":
                     continue
                 if k in ("ui", "musicApps", "hiddenLayers"):
                     self._data[k] = {**self._data[k], **(v if isinstance(v, dict) else {})}

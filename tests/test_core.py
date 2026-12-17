@@ -434,7 +434,7 @@ def test_default_button_and_toggle(tmp_path):
 
 
 class FakeGames:
-    def running(self):
+    def running(self, custom=None, ignored=None):
         return {"id": "1", "name": "Counter-Strike 2", "icon": "https://cdn/icon.png", "start": 100}
 
     def cover(self, title, artist):
