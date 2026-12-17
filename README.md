@@ -9,12 +9,14 @@ Your **Discord** profile, your way. FreePresence shows what you're doing on your
 <p align="center"><img src="docs/img/estado.png" alt="FreePresence" width="820"></p>
 
 ## Screenshots
-| Status | Music and platforms |
+| Home | Customize |
 |---|---|
-| <img src="docs/img/estado.png" width="400"> | <img src="docs/img/musica.png" width="400"> |
-| **Activity** | **Settings** |
-| <img src="docs/img/actividad.png" width="400"> | <img src="docs/img/ajustes.png" width="400"> |
-| **English** | **Music (English)** |
+| <img src="docs/img/estado.png" width="400"> | <img src="docs/img/personalizar.png" width="400"> |
+| **Music** | **Games** |
+| <img src="docs/img/musica.png" width="400"> | <img src="docs/img/juegos.png" width="400"> |
+| **Claude (optional)** | **Advanced** |
+| <img src="docs/img/claude.png" width="400"> | <img src="docs/img/avanzado.png" width="400"> |
+| **English: Home** | **English: Music** |
 | <img src="docs/img/status-en.png" width="400"> | <img src="docs/img/music-en.png" width="400"> |
 
 ## Descarga / Download

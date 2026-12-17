@@ -1,5 +1,5 @@
 /**
- * Pagina de descarga de Claude Presence (Cloudflare Worker).
+ * Pagina de descarga de FreePresence (antes Claude Presence) (Cloudflare Worker).
  *
  *   GET /           -> la pagina (espanol / ingles)
  *   GET /api/info   -> {version, downloadUrl, releases: [{version, date, es: [...], en: [...]}], minutes, people}
@@ -10,7 +10,7 @@
  * Los contadores salen de la misma D1 que usa el contador de la app (solo lectura).
  */
 const REPO = "xaowikuku-dev/claude-presence";
-const DOWNLOAD = `https://github.com/${REPO}/releases/latest/download/ClaudePresence-Setup.exe`;
+const DOWNLOAD = `https://github.com/${REPO}/releases/latest/download/FreePresence-Setup.exe`;
 const CACHE_SECONDS = 600;
 // Interruptor: false = la pagina no ofrece la descarga (boton gris "Disponible pronto"). Para reactivarlo: true y redesplegar.
 const DESCARGAS_ACTIVAS = true;
@@ -18,6 +18,12 @@ const DESCARGAS_ACTIVAS = true;
 // Copia del historial: se muestra cuando GitHub rechaza la consulta (limite de 60 por hora sin token).
 // Al publicar una version nueva, anadirla aqui arriba y redesplegar.
 const FALLBACK_RELEASES = [
+  {
+    version: "1.3.0",
+    date: "2026-12-17T12:00:00Z",
+    es: ["Nuevo: la app ahora se llama FreePresence, con logo nuevo", "Nuevo: el Modo Libre está siempre activo", "Nuevo: texto propio en tu perfil cuando no hay juego, música ni Claude", "Nuevo: Claude es opcional, con su propia pestaña e interruptor", "Nuevo: pestañas Inicio, Personalizar, Música, Juegos, Claude y Avanzado", "Cambio: el contador cuenta los minutos con el Presence encendido", "Cambio: tu configuración y el inicio con Windows se conservan al actualizar"],
+    en: ["New: the app is now called FreePresence, with a new logo", "New: Free Mode is always on", "New: your own text on your profile when there is no game, music or Claude", "New: Claude is optional, with its own tab and switch", "New: Home, Customize, Music, Games, Claude and Advanced tabs", "Change: the counter counts minutes with the Presence on", "Change: your settings and start with Windows are kept when updating"],
+  },
   {
     version: "1.2.1",
     date: "2026-12-16T16:30:00Z",
@@ -153,10 +159,10 @@ const PAGE = `<!DOCTYPE html>
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Claude Presence · Descargar</title>
-<meta name="description" content="Claude Presence: muestra en tu perfil de Discord que estás usando Claude. Gratis y de código abierto para Windows.">
-<meta property="og:title" content="Claude Presence">
-<meta property="og:description" content="Muestra en Discord que estás usando Claude: modelo, proyecto, estado y música.">
+<title>FreePresence · Descargar</title>
+<meta name="description" content="FreePresence: tu Presence libre y personalizable en Discord. Muestra el juego abierto, la música con portada o tu propio texto; Claude es un extra opcional. Gratis y de código abierto para Windows.">
+<meta property="og:title" content="FreePresence">
+<meta property="og:description" content="Tu Presence libre en Discord: juego abierto, música con portada o tu propio texto. Claude, opcional.">
 <meta property="og:image" content="/img/estado.png">
 <link rel="icon" type="image/png" href="/img/icono.png">
 <style>
@@ -217,7 +223,7 @@ const PAGE = `<!DOCTYPE html>
 </head>
 <body>
 <div class="wrap">
-  <header><img src="/img/icono.png" alt="">Claude Presence
+  <header><img src="/img/icono.png" alt="">FreePresence
     <div class="hr">
       <a class="pill" href="https://github.com/${REPO}" target="_blank" rel="noopener" data-t="gh">Código abierto en GitHub</a>
       <div class="lang"><button data-l="es">ES</button><button data-l="en">EN</button></div>
@@ -226,15 +232,16 @@ const PAGE = `<!DOCTYPE html>
 
   <section class="hero">
     <div class="big"><img src="/img/icono.png" alt=""></div>
-    <h1>Claude Presence</h1>
-    <p class="tag" data-t="tag">Muestra en tu perfil de Discord que estás usando Claude: el modelo, el proyecto, el estado, los subagentes y hasta la música que suena.</p>
+    <h1>FreePresence</h1>
+    <p class="tag" data-t="tag">Tu Presence libre y personalizable en Discord: muestra el juego que tienes abierto, la música que suena con su portada o tu propio texto. Claude es un extra opcional.</p>
     ${DESCARGAS_ACTIVAS
       ? `<a class="btn" id="dl" href="/descargar">${DL_ICON}<span data-t="dl">Descarga la última versión</span></a>`
       : `<span class="btn off" aria-disabled="true">${DL_ICON}<span data-t="soon">Descarga disponible pronto</span></span>`}
     <p class="meta" id="meta"></p>
+    <p class="meta" data-t="aka">Antes se llamaba Claude Presence</p>
   </section>
 
-  <div class="card shot"><img id="shot" src="/img/estado.png" alt="Claude Presence"></div>
+  <div class="card shot"><img id="shot" src="/img/estado.png" alt="FreePresence"></div>
   <div class="tabs" id="tabs"></div>
 
   <div class="stats">
@@ -251,7 +258,7 @@ const PAGE = `<!DOCTYPE html>
   <h2 data-t="hInst">Al instalar</h2>
   <div class="card note" data-t="inst">Windows puede mostrar <b>«Windows protegió su PC»</b> porque la app es nueva y no tiene una firma digital de pago. Pulsa <b>«Más información» → «Ejecutar de todas formas»</b>. Solo sale la primera vez. No necesita permisos de administrador y se actualiza sola.</div>
   <div class="card note" data-t="req">Necesitas <b>Windows 10 u 11</b> y <b>Discord de escritorio</b> abierto. No hace falta crear ningún bot.</div>
-  <div class="card note" data-t="priv">Tus conversaciones nunca salen de tu PC: solo lee el nombre del modelo y de la carpeta de trabajo. El contador global recibe únicamente minutos de uso con un número al azar, y se apaga en Ajustes.</div>
+  <div class="card note" data-t="priv">Tus conversaciones nunca salen de tu PC: solo lee el nombre del juego, de la canción y, si activas Claude, del modelo y de la carpeta de trabajo. El contador global recibe únicamente minutos con el Presence encendido y un número al azar, y se apaga en Avanzado.</div>
 
   <footer><span data-t="foot">Proyecto independiente de la comunidad. No está afiliado, patrocinado ni respaldado por Anthropic ni por Discord. «Claude» es marca de Anthropic; «Discord» es marca de Discord Inc.</span><br>
     <a href="https://github.com/${REPO}" target="_blank" rel="noopener">github.com/${REPO}</a> · <a href="https://followlog.willig.workers.dev" target="_blank" rel="noopener" data-t="other">Otro proyecto: FollowLog</a></footer>
@@ -259,47 +266,47 @@ const PAGE = `<!DOCTYPE html>
 <script>
 const T = {
   es: {
-    title: 'Claude Presence · Descargar', gh: 'Código abierto en GitHub',
-    tag: 'Muestra en tu perfil de Discord que estás usando Claude: el modelo, el proyecto, el estado, los subagentes y hasta la música que suena.',
+    title: 'FreePresence · Descargar', aka: 'Antes se llamaba Claude Presence', gh: 'Código abierto en GitHub',
+    tag: 'Tu Presence libre y personalizable en Discord: muestra el juego que tienes abierto, la música que suena con su portada o tu propio texto. Claude es un extra opcional.',
     dl: 'Descarga la última versión', soon: 'Descarga disponible pronto',
     meta: 'Gratis · Windows 10 y 11 (64 bits) · Español e inglés', ver: 'Versión ',
     sMin: 'Minutos totales globales', sPeople: 'Instalaciones',
     hFeat: 'Qué trae', hHist: 'Historial de actualizaciones', hInst: 'Al instalar', loading: 'Cargando…', last: 'Última', noHist: 'No se pudo cargar el historial.',
     inst: 'Windows puede mostrar <b>«Windows protegió su PC»</b> porque la app es nueva y no tiene una firma digital de pago. Pulsa <b>«Más información» → «Ejecutar de todas formas»</b>. Solo sale la primera vez. No necesita permisos de administrador y se actualiza sola.',
     req: 'Necesitas <b>Windows 10 u 11</b> y <b>Discord de escritorio</b> abierto. No hace falta crear ningún bot.',
-    priv: 'Tus conversaciones nunca salen de tu PC: solo lee el nombre del modelo y de la carpeta de trabajo. El contador global recibe únicamente minutos de uso con un número al azar, y se apaga en Ajustes.',
+    priv: 'Tus conversaciones nunca salen de tu PC: solo lee el nombre del juego, de la canción y, si activas Claude, del modelo y de la carpeta de trabajo. El contador global recibe únicamente minutos con el Presence encendido y un número al azar, y se apaga en Avanzado.',
     foot: 'Proyecto independiente de la comunidad. No está afiliado, patrocinado ni respaldado por Anthropic ni por Discord. «Claude» es marca de Anthropic; «Discord» es marca de Discord Inc.',
     other: 'Otro proyecto: FollowLog',
-    tabs: [['estado','Estado'],['musica','Música'],['actividad','Actividad'],['ajustes','Ajustes']],
+    tabs: [['estado','Inicio'],['personalizar','Personalizar'],['musica','Música'],['juegos','Juegos'],['claude','Claude'],['avanzado','Avanzado']],
     feats: [
-      ['Claude en tu perfil','Claude Code, Claude Desktop, Claude Work o claude.ai, con modelo, proyecto, estado y subagentes.'],
-      ['Se limpia sola','Al cerrar Claude, tu perfil de Discord vuelve a la normalidad en segundos.'],
-      ['Música','Muestra lo que suena en Spotify, Apple Music, YouTube y más, y eliges qué plataformas.'],
+      ['Presence libre','Muestra el juego que tienes abierto, con su icono, sin configurar nada.'],
+      ['Música con portada','Lo que suena en Spotify, Apple Music, YouTube y más, con portada, y eliges qué plataformas.'],
+      ['Tu propio texto','Cuando no hay juego ni música, tu perfil muestra el texto que tú escribas.'],
       ['Todo editable','Textos, imágenes y un botón propio, con vista previa antes de mostrarlo.'],
-      ['Contador global','Los minutos que toda la comunidad lleva usando Claude, en vivo.'],
+      ['Claude, opcional','Si lo usas, muestra Claude Code, Desktop o Web con su propia pestaña e interruptor.'],
       ['Ligera y al día','Bandeja del sistema, inicio con Windows, 4 temas y actualizaciones automáticas.']
     ],
     months: ['ene','feb','mar','abr','may','jun','jul','ago','sep','oct','nov','dic'], locale: 'es-PE'
   },
   en: {
-    title: 'Claude Presence · Download', gh: 'Open source on GitHub',
-    tag: 'Shows on your Discord profile that you are using Claude: the model, the project, the status, the subagents and even the music that is playing.',
+    title: 'FreePresence · Download', aka: 'Formerly Claude Presence', gh: 'Open source on GitHub',
+    tag: 'Your free, customizable Discord Presence: show the game you have open, the music playing with its cover art, or your own text. Claude is an optional extra.',
     dl: 'Download the latest version', soon: 'Download available soon',
     meta: 'Free · Windows 10 and 11 (64-bit) · English and Spanish', ver: 'Version ',
     sMin: 'Global total minutes', sPeople: 'Installs',
     hFeat: 'What it does', hHist: 'Update history', hInst: 'Installing', loading: 'Loading…', last: 'Latest', noHist: 'Could not load the history.',
     inst: 'Windows may show <b>"Windows protected your PC"</b> because the app is new and has no paid digital signature. Click <b>"More info" → "Run anyway"</b>. It only shows the first time. No admin rights needed, and it updates itself.',
     req: 'You need <b>Windows 10 or 11</b> and the <b>Discord desktop app</b> open. No bot to create.',
-    priv: 'Your conversations never leave your PC: it only reads the model name and the working folder name. The global counter only receives usage minutes with a random number, and you can turn it off in Settings.',
+    priv: 'Your conversations never leave your PC: it only reads the game and song names and, if you turn Claude on, the model and working folder names. The global counter only receives minutes with the Presence on and a random number, and you can turn it off in Advanced.',
     foot: 'Independent community project. Not affiliated with, sponsored or endorsed by Anthropic or Discord. "Claude" is a trademark of Anthropic; "Discord" is a trademark of Discord Inc.',
     other: 'Another project: FollowLog',
-    tabs: [['status-en','Status'],['music-en','Music'],['actividad','Activity'],['ajustes','Settings']],
+    tabs: [['status-en','Home'],['music-en','Music']],
     feats: [
-      ['Claude on your profile','Claude Code, Claude Desktop, Claude Work or claude.ai, with model, project, status and subagents.'],
-      ['Cleans up by itself','When you close Claude, your Discord profile goes back to normal within seconds.'],
-      ['Music','Shows what is playing on Spotify, Apple Music, YouTube and more, and you pick the platforms.'],
+      ['Free Presence','Shows the game you have open, with its icon, with nothing to set up.'],
+      ['Music with cover art','What is playing on Spotify, Apple Music, YouTube and more, with cover art, and you pick the platforms.'],
+      ['Your own text','When there is no game or music, your profile shows the text you write.'],
       ['Fully editable','Texts, images and your own button, with a preview before it shows.'],
-      ['Global counter','The minutes the whole community has spent using Claude, live.'],
+      ['Claude, optional','If you use it, shows Claude Code, Desktop or Web with its own tab and switch.'],
       ['Light and up to date','System tray, start with Windows, 4 themes and automatic updates.']
     ],
     months: ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'], locale: 'en-US'
