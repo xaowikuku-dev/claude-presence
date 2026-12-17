@@ -1,4 +1,4 @@
-﻿; Instalador de FreePresence (Inno Setup 6). Lo genera build_instalador.ps1.
+; Instalador de FreePresence (Inno Setup 6). Lo genera build_instalador.ps1.
 #ifndef AppVersion
   #define AppVersion "1.0.0"
 #endif
@@ -18,7 +18,7 @@ AppId={{6C2B7B5E-3F0D-4E55-9A1B-C1A0D5E7A2F4}
 AppName={#AppName}
 AppVersion={#AppVersion}
 AppPublisher=xaowikuku-dev
-AppPublisherURL=https://github.com/xaowikuku-dev/freepresence
+AppPublisherURL=https://github.com/xaowikuku-dev/claude-presence
 DefaultDirName={autopf}\{#AppName}
 DefaultGroupName={#AppName}
 DisableProgramGroupPage=yes

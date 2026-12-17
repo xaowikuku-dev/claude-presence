@@ -9,7 +9,7 @@
  * Las versiones se leen de GitHub (cache de 10 min). Notas de la release: lineas "- " en espanol y "+ " en ingles.
  * Los contadores salen de la misma D1 que usa el contador de la app (solo lectura).
  */
-const REPO = "xaowikuku-dev/freepresence";
+const REPO = "xaowikuku-dev/claude-presence";
 const DOWNLOAD = `https://github.com/${REPO}/releases/latest/download/FreePresence-Setup.exe`;
 const CACHE_SECONDS = 600;
 // Interruptor: false = la pagina no ofrece la descarga (boton gris "Disponible pronto"). Para reactivarlo: true y redesplegar.

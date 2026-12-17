@@ -3,9 +3,9 @@
 Python 3.11 + pywebview (WebView2) + bandeja del sistema. La interfaz está en ui/index.html.
 """
 APP_VERSION = "1.4.0"
-UPDATE_REPO = "xaowikuku-dev/freepresence"
-OLD_UPDATE_REPO = "xaowikuku-dev/claude-presence"   # nombre antiguo del repo: GitHub redirige, pero se acepta por si acaso
-REPO_URL = "https://github.com/xaowikuku-dev/freepresence"
+UPDATE_REPO = "xaowikuku-dev/claude-presence"   # el repo aún no se ha renombrado
+OLD_UPDATE_REPO = "xaowikuku-dev/freepresence"   # nombre futuro del repo: tras renombrarlo, la API devuelve descargas con este nombre
+REPO_URL = "https://github.com/xaowikuku-dev/claude-presence"
 SUPPORT_URL = "https://link.mercadopago.com.pe/followlog"
 DISCORD_PORTAL_URL = "https://discord.com/developers/applications"
 FOLLOWLOG_URL = "https://followlog.willig.workers.dev"
