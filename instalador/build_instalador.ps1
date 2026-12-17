@@ -1,4 +1,4 @@
-﻿# Genera el instalador de Claude Presence.
+﻿# Genera el instalador de FreePresence.
 # Requisitos: Python 3.11+, `pip install -r requirements-dev.txt` e Inno Setup 6.
 # Uso:  powershell -ExecutionPolicy Bypass -File instalador\build_instalador.ps1
 $ErrorActionPreference = 'Stop'
@@ -22,7 +22,7 @@ if ($LASTEXITCODE -ne 0) { throw 'Las pruebas fallaron' }
 
 Remove-Item "$root\build" -Recurse -Force -ErrorAction SilentlyContinue
 Write-Host 'PyInstaller...'
-python -m PyInstaller --noconfirm --clean --windowed --name ClaudePresence `
+python -m PyInstaller --noconfirm --clean --windowed --name FreePresence `
   --icon "$root\icono\icono.ico" `
   --add-data "$root\ui;ui" --add-data "$root\icono;icono" `
   --distpath "$root\build\dist" --workpath "$root\build\work" --specpath "$root\build" `
@@ -36,11 +36,11 @@ $iscc = @("$env:LOCALAPPDATA\Programs\Inno Setup 6\ISCC.exe",
           "$env:ProgramFiles\Inno Setup 6\ISCC.exe") | Where-Object { Test-Path $_ } | Select-Object -First 1
 if (-not $iscc) { throw 'Instala Inno Setup 6 (https://jrsoftware.org/isinfo.php)' }
 Write-Host 'Inno Setup...'
-& $iscc "/DAppVersion=$ver" "$root\instalador\ClaudePresence.iss"
+& $iscc "/DAppVersion=$ver" "$root\instalador\FreePresence.iss"
 if ($LASTEXITCODE -ne 0) { throw 'Inno Setup falló' }
 
 $out = "$root\build\installer"
-Copy-Item "$out\ClaudePresence-Setup-$ver.exe" "$out\ClaudePresence-Setup.exe" -Force
+Copy-Item "$out\FreePresence-Setup-$ver.exe" "$out\FreePresence-Setup.exe" -Force
 Get-ChildItem $out -Filter *.exe | ForEach-Object {
   $h = (Get-FileHash $_.FullName -Algorithm SHA256).Hash
   '{0}  {1:N1} MB  SHA256 {2}' -f $_.Name, ($_.Length/1MB), $h

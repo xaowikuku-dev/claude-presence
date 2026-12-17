@@ -180,9 +180,9 @@ def classify(procs, wins, cfg: dict) -> ProcState:
         name = _short(name)
         names[pid] = name
         parent[pid] = ppid
+        if name.startswith(("claudepresence", "freepresence")):    # la propia app (nombre nuevo y antiguo)
+            continue
         if name.startswith("claude"):
-            if name.startswith("claudepresence"):
-                continue
             ps.claude_procs.append((name, pid, path))
             if _CLI_RE.search(path):
                 cli_pids.append(pid)

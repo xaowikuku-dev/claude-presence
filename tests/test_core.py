@@ -96,7 +96,7 @@ def test_music_in_hover_and_state(tmp_path):
     assert act["state"].endswith("♪ Canción - Artista")
     cfg2 = _cfg(tmp_path, showMusic=False)
     act2, _ = build_activity(st, cfg2, np, 0, 10_000)
-    assert act2["large_text"] == "Claude Presence"
+    assert act2["large_text"] == "FreePresence"
 
 
 def test_button_needs_https(tmp_path):
@@ -520,3 +520,66 @@ def test_music_only_activity_has_progress_bar():
     np = {"title": "A", "artist": "B", "album": "C", "platform": "spotify", "tsStart": 1000, "tsEnd": 1200}
     act, mood = build_free_activity(None, cfg, np, None, "", 0)
     assert act["activity_type"] == 2 and act["start"] == 1000 and act["end"] == 1200
+
+
+# ---------- renombre a FreePresence ----------
+def test_large_text_rename_migration(tmp_path):
+    import json as _j
+    p = tmp_path / "c.json"
+    p.write_text(_j.dumps({"largeText": "Claude Presence"}), encoding="utf-8")   # valor por defecto antiguo
+    assert Config(p).get("largeText") == "FreePresence"
+    p.write_text(_j.dumps({"largeText": "Mi texto"}), encoding="utf-8")          # personalizado: se respeta
+    assert Config(p).get("largeText") == "Mi texto"
+    from core.config import DEFAULTS
+    assert DEFAULTS["largeText"] == "FreePresence"
+
+
+def test_own_exe_names_ignored():
+    from core import detect, games
+    assert "freepresence.exe" in games.IGNORE_EXES and "claudepresence.exe" in games.IGNORE_EXES
+    fp = r"C:\Users\U\AppData\Local\Programs\FreePresence\FreePresence.exe"
+    ps = detect.classify([(30, 1, "FreePresence.exe", fp, [])], [(30, "FreePresence")], {})
+    assert not ps.claude_procs
+
+
+def test_autostart_migrates_old_run_entry(monkeypatch):
+    import sys as _sys
+    import pytest
+    if _sys.platform != "win32":
+        pytest.skip("solo Windows")
+    import winreg
+    from core import system
+    key = r"Software\FreePresenceTest\Run"
+    monkeypatch.setattr(system, "RUN_KEY", key)
+    monkeypatch.setattr(system, "launch_command", lambda: '"C:\\x\\FreePresence.exe" --minimized')
+
+    def vals():
+        try:
+            with winreg.OpenKey(winreg.HKEY_CURRENT_USER, key) as k:
+                out, i = {}, 0
+                while True:
+                    try:
+                        n, v, _ = winreg.EnumValue(k, i)
+                    except OSError:
+                        return out
+                    out[n] = v
+                    i += 1
+        except OSError:
+            return {}
+    try:
+        winreg.CreateKey(winreg.HKEY_CURRENT_USER, key).Close()
+        assert system.migrate_autostart() is False and vals() == {}           # sin entrada vieja: no activa nada
+        with winreg.OpenKey(winreg.HKEY_CURRENT_USER, key, 0, winreg.KEY_SET_VALUE) as k:
+            winreg.SetValueEx(k, "ClaudePresence", 0, winreg.REG_SZ, '"C:\\old\\ClaudePresence.exe" --minimized')
+        assert system.migrate_autostart() is True
+        assert vals() == {"FreePresence": '"C:\\x\\FreePresence.exe" --minimized'}
+        assert system.autostart_enabled() is True
+        with winreg.OpenKey(winreg.HKEY_CURRENT_USER, key, 0, winreg.KEY_SET_VALUE) as k:
+            winreg.SetValueEx(k, "ClaudePresence", 0, winreg.REG_SZ, "old")
+        assert system.set_autostart(False) is True and vals() == {}           # apagar borra ambas
+    finally:
+        for sub in (key, r"Software\FreePresenceTest"):
+            try:
+                winreg.DeleteKey(winreg.HKEY_CURRENT_USER, sub)
+            except OSError:
+                pass

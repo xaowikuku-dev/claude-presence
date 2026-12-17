@@ -18,7 +18,7 @@ def build_report(service, cfg: dict) -> str:
     for name, pid, path in ps.claude_procs:
         names.append(f"  {name} (PID {pid})  {path or L('(sin acceso a la ruta)', '(path not accessible)')}")
     lines = [
-        "Claude Presence · " + L("diagnóstico", "diagnostics") + "  " + time.strftime("%Y-%m-%d %H:%M:%S"),
+        "FreePresence · " + L("diagnóstico", "diagnostics") + "  " + time.strftime("%Y-%m-%d %H:%M:%S"),
         "",
         L("Presencia activada", "Presence enabled") + f": {cfg['enabled']}",
         L("Discord conectado", "Discord connected") + f": {service.rpc.connected}  {service.rpc.user}",

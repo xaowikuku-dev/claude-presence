@@ -1,1 +1,1 @@
-"""Núcleo de Claude Presence (sin interfaz): configuración, detección, Discord, música."""
+"""Núcleo de FreePresence (sin interfaz): configuración, detección, Discord, música."""

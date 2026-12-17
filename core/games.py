@@ -15,7 +15,7 @@ from pathlib import Path
 
 import psutil
 
-UA = {"User-Agent": "ClaudePresence"}
+UA = {"User-Agent": "FreePresence"}
 DETECTABLE_URL = "https://discord.com/api/v9/applications/detectable"
 RPC_URL = "https://discord.com/api/v9/applications/{}/rpc"
 ICON_URL = "https://cdn.discordapp.com/app-icons/{}/{}.png?size=512"
@@ -28,7 +28,7 @@ PLAYER_APP_IDS = {"apple": 1108187390, "spotify": 324684580, "youtube": 10174924
 PLAYER_LOGO_OVERRIDE = {"apple": "https://claude-presence.willig.workers.dev/img/apple-music.png"}
 
 # Ejecutables que nunca cuentan como juego aunque estén en la lista de Discord.
-IGNORE_EXES = {"claudepresence.exe", "claude.exe", "discord.exe", "discordcanary.exe", "discordptb.exe",
+IGNORE_EXES = {"freepresence.exe", "claudepresence.exe", "claude.exe", "discord.exe", "discordcanary.exe", "discordptb.exe",
                "explorer.exe", "chrome.exe", "msedge.exe", "firefox.exe", "opera.exe", "brave.exe",
                "code.exe", "python.exe", "pythonw.exe", "node.exe", "java.exe", "javaw.exe",
                "steam.exe", "epicgameslauncher.exe", "applemusic.exe", "spotify.exe"}

@@ -1,10 +1,12 @@
-# Claude Presence
+# FreePresence
 
-Your **Discord** profile, your way. Claude Presence shows what you're doing on your PC in your Discord activity: the **open game**, the **music** playing (Spotify, Apple Music, YouTube Music…, with album art), or **your own custom text**. Everything is customizable. **Claude** (Claude Code, Claude Work, Claude Desktop or claude.ai) is an optional extra with its own tab.
+*Antes se llamaba Claude Presence.*
 
-*Claude Presence puts your Discord profile in your hands: the open game, the music you're playing (with cover art) or your own custom text. Fully customizable. Claude (Code, Work, Desktop, claude.ai) is an optional extra.*
+Your **Discord** profile, your way. FreePresence shows what you're doing on your PC in your Discord activity: the **open game**, the **music** playing (Spotify, Apple Music, YouTube Music…, with album art), or **your own custom text**. Everything is customizable. **Claude** (Claude Code, Claude Work, Claude Desktop or claude.ai) is an optional extra with its own tab.
 
-<p align="center"><img src="docs/img/estado.png" alt="Claude Presence" width="820"></p>
+*FreePresence puts your Discord profile in your hands: the open game, the music you're playing (with cover art) or your own custom text. Fully customizable. Claude (Code, Work, Desktop, claude.ai) is an optional extra.*
+
+<p align="center"><img src="docs/img/estado.png" alt="FreePresence" width="820"></p>
 
 ## Screenshots
 | Status | Music and platforms |
@@ -16,7 +18,7 @@ Your **Discord** profile, your way. Claude Presence shows what you're doing on y
 | <img src="docs/img/status-en.png" width="400"> | <img src="docs/img/music-en.png" width="400"> |
 
 ## Descarga / Download
-**[Download the installer (Windows)](../../releases/latest/download/ClaudePresence-Setup.exe)** · per-user install, no administrator rights needed.
+**[Download the installer (Windows)](../../releases/latest/download/FreePresence-Setup.exe)** · per-user install, no administrator rights needed.
 
 Windows may show a "SmartScreen" warning because the installer is not signed: *More info → Run anyway*.
 
@@ -49,7 +51,7 @@ Windows may show a "SmartScreen" warning because the installer is not signed: *M
 - Installer in Spanish or English; the app uses the language you chose.
 
 ## Privacy
-Claude Presence talks only to Discord (local connection), GitHub (to check for new versions) and, when enabled, to the "Global Total Minutes" counter (Cloudflare), which only receives usage minutes under a random number. With Free Presence it also reads the public Discord game list and fetches album art from the iTunes Search service. It does not send or store your conversations. For Claude detection it reads only the **model name, the work folder name** and session file dates on your PC. Settings are stored in `%APPDATA%\Claude Presence`.
+FreePresence talks only to Discord (local connection), GitHub (to check for new versions) and, when enabled, to the "Global Total Minutes" counter (Cloudflare), which only receives usage minutes under a random number. With Free Presence it also reads the public Discord game list and fetches album art from the iTunes Search service. It does not send or store your conversations. For Claude detection it reads only the **model name, the work folder name** and session file dates on your PC. Settings are stored in `%APPDATA%\Claude Presence`.
 
 ## Development
 ```powershell
@@ -58,7 +60,7 @@ python -m pytest tests
 python app.py
 powershell -ExecutionPolicy Bypass -File instalador\build_instalador.ps1   # builds the installer
 ```
-To release: bump `APP_VERSION` in `app.py`, build with `build_instalador.ps1` and create the `vX.Y.Z` release with both installers (`ClaudePresence-Setup-X.Y.Z.exe` and `ClaudePresence-Setup.exe`). Release notes: `- ` lines in Spanish and `+ ` lines in English.
+To release: bump `APP_VERSION` in `app.py`, build with `build_instalador.ps1` and create the `vX.Y.Z` release with both installers (`FreePresence-Setup-X.Y.Z.exe` and `FreePresence-Setup.exe`). Release notes: `- ` lines in Spanish and `+ ` lines in English.
 
 ## Discord images
 The large image (`claude` by default) can be any image key of the Discord application or an `https://` link. The Claude mood images (`claude_code`, `claude_work`, `clawd_idle`, `claude_desktop`, `claude_web`, `clawd_hello`) are only used when Claude is shown. If you use your own Application ID, upload your images there with those names (see the `assets/` folder).
@@ -80,7 +82,7 @@ The large image (`claude` by default) can be any image key of the Discord applic
 | <img src="docs/img/otros/followlog_pagina.png" width="400"> | <img src="docs/img/otros/followlog_funciones.png" width="400"> |
 
 ## Aviso
-Proyecto independiente de la comunidad. **No está afiliado, patrocinado ni respaldado por Anthropic ni por Discord.** «Claude» es marca de Anthropic; «Discord» es marca de Discord Inc.
+FreePresence es un proyecto independiente de la comunidad. **No está afiliado, patrocinado ni respaldado por Anthropic ni por Discord.** «Claude» es marca de Anthropic; «Discord» es marca de Discord Inc.
 
 ## Licencia
 GPL-3.0 — ver [LICENSE](LICENSE).

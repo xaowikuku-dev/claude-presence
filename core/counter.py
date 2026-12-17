@@ -51,7 +51,7 @@ class Counter:
             data = json.dumps(body).encode() if body is not None else None
             req = urllib.request.Request(self.url + path, data=data, method="POST" if data else "GET",
                                          headers={"Content-Type": "application/json",
-                                                  "User-Agent": f"ClaudePresence/{self.version}"})
+                                                  "User-Agent": f"FreePresence/{self.version}"})
             with urllib.request.urlopen(req, timeout=6) as r:
                 res = json.loads(r.read().decode())
             if not isinstance(res.get("minutes"), int):

@@ -7,7 +7,8 @@ import sys
 import urllib.request
 
 RUN_KEY = r"Software\Microsoft\Windows\CurrentVersion\Run"
-RUN_NAME = "ClaudePresence"
+RUN_NAME = "FreePresence"
+OLD_RUN_NAMES = ("ClaudePresence",)         # entrada de inicio de las versiones <= 1.2.1 (se limpia al arrancar)
 MUTEX_NAME = "ClaudePresenceAppMutex"       # el instalador lo usa para saber si la app está abierta
 SHOW_EVENT = "Local\\ClaudePresenceShow"
 LANG_KEY = r"Software\ClaudePresence"       # el instalador guarda aquí el idioma elegido (InstallLang)
@@ -20,6 +21,32 @@ def launch_command() -> str:
     return f'"{sys.executable}" "{os.path.abspath(sys.argv[0])}" --minimized'
 
 
+def _delete_run_value(winreg, key, name):
+    try:
+        winreg.DeleteValue(key, name)
+    except FileNotFoundError:
+        pass
+
+
+def migrate_autostart() -> bool:
+    """Si quedaba la entrada de inicio antigua (ClaudePresence), la borra y crea la nueva con el exe actual."""
+    if sys.platform != "win32":
+        return False
+    import winreg
+    try:
+        with winreg.OpenKey(winreg.HKEY_CURRENT_USER, RUN_KEY) as k:
+            had_old = False
+            for old in OLD_RUN_NAMES:
+                try:
+                    winreg.QueryValueEx(k, old)
+                    had_old = True
+                except FileNotFoundError:
+                    pass
+    except OSError:
+        return False
+    return set_autostart(True) if had_old else False
+
+
 def set_autostart(on: bool) -> bool:
     if sys.platform != "win32":
         return False
@@ -29,10 +56,9 @@ def set_autostart(on: bool) -> bool:
             if on:
                 winreg.SetValueEx(k, RUN_NAME, 0, winreg.REG_SZ, launch_command())
             else:
-                try:
-                    winreg.DeleteValue(k, RUN_NAME)
-                except FileNotFoundError:
-                    pass
+                _delete_run_value(winreg, k, RUN_NAME)
+            for old in OLD_RUN_NAMES:
+                _delete_run_value(winreg, k, old)
         return True
     except OSError:
         return False
@@ -154,7 +180,7 @@ def split_notes(body: str):
 
 
 def _gh(url, timeout=6):
-    req = urllib.request.Request(url, headers={"User-Agent": "ClaudePresence", "Accept": "application/vnd.github+json"})
+    req = urllib.request.Request(url, headers={"User-Agent": "FreePresence", "Accept": "application/vnd.github+json"})
     with urllib.request.urlopen(req, timeout=timeout) as r:
         return json.load(r)
 

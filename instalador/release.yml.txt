@@ -17,6 +17,6 @@ jobs:
       - uses: softprops/action-gh-release@v2
         with:
           files: |
-            build/installer/ClaudePresence-Setup-*.exe
-            build/installer/ClaudePresence-Setup.exe
+            build/installer/FreePresence-Setup-*.exe
+            build/installer/FreePresence-Setup.exe
           generate_release_notes: true

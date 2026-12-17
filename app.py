@@ -1,4 +1,4 @@
-"""Claude Presence: tu perfil de Discord a tu manera (juego, música, texto propio y, si quieres, Claude).
+"""FreePresence: tu perfil de Discord a tu manera (juego, música, texto propio y, si quieres, Claude).
 
 Python 3.11 + pywebview (WebView2) + bandeja del sistema. La interfaz está en ui/index.html.
 """
@@ -29,21 +29,15 @@ from core.service import Service
 FROZEN = bool(getattr(sys, "frozen", False))
 
 TRAY_TEXT = {
-    "es": {"open": "Abrir Claude Presence", "refresh": "Actualizar ahora", "enabled": "Presencia activada",
+    "es": {"open": "Abrir FreePresence", "refresh": "Actualizar ahora", "enabled": "Presencia activada",
            "autostart": "Iniciar con Windows", "quit": "Salir",
            "active": "Mostrando actividad", "paused": "Pausado", "nothing": "Nada que mostrar",
            "discord_off": "Discord no detectado", "starting": "Iniciando…", "stopped": "Detenido"},
-    "en": {"open": "Open Claude Presence", "refresh": "Refresh now", "enabled": "Presence enabled",
+    "en": {"open": "Open FreePresence", "refresh": "Refresh now", "enabled": "Presence enabled",
            "autostart": "Start with Windows", "quit": "Quit",
            "active": "Showing activity", "paused": "Paused", "nothing": "Nothing to show",
            "discord_off": "Discord not detected", "starting": "Starting…", "stopped": "Stopped"},
 }
-
-MOOD_ICON = {"hello": "clawd_feliz", "subagents": "clawd_estrellas", "working": "clawd_programando",
-             "idle": "clawd_durmiendo", "open": "clawd_vebien", "web": "clawd_conlentes"}
-CODE_ICON = {"paused": "clawd_haro", "nothing": "clawd_quinandoojo", "discord_off": "clawd_miradaabajo",
-             "starting": "clawd_vebien", "stopped": "clawd_durmiendo"}
-
 
 def res(*parts) -> Path:
     base = getattr(sys, "_MEIPASS", Path(__file__).resolve().parent)
@@ -186,10 +180,10 @@ class Api:
         import subprocess
         import tempfile
         en = self._cfg.lang() == "en"
-        dest = os.path.join(tempfile.gettempdir(), f"ClaudePresence-Setup-{info['latest']}.exe")
+        dest = os.path.join(tempfile.gettempdir(), f"FreePresence-Setup-{info['latest']}.exe")
         try:
             h, got, last = hashlib.sha256(), 0, 0.0
-            req = urllib.request.Request(info["download"], headers={"User-Agent": "ClaudePresence"})
+            req = urllib.request.Request(info["download"], headers={"User-Agent": "FreePresence"})
             with urllib.request.urlopen(req, timeout=30) as r, open(dest, "wb") as fh:
                 total = int(r.headers.get("Content-Length") or info.get("size") or 0)
                 while True:
@@ -264,24 +258,16 @@ def _clear_web_cache_if_new_version(storage: Path):
         pass
 
 
-def _tray_image(name: str):
+def _logo_image():
     from PIL import Image
-    p = res("ui", "img", f"{name}.png")
-    im = Image.open(p).convert("RGBA")
-    bbox = im.getbbox()
-    if bbox:
-        im = im.crop(bbox)
-    side = max(im.size)
-    canvas = Image.new("RGBA", (side, side), (0, 0, 0, 0))
-    canvas.paste(im, ((side - im.width) // 2, (side - im.height) // 2), im)
-    return canvas.resize((64, 64), Image.NEAREST)
+    return Image.open(res("icono", "icono.png")).convert("RGBA").resize((64, 64), Image.LANCZOS)
 
 
 def main():
     if sys.platform == "win32":
         try:
             import ctypes
-            ctypes.windll.shell32.SetCurrentProcessExplicitAppUserModelID("xaowikuku.ClaudePresence")
+            ctypes.windll.shell32.SetCurrentProcessExplicitAppUserModelID("xaowikuku.FreePresence")
         except Exception:
             pass
     after_update = "--after-update" in sys.argv     # el instalador nos abre tras una actualización automática
@@ -297,6 +283,7 @@ def main():
         lang = system.installer_lang()
         if lang:
             cfg.set_lang(lang)
+    system.migrate_autostart()                 # venimos de ClaudePresence: pasa su entrada de inicio a FreePresence
     if cfg.get("autostart"):
         system.set_autostart(True)             # refresca la ruta si la app se movió
     service = Service(cfg)
@@ -307,7 +294,7 @@ def main():
 
     start_hidden = start_hidden and bool(cfg.get("startMinimized"))
     window = webview.create_window(
-        "Claude Presence", url=str(res("ui", "index.html")), js_api=api, width=1120, height=740,
+        "FreePresence", url=str(res("ui", "index.html")), js_api=api, width=1120, height=740,
         min_size=(940, 640), background_color="#141416", hidden=start_hidden)
     api._window = window
 
@@ -317,7 +304,7 @@ def main():
             window.restore()
         except Exception:
             pass
-        system.bring_to_front("Claude Presence")
+        system.bring_to_front("FreePresence")
 
     def quit_app():
         api._quitting = True
@@ -367,22 +354,13 @@ def main():
         pystray.Menu.SEPARATOR,
         pystray.MenuItem(lambda _i: tr("quit"), lambda *_: quit_app()),
     )
-    tray = pystray.Icon("ClaudePresence", _tray_image("clawd_vebien"), "Claude Presence", menu)
+    tray = pystray.Icon("FreePresence", _logo_image(), "FreePresence", menu)
     tray.run_detached()
 
     def tray_loop():
-        last = None
         while not service._stop.wait(2):
-            s = service.snapshot()
-            name = MOOD_ICON.get(s.get("mood")) if s["code"] == "active" else CODE_ICON.get(s["code"], "clawd_vebien")
-            if name != last:
-                try:
-                    tray.icon = _tray_image(name)
-                    last = name
-                except Exception:
-                    pass
             try:
-                tray.title = "Claude Presence · " + status_label()
+                tray.title = "FreePresence · " + status_label()
                 tray.update_menu()
             except Exception:
                 pass
@@ -417,7 +395,7 @@ def main():
     storage.mkdir(parents=True, exist_ok=True)
     _clear_web_cache_if_new_version(storage)
     # Puerto propio y libre: sin http_port, pywebview usa siempre el 42001, el mismo que FollowLog,
-    # y entonces la ventana de FollowLog acababa mostrando la interfaz de Claude Presence.
+    # y entonces la ventana de FollowLog acababa mostrando la interfaz de FreePresence.
     webview.start(debug=False, private_mode=False, storage_path=str(storage), http_port=_free_port())
     counter.stop()
     service.stop()

@@ -41,7 +41,7 @@ DEFAULTS = {
     "showProject": True,
     "showModel": True,
     "largeImage": "claude",
-    "largeText": "Claude Presence",
+    "largeText": "FreePresence",
     "showSmall": True,
     "smallWorking": "claude_code",
     "smallSubagents": "claude_work",
@@ -139,6 +139,9 @@ class Config:
                     raw["buttonLabel"] = OLD_BUTTON_LABELS[raw["buttonLabel"]]
                 if raw.get("buttonUrl") in OLD_BUTTON_URLS:
                     raw.pop("buttonUrl")
+                # Imagen grande con el nombre antiguo sin tocar: pasar al nuevo nombre de la app.
+                if raw.get("largeText") == "Claude Presence":
+                    raw["largeText"] = "FreePresence"
                 # Antes el texto propio usaba las líneas de Claude: quien las personalizó y mostraba su texto
                 # sin Claude («Ocultar si no hay nada» apagado) conserva ese texto como texto propio.
                 if "ownDetails" not in raw and raw.get("hideWhenNothing") is False:
