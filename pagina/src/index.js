@@ -19,6 +19,12 @@ const DESCARGAS_ACTIVAS = true;
 // Al publicar una version nueva, anadirla aqui arriba y redesplegar.
 const FALLBACK_RELEASES = [
   {
+    version: "1.6.0",
+    date: "2026-12-18T00:08:00Z",
+    es: ["Nuevo: racha de días con presencia en Inicio, con llama animada, récord y la semana", "Nuevo: pestaña Música rediseñada con artistas más escuchados (foto, reproducciones y horas) y últimas canciones", "Nuevo: filtros del historial de juegos: Hoy, 3 días, Semana, Mes, Año y Total (se recuerda el elegido)", "Nuevo: con «Mostrar horas totales» el historial y la presencia cuentan también las horas de Steam", "Nuevo: la vista previa alterna ejemplos reales (tus juegos y tu última canción) cuando no hay nada que mostrar", "Mejora: logo de Apple Music más grande y centrado en Discord", "Arreglo: portadas de música incorrectas: ahora solo se usa la que coincide en título y artista", "Mejora: menos memoria y CPU: la ventana se cierra al ir a la bandeja, escaneo más espaciado en reposo y animaciones en pausa al minimizar", "Mejora: ventana de tamaño fijo y scroll de la rueda más fluido", "Seguridad: el actualizador exige la suma SHA-256 y solo descarga desde GitHub; cabeceras de seguridad en la página y contador sin sal fija"],
+    en: ["New: day streak with presence on Home, with an animated flame, your record and the week", "New: redesigned Music tab with top artists (photo, plays and hours) and recent songs", "New: game history filters: Today, 3 days, Week, Month, Year and Total (your choice is remembered)", "New: with \"Show total game hours\" on, history and presence also count your Steam hours", "New: the preview alternates real examples (your games and last song) when there is nothing to show", "Improved: bigger, centered Apple Music logo on Discord", "Fix: wrong song covers: only a cover matching title and artist is used now", "Improved: less memory and CPU: the window closes when sent to the tray, spaced-out scanning at rest and animations paused when minimized", "Improved: fixed window size and smoother mouse-wheel scrolling", "Security: the updater requires the SHA-256 checksum and only downloads from GitHub; security headers on the site and no fixed salt in the counter"],
+  },
+  {
     version: "1.5.1",
     date: "2026-12-17T15:15:00Z",
     es: ["Cambio: las horas de Steam se actualizan cada 5 min y al cerrar un juego (antes cada 6 h)"],

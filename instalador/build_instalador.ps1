@@ -1,6 +1,8 @@
 ﻿# Genera el instalador de FreePresence.
 # Requisitos: Python 3.11+, `pip install -r requirements-dev.txt` e Inno Setup 6.
 # Uso:  powershell -ExecutionPolicy Bypass -File instalador\build_instalador.ps1
+# -SinPruebas: no corre las pruebas (publicar.ps1 ya las corrió antes).
+param([switch]$SinPruebas)
 $ErrorActionPreference = 'Stop'
 $root = Split-Path -Parent $PSScriptRoot
 Set-Location $root
@@ -16,9 +18,11 @@ $html = [IO.File]::ReadAllText($idx)
 $html = [regex]::Replace($html, '\?v=[0-9.]+"', "?v=$ver`"")
 [IO.File]::WriteAllText($idx, $html, (New-Object Text.UTF8Encoding $false))
 
-Write-Host 'Pruebas...'
-python -m pytest -q tests
-if ($LASTEXITCODE -ne 0) { throw 'Las pruebas fallaron' }
+if (-not $SinPruebas) {
+  Write-Host 'Pruebas...'
+  python -m pytest -q tests
+  if ($LASTEXITCODE -ne 0) { throw 'Las pruebas fallaron' }
+}
 
 Remove-Item "$root\build" -Recurse -Force -ErrorAction SilentlyContinue
 Write-Host 'PyInstaller...'
