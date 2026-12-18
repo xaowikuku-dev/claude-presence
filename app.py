@@ -22,7 +22,7 @@ import urllib.request
 import webbrowser
 from pathlib import Path
 
-from core import system
+from core import backup, system
 from core.config import DEFAULT_CLIENT_ID, Config, data_dir
 from core.counter import Counter
 from core.diagnostics import build_report
@@ -34,11 +34,13 @@ TRAY_TEXT = {
     "es": {"open": "Abrir FreePresence", "refresh": "Actualizar ahora", "enabled": "Presencia activada",
            "autostart": "Iniciar con Windows", "quit": "Salir",
            "active": "Mostrando actividad", "paused": "Pausado", "nothing": "Nada que mostrar",
-           "discord_off": "Discord no detectado", "starting": "Iniciando…", "stopped": "Detenido"},
+           "discord_off": "Discord no detectado", "starting": "Iniciando…", "stopped": "Detenido",
+           "dnd": "No molestar"},
     "en": {"open": "Open FreePresence", "refresh": "Refresh now", "enabled": "Presence enabled",
            "autostart": "Start with Windows", "quit": "Quit",
            "active": "Showing activity", "paused": "Paused", "nothing": "Nothing to show",
-           "discord_off": "Discord not detected", "starting": "Starting…", "stopped": "Stopped"},
+           "discord_off": "Discord not detected", "starting": "Starting…", "stopped": "Stopped",
+           "dnd": "Do not disturb"},
 }
 
 def res(*parts) -> Path:
@@ -110,7 +112,7 @@ class Api:
         return self._service.preview(patch)
 
     def diagnostics(self):
-        return build_report(self._service, self._cfg.all())
+        return build_report(self._service, self._cfg.all(), APP_VERSION)
 
     def reset_config(self):
         cfg = self._cfg.reset()
@@ -143,6 +145,74 @@ class Api:
     def clear_game_stats(self):
         self._service.clear_game_stats()
         return self._service.game_stats()
+
+    def get_usage(self, rng=None):
+        """Estadísticas de uso (Avanzado): presencia por día, juegos, artistas y racha del periodo."""
+        return self._service.usage_summary(rng)
+
+    # ---- copia de seguridad e imágenes (Avanzado) ----
+    def _dialog(self, save, **kw):
+        """Cuadro de Windows para guardar/abrir un archivo: devuelve la ruta o None si se cancela."""
+        if not self._window:
+            return None
+        import webview
+        try:
+            kind = webview.FileDialog.SAVE if save else webview.FileDialog.OPEN
+        except AttributeError:               # pywebview antiguo
+            kind = webview.SAVE_DIALOG if save else webview.OPEN_DIALOG
+        try:
+            r = self._window.create_file_dialog(kind, **kw)
+        except Exception:
+            return None
+        if not r:
+            return None
+        return str(r[0] if isinstance(r, (list, tuple)) else r)
+
+    def export_backup(self):
+        """Guarda la configuración y los historiales (juegos, música, racha) en un .zip que eliges."""
+        dest = self._dialog(True, save_filename=backup.default_name(), file_types=("Zip (*.zip)",))
+        if not dest:
+            return {"ok": False, "cancelled": True}
+        if not dest.lower().endswith(".zip"):
+            dest += ".zip"
+        self._service.flush_data()
+        return backup.export_zip(data_dir(), dest, APP_VERSION)
+
+    def import_backup(self):
+        """Restaura una copia de seguridad: valida el .zip, guarda antes lo actual en «backups» y vuelve a leer todo."""
+        src = self._dialog(False, file_types=("Zip (*.zip)",))
+        if not src:
+            return {"ok": False, "cancelled": True}
+        r = backup.read_zip(src)
+        if not r["ok"]:
+            return r
+        keep = {k: self._cfg.get(k) for k in backup.KEEP_LOCAL}
+        self._service.flush_data()
+        done = self._service.replace_data(lambda: backup.apply_import(data_dir(), r["files"]))
+        self._cfg.reload()
+        self._cfg.update(keep)
+        system.set_autostart(bool(self._cfg.get("autostart")))
+        self._service.refresh()
+        return {"ok": True, "files": done, "config": self._cfg.all()}
+
+    def save_png(self, data_url, name="FreePresence-resumen.png"):
+        """Guarda la imagen de «Compartir resumen» (data:image/png;base64,…) donde elijas."""
+        raw = _png_bytes(data_url)
+        if raw is None:
+            return {"ok": False, "error": "bad"}
+        dest = self._dialog(True, save_filename=str(name)[:80], file_types=("PNG (*.png)",))
+        if not dest:
+            return {"ok": False, "cancelled": True}
+        try:
+            Path(dest if dest.lower().endswith(".png") else dest + ".png").write_bytes(raw)
+        except OSError as e:
+            return {"ok": False, "error": str(e)}
+        return {"ok": True}
+
+    def copy_png(self, data_url):
+        """Copia la imagen al portapapeles de Windows."""
+        raw = _png_bytes(data_url)
+        return {"ok": raw is not None and system.copy_image_to_clipboard(raw)}
 
     # ---- sistema ----
     def open_url(self, url):
@@ -267,6 +337,19 @@ class Api:
     def quit_app(self):
         if self._on_quit:
             self._on_quit()
+
+
+def _png_bytes(data_url):
+    """Bytes de un PNG que viene como data URL; None si no es un PNG válido o es demasiado grande."""
+    import base64
+    m = re.fullmatch(r"data:image/png;base64,([A-Za-z0-9+/=]+)", str(data_url or ""))
+    if not m or len(m.group(1)) > 14_000_000:
+        return None
+    try:
+        raw = base64.b64decode(m.group(1), validate=True)
+    except ValueError:
+        return None
+    return raw if raw[:8] == b"\x89PNG\r\n\x1a\n" else None
 
 
 def _trusted_download_host(url) -> bool:

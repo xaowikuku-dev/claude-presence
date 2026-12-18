@@ -4,6 +4,7 @@ import json
 import os
 import re
 import sys
+import time
 import urllib.request
 
 RUN_KEY = r"Software\Microsoft\Windows\CurrentVersion\Run"
@@ -216,3 +217,59 @@ def release_history(repo: str, timeout=6):
                     "date": rel.get("published_at") or rel.get("created_at") or "", "notes": es, "notesEn": en})
     out.sort(key=lambda x: parse_version(x["version"]), reverse=True)
     return {"ok": True, "releases": out}
+
+
+def battery_status():
+    """(porcentaje, conectado_a_corriente) o None si el equipo no tiene batería (o no se puede saber)."""
+    if sys.platform != "win32":
+        return None
+    try:
+        class _SPS(ctypes.Structure):
+            _fields_ = [("ACLineStatus", ctypes.c_ubyte), ("BatteryFlag", ctypes.c_ubyte),
+                        ("BatteryLifePercent", ctypes.c_ubyte), ("SystemStatusFlag", ctypes.c_ubyte),
+                        ("BatteryLifeTime", ctypes.c_ulong), ("BatteryFullLifeTime", ctypes.c_ulong)]
+        st = _SPS()
+        if not ctypes.windll.kernel32.GetSystemPowerStatus(ctypes.byref(st)):
+            return None
+        if st.BatteryFlag == 128 or st.BatteryLifePercent > 100:      # sin batería / desconocido
+            return None
+        return int(st.BatteryLifePercent), st.ACLineStatus == 1
+    except Exception:
+        return None
+
+
+def copy_image_to_clipboard(png: bytes) -> bool:
+    """Pone un PNG en el portapapeles de Windows (formato DIB, el que entienden Paint, Discord, WhatsApp…)."""
+    if sys.platform != "win32":
+        return False
+    try:
+        import io
+        from PIL import Image
+        buf = io.BytesIO()
+        Image.open(io.BytesIO(png)).convert("RGB").save(buf, "BMP")
+        dib = buf.getvalue()[14:]                      # el DIB es el BMP sin su cabecera de archivo (14 bytes)
+        u32, k32 = ctypes.windll.user32, ctypes.windll.kernel32
+        k32.GlobalAlloc.restype = ctypes.c_void_p
+        k32.GlobalLock.restype = ctypes.c_void_p
+        k32.GlobalLock.argtypes = [ctypes.c_void_p]
+        k32.GlobalUnlock.argtypes = [ctypes.c_void_p]
+        u32.SetClipboardData.argtypes = [ctypes.c_uint, ctypes.c_void_p]
+        h = k32.GlobalAlloc(0x0002, len(dib))          # GMEM_MOVEABLE
+        if not h:
+            return False
+        p = k32.GlobalLock(h)
+        ctypes.memmove(p, dib, len(dib))
+        k32.GlobalUnlock(h)
+        for _ in range(10):                            # el portapapeles puede estar ocupado un instante
+            if u32.OpenClipboard(None):
+                break
+            time.sleep(0.05)
+        else:
+            return False
+        try:
+            u32.EmptyClipboard()
+            return bool(u32.SetClipboardData(8, h))    # CF_DIB
+        finally:
+            u32.CloseClipboard()
+    except Exception:
+        return False

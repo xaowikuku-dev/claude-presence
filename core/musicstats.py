@@ -21,7 +21,7 @@ SAVE_EVERY = 60
 MAX_LISTENS = 6000
 MAX_ART = 400_000      # bytes
 ART_RETRY = 3600       # si falla la búsqueda de la foto, se reintenta pasada 1 h
-RANGE_DAYS = {"week": 7, "month": 30, "year": 365}      # «total» = sin filtro
+RANGE_DAYS = {"today": 1, "week": 7, "month": 30, "year": 365}      # «total» = sin filtro
 UA = {"User-Agent": "FreePresence"}
 
 

@@ -16,6 +16,8 @@ from pathlib import Path
 
 import psutil
 
+from . import epic as epic_mod
+
 UA = {"User-Agent": "FreePresence"}
 DETECTABLE_URL = "https://discord.com/api/v9/applications/detectable"
 RPC_URL = "https://discord.com/api/v9/applications/{}/rpc"
@@ -26,8 +28,8 @@ PLAYER_APP_IDS = {"apple": 1108187390, "spotify": 324684580, "youtube": 10174924
                   "deezer": 292738169, "tidal": 913943275, "amazon": 510855668}
 
 # Logos propios (el icono actual de la App Store de Apple Music ya no es el rojo de siempre).
-# apple-music-2.png: recortado y centrado para el círculo pequeño de Discord (el archivo viejo se conserva para las versiones anteriores).
-PLAYER_LOGO_OVERRIDE = {"apple": "https://claude-presence.willig.workers.dev/img/apple-music-2.png"}
+# apple-music-3.png: recortado, centrado y nota al 52 % para el círculo pequeño de Discord (los archivos -2 y viejo se conservan para versiones anteriores).
+PLAYER_LOGO_OVERRIDE = {"apple": "https://claude-presence.willig.workers.dev/img/apple-music-3.png"}
 
 # Ejecutables que nunca cuentan como juego aunque estén en la lista de Discord.
 IGNORE_EXES = {"freepresence.exe", "claudepresence.exe", "claude.exe", "discord.exe", "discordcanary.exe", "discordptb.exe",
@@ -104,8 +106,11 @@ def visible_window_pids():
 
 
 class Games:
-    def __init__(self, data_dir: Path, fetch=_get_json, clock=time.time):
+    def __init__(self, data_dir: Path, fetch=_get_json, clock=time.time, epic_dir=None):
         self.dir = Path(data_dir)
+        self._epic_dir = epic_dir
+        self._epic = (0.0, [])          # (cuándo se leyó, juegos de Epic): se relee cada 5 min
+        self._names = None              # nombre normalizado -> id de Discord (para el logo de los juegos de Epic)
         self.fetch = fetch
         self.clock = clock
         self._lock = threading.Lock()
@@ -166,6 +171,7 @@ class Games:
             idx = build_index(self.fetch(DETECTABLE_URL, 60))
             if idx:
                 self._idx = idx
+                self._names = None
                 self._save(self._idx_path(), idx)
         except Exception:
             pass
@@ -176,8 +182,9 @@ class Games:
     # ---------- juego abierto ----------
     def running(self):
         """{id, name, icon, start, exe} del juego abierto (con ventana visible), o None."""
-        idx = self._idx
-        if not idx:
+        idx = self._idx or {}
+        epic = self._epic_games()
+        if not idx and not epic:
             return None
         theirs = None
         try:
@@ -185,6 +192,8 @@ class Games:
             for p in psutil.process_iter(["name", "exe"]):
                 info = p.info
                 m = match_process(idx, info.get("name"), info.get("exe") or "")
+                if not m and epic:
+                    m = self._match_epic(epic, info.get("exe") or "")
                 if not m:
                     continue
                 # Procesos en segundo plano (Roblox con --launch-to-tray, lanzadores) no son "jugar".
@@ -198,13 +207,33 @@ class Games:
             self._seen.clear()
             return None
         (gid, name), exe = theirs
-        icon = self.icon(gid)
+        icon = "" if str(gid).startswith("epic:") else self.icon(gid)
         now = int(self.clock())
         start = self._seen.setdefault(gid, now)
         for k in list(self._seen):
             if k != gid:
                 self._seen.pop(k, None)
         return {"id": gid, "name": name, "icon": icon, "start": start, "exe": exe}
+
+    # ---------- Epic Games ----------
+    def _epic_games(self):
+        ts, items = self._epic
+        now = self.clock()
+        if now - ts > 300:
+            items = epic_mod.load_manifests(self._epic_dir)
+            self._epic = (now, items)
+        return items
+
+    def _match_epic(self, epic, exe_path):
+        """(id, nombre) de un juego de Epic. Si Discord conoce el juego por su nombre, se usa su id (y así su logo)."""
+        m = epic_mod.match_exe(epic, exe_path)
+        if not m:
+            return None
+        app, name = m
+        if self._names is None and self._idx:
+            self._names = {_norm(n): i for lst in self._idx.values() for i, n, _p in lst}
+        gid = (self._names or {}).get(_norm(name))
+        return (gid, name) if gid else ("epic:" + app, name)
 
     def icon(self, gid: str) -> str:
         if gid in self._icons:

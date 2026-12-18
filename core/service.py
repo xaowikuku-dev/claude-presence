@@ -1,22 +1,29 @@
 """Servicio de fondo: revisa juego, música y Claude (opcional) y mantiene la actividad de Discord."""
+import random
 import threading
 import time
 
 from . import media as media_mod
+from . import system as system_mod
+from . import usage as usage_mod
 from . import steam as steam_mod
 from .config import Config
 from .detect import Detector
 from .discord import Rpc
-from .presence import build_free_activity, build_own_activity
+from .presence import build_free_activity, build_own_activity, fmt_duration
 
 
 class Service:
-    def __init__(self, cfg: Config, detector=None, rpc=None, media_fn=None, clock=time.time, games=None, stats=None, music=None, streak=None):
+    def __init__(self, cfg: Config, detector=None, rpc=None, media_fn=None, clock=time.time, games=None, stats=None, music=None, streak=None,
+                 battery_fn=None, rng=None):
         self.cfg = cfg
         self.games = games
         self.stats = stats
         self.music = music
         self.streak = streak
+        self.battery_fn = battery_fn or system_mod.battery_status
+        self._bat = (-1e9, None)            # (cuándo se leyó la batería, resultado): se lee cada 30 s
+        self._rng = rng or random.Random()
         self._idle_ticks = 0                # revisiones seguidas sin nada que mostrar (para espaciar el escaneo)
         self.detector = detector or Detector()
         self.rpc = rpc or Rpc()
@@ -87,7 +94,50 @@ class Service:
         """Segundos hasta la próxima revisión: lo normal (Avanzado) y, tras un rato sin nada que mostrar, 3 veces más
         (máximo 15 s) para gastar menos CPU en reposo. «Actualizar ahora» y los cambios de Claude despiertan al instante."""
         base = self.cfg.get("updateSeconds")
+        if self.cfg.get("batterySaver") and self._low_battery():
+            base = max(base, 15)                       # Ahorro automático con batería baja
         return min(max(base, base * 3), max(base, 15)) if self._idle_ticks >= 6 else base
+
+    def _low_battery(self):
+        """Batería por debajo del 20 % y sin cargador (se mira cada 30 s)."""
+        now = self.clock()
+        if now - self._bat[0] > 30:
+            try:
+                self._bat = (now, self.battery_fn())
+            except Exception:
+                self._bat = (now, None)
+        st = self._bat[1]
+        return bool(st and st[0] < 20 and not st[1])
+
+    def in_dnd(self, cfg=None, now=None):
+        """«No molestar por horario»: dentro de la franja elegida (puede cruzar la medianoche) Discord no muestra nada."""
+        cfg = cfg or self.cfg.all()
+        if not cfg.get("dndEnabled"):
+            return False
+        a, b = _minutes(cfg.get("dndFrom"), 0), _minutes(cfg.get("dndTo"), 420)
+        if a == b:
+            return False
+        lt = time.localtime(self.clock() if now is None else now)
+        cur = lt.tm_hour * 60 + lt.tm_min
+        return a <= cur < b if a < b else (cur >= a or cur < b)
+
+    def flush_data(self):
+        """Guarda ya los historiales en disco (antes de exportar o importar una copia de seguridad)."""
+        now = self.clock()
+        with self._lock:
+            for st in (self.stats, self.music, self.streak):
+                try:
+                    if st is not None:
+                        st.close(now)
+                except Exception:
+                    pass
+
+    def replace_data(self, fn):
+        """Cambia los archivos de datos (importar copia) sin que el servicio vuelva a guardar lo viejo encima."""
+        with self._lock:
+            r = fn()
+            self.stats = self.music = self.streak = None      # se vuelven a leer del disco al usarlos
+            return r
 
     def _liveness_loop(self):
         """Segundo reloj, más rápido: comprueba que Claude sigue abierto y limpia Discord al cerrarlo."""
@@ -161,7 +211,7 @@ class Service:
             # Ojos del panel «Conexiones»: una fuente oculta no llega a Discord (pero se sigue viendo aquí).
             st = None if hid.get("claude") else st_raw
             np = None if hid.get("music") else np_raw
-            self._tick_free(cfg, st, np, now, hid)
+            self._tick_free(cfg, st, np, now, hid, self.in_dnd(cfg, now))
             self._track(np_raw, st_raw, self.rt.get("code") == "active", now, cfg)
             busy = bool(self.rt.get("game") or np_raw or st_raw or self.rt.get("code") == "active")
             self._idle_ticks = 0 if busy else self._idle_ticks + 1
@@ -216,6 +266,13 @@ class Service:
 
     def streak_summary(self):
         return self._streak().summary(self.clock())
+
+    def usage_summary(self, rng=None):
+        """Estadísticas de uso (Avanzado): presencia por día, juegos y artistas del periodo, racha. El filtro se recuerda."""
+        if rng is not None and rng in usage_mod.RANGES and rng != self.cfg.get("usageRange"):
+            self.cfg.update({"usageRange": rng})
+        return usage_mod.summary(self._streak(), self._stats(), self._music(), self.cfg.get("usageRange"), self.clock(),
+                                 steam=self._steam_total())
 
     def game_stats(self, rng=None):
         """Historial de juegos para la pestaña Juegos (filtro de periodo recordado en la configuración)."""
@@ -321,7 +378,7 @@ class Service:
                 return False
         return True
 
-    def _tick_free(self, cfg, st, np, now, hid=None):
+    def _tick_free(self, cfg, st, np, now, hid=None, dnd=False):
         """Presence Libre: juego > Claude (si está activado, con la música) > música > texto propio. El nombre cambia solo."""
         games = self._games()
         game_raw = games.running() if cfg.get("freeGames", True) else None
@@ -336,13 +393,20 @@ class Service:
             self.rt["gameNow"] = ({"name": game_raw.get("name") or "", "icon": game_raw.get("icon") or "",
                                    "exe": game_raw.get("exe") or ""}
                                   if game_raw else None)
-        game = None if (hid or {}).get("game") else game_raw
+        priv = (cfg.get("gamePrivacy") or {}).get(str((game_raw or {}).get("name") or "").strip().lower())
+        game = None if ((hid or {}).get("game") or priv == "hide") else game_raw
+        if game and priv == "anon":
+            game = {**game, "anon": True, "icon": ""}        # «Jugando» sin nombre (el historial sigue guardando el juego)
         cover = logo = ""
         if np and cfg.get("freeCovers", True):
             cover = games.cover(np.get("title", ""), np.get("artist", ""))
         if np:
             logo = games.player_logo(np.get("platform") or "")
         self._set(game=game, cover=cover, logo=logo)
+        if dnd:                                              # No molestar: nada en Discord (el historial sigue igual)
+            self.clear_presence("dnd")
+            self._set(music=np, game=None, layersShown=[])
+            return
         det = st.as_dict() if st else None
         if st is None and not game and not np and cfg.get("hideWhenNothing", True):
             self.clear_presence("nothing")
@@ -354,7 +418,7 @@ class Service:
         if src != self._cur_source:
             self._cur_source = src
             self._start_unix = int(now)
-        total = self._stats().total_seconds(game["name"], steam=self._steam_total()) if game else None
+        total = self._stats().total_seconds(game["name"], steam=self._steam_total()) if game and not game.get("anon") else None
         act, mood = build_free_activity(det, cfg, self._stamp(np, now), game, cover, self._start_unix, now, logo=logo,
                                         game_total=total)
         if not act:
@@ -424,27 +488,94 @@ class Service:
         return {"activity": build_own_activity(cfg, start - 60), "mood": "own", "own": True, **extra}
 
     def _examples(self, cfg):
-        """Vista previa viva: si no hay nada que mostrar, ejemplos reales (tus juegos con su logo y horas, tu última
-        canción) respetando las opciones de la app. Vacío si aún no hay historial."""
-        out, now = [], self.clock()
+        """Vista previa viva: con nada que mostrar, 6 presence de ejemplo en orden al azar. Usan tus juegos, tu música y su
+        plataforma reales (un juego, una canción y una plataforma al azar, sin repetir seguidos); si aún no tienes
+        historial, 5 juegos y varias canciones de muestra. Respetan las opciones de la app."""
+        now, rnd, en = self.clock(), self._rng, self.cfg.lang() == "en"
         try:
-            if cfg.get("freeGames", True):
-                for g in self._stats().summary(limit=2, steam=self._steam_total())["top"]:
-                    game = {"id": "ex:" + g["name"], "name": g["name"], "icon": g.get("icon") or "", "start": int(now) - 25 * 60}
-                    act, mood = build_free_activity(None, cfg, None, game, "", int(now) - 60, now=now,
-                                                    game_total=g["periodSeconds"])
-                    if act:
-                        out.append({"activity": act, "mood": mood})
-            if cfg.get("showMusic", True):
-                from .games import PLAYER_LOGO_OVERRIDE
-                for x in self._music().summary(recent=1)["recent"][:1]:
-                    np = {"title": x["title"], "artist": x["artist"], "album": x["album"], "platform": x["platform"]}
-                    act, mood = build_free_activity(None, cfg, np, None, x["cover"], int(now) - 60, now=now,
-                                                    logo=PLAYER_LOGO_OVERRIDE.get(x["platform"], ""))
-                    if act:
-                        out.append({"activity": act, "mood": mood})
+            games = [{"name": g["name"], "icon": g.get("icon") or "", "total": g["totalSeconds"]}
+                     for g in self._stats().summary(limit=30, steam=self._steam_total())["top"]] if cfg.get("freeGames", True) else []
+            songs = [{"title": x["title"], "artist": x["artist"], "album": x["album"], "platform": x["platform"] or "apple",
+                      "cover": x["cover"]} for x in self._music().summary(rng="total", limit=0, recent=40)["recent"]
+                     ] if cfg.get("showMusic", True) else []
         except Exception:
-            return []
+            games, songs = [], []
+        if not games and cfg.get("freeGames", True):
+            games = [{"name": n, "icon": "img/demo/" + f, "total": h * 3600} for n, f, h in DEMO_GAMES]
+        if not songs and cfg.get("showMusic", True):
+            songs = [dict(x, album="", cover="") for x in DEMO_SONGS]
+        last = {"game": None, "song": None}
+
+        def pick(pool, kind):
+            if not pool:
+                return None
+            cands = [x for x in pool if x.get("name", x.get("title")) != last[kind]] or pool
+            x = rnd.choice(cands)
+            last[kind] = x.get("name", x.get("title"))
+            return x
+
+        def mk_np(song, with_progress=False):
+            if not song:
+                return None
+            np = {"title": song["title"], "artist": song["artist"], "album": song.get("album", ""), "platform": song["platform"]}
+            if with_progress:
+                dur, pos = rnd.randint(170, 240), rnd.randint(20, 120)
+                np.update(duration=dur, position=pos, tsStart=int(now) - pos, tsEnd=int(now) - pos + dur)
+            return np
+
+        def mk_game(g, total=False):
+            return {"id": "ex:" + g["name"], "name": g["name"], "icon": g["icon"], "start": int(now) - rnd.randint(8, 90) * 60}
+
+        def logo_of(np):
+            from .games import PLAYER_LOGO_OVERRIDE
+            return PLAYER_LOGO_OVERRIDE.get(np["platform"], "") if np else ""
+
+        def run(c, st, np, game, cover, total=None, own=False):
+            if own:
+                return build_own_activity(c, int(now) - 60), "own"
+            return build_free_activity(st, c, np, game, cover, int(now) - 60, now=now, logo=logo_of(np), game_total=total)
+
+        base = {**cfg, "showMusic": True, "musicWhileGaming": True, "freeCovers": True}
+        out = []
+
+        def add(kind, act_mood, game=None, song=None, np=None):
+            act, mood = act_mood
+            if act:
+                out.append({"activity": act, "mood": mood, "meta": {
+                    "kind": kind, "name": act.get("name") or "", "game": (game or {}).get("name", ""),
+                    "music": _song(np) if np else "", "platform": np["platform"] if np else ""}})
+
+        if games:
+            g = pick(games, "game")
+            sg = pick(songs, "song")
+            np = mk_np(sg)
+            add("game_music", run({**base, "showGameTotal": False}, None, np, mk_game(g), (sg or {}).get("cover", "")), g, sg, np)
+            g = pick(games, "game")
+            sg = pick(songs, "song")
+            np = mk_np(sg)
+            add("game_total", run({**base, "showGameTotal": True, "gameDetails": "", "gameState": ""}, None, np, mk_game(g),
+                                  (sg or {}).get("cover", ""), total=max(g["total"], 3600 * rnd.randint(2, 300))), g, sg, np)
+        if songs:
+            sg = pick(songs, "song")
+            np = mk_np(sg, True)
+            add("music", run(base, None, np, None, sg.get("cover", "")), None, sg, np)
+        if cfg.get("claudeEnabled", True):
+            sg = pick(songs, "song")
+            np = mk_np(sg)
+            st = {"source": "code", "status": "working", "model": "Opus 5.5", "project": "MyProject" if en else "MiProyecto",
+                  "subagents": 0, "sessions": 1}
+            add("claude", run(base, st, np, None, (sg or {}).get("cover", "")), None, sg, np)
+        if games:
+            g = pick(games, "game")
+            sg = pick(songs, "song")
+            np = mk_np(sg)
+            txt = {"gameDetails": "{game} · {time}", "gameState": "♪ {title} - {artist} · {platform}", "showGameTotal": False}
+            add("game_text", run({**base, **txt}, None, np, mk_game(g), (sg or {}).get("cover", "")), g, sg, np)
+        own = {**cfg, "ownName": "", "ownDetails": "My status" if en else "Mi estado", "ownState": "Hanging out" if en else "Pasando el rato",
+               "showButton": True, "buttonLabel": cfg.get("buttonLabel") or "Descargar Presence",
+               "buttonUrl": cfg.get("buttonUrl") or "https://claude-presence.willig.workers.dev", "showElapsed": True}
+        add("custom", run(own, None, None, None, "", own=True))
+        rnd.shuffle(out)
         return out
 
     def _game_preview(self, cfg, game, np, cover, logo):
@@ -452,7 +583,7 @@ class Service:
         now = self.clock()
         sample = not game
         if sample:
-            game = {"id": "sample", "name": "Minecraft", "icon": "", "start": int(now) - 25 * 60}
+            game = {"id": "sample", "name": "Minecraft", "icon": "img/demo/minecraft.png", "start": int(now) - 25 * 60}
             total = 120 * 3600                                  # ejemplo: 120 h
         else:
             try:
@@ -465,6 +596,25 @@ class Service:
         except Exception:
             act = None
         return {"activity": act, "sample": sample}
+
+
+def _minutes(hhmm, default):
+    try:
+        h, m = str(hhmm).split(":")
+        return int(h) * 60 + int(m)
+    except (ValueError, TypeError):
+        return default
+
+
+# Ejemplos de la vista previa (sin historial): juegos con su logo incluido en la app (ui/img/demo) y canciones de muestra.
+DEMO_GAMES = [("Fortnite", "fortnite.png", 86), ("Counter-Strike 2", "cs2.png", 120), ("Minecraft", "minecraft.png", 215),
+              ("Roblox", "roblox.png", 64), ("VALORANT", "valorant.png", 142)]
+DEMO_SONGS = [{"title": "Blinding Lights", "artist": "The Weeknd", "platform": "spotify"},
+              {"title": "Cruel Summer", "artist": "Taylor Swift", "platform": "apple"},
+              {"title": "Espresso", "artist": "Sabrina Carpenter", "platform": "spotify"},
+              {"title": "Dance The Night", "artist": "Dua Lipa", "platform": "youtube"},
+              {"title": "Monaco", "artist": "Bad Bunny", "platform": "apple"},
+              {"title": "HEYA", "artist": "IVE", "platform": "apple"}]
 
 
 # ---------- panel «Conexiones» ----------

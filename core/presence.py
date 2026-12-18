@@ -181,8 +181,11 @@ def build_free_activity(st, cfg, now_playing, game, cover, start_unix, now=None,
     if game:
         # Mientras juegas solo se muestra el juego y la música (Claude no aparece).
         gnp = np if cfg.get("musicWhileGaming", True) else None      # apagado: el juego va sin música
-        game_name = _cut(game["name"]) or "Game"
-        as_app = cfg.get("gameActivityName") == "app"
+        anon = bool(game.get("anon"))               # privacidad por juego: «Jugando» sin decir cuál
+        game_name = ("a game" if en else "un juego") if anon else (_cut(game["name"]) or "Game")
+        as_app = anon or cfg.get("gameActivityName") == "app"
+        if anon:
+            game_total = None
         act = {"activity_type": 0, "name": "FreePresence" if as_app else game_name, "start": int(game["start"])}
         own_d, own_s = str(cfg.get("gameDetails") or "").strip(), str(cfg.get("gameState") or "").strip()
         if own_d or own_s:                                          # texto propio al jugar: mandan sus líneas
@@ -206,8 +209,8 @@ def build_free_activity(st, cfg, now_playing, game, cover, start_unix, now=None,
         if not (own_d or own_s) and cfg.get("showGameTotal") and (game_total or 0) >= 60:
             tot = fmt_total(game_total, en)                         # horas totales: junto a lo que ya haya en la línea de estado
             act["state"] = _cut(act["state"] + " · " + tot) if act.get("state") else tot
-        act["large_image"] = game.get("icon") or cfg["largeImage"] or DEFAULT_LARGE_IMAGE
-        act["large_text"] = game_name
+        act["large_image"] = (game.get("icon") if not anon else "") or cfg["largeImage"] or DEFAULT_LARGE_IMAGE
+        act["large_text"] = "FreePresence" if anon else game_name
         if gnp and (logo or cover):
             act["small_image"] = logo or cover
             act["small_text"] = _cut(plat)

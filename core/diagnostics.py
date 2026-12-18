@@ -1,12 +1,14 @@
 """Texto de diagnóstico: qué ve la app ahora mismo."""
 import os
+import platform
+import sys
 import time
 
 from . import media
 from .detect import transcript_roots, window_list
 
 
-def build_report(service, cfg: dict) -> str:
+def build_report(service, cfg: dict, version: str = "") -> str:
     en = (cfg.get("ui") or {}).get("lang") == "en"
 
     def L(es, eng):
@@ -18,7 +20,11 @@ def build_report(service, cfg: dict) -> str:
     for name, pid, path in ps.claude_procs:
         names.append(f"  {name} (PID {pid})  {path or L('(sin acceso a la ruta)', '(path not accessible)')}")
     lines = [
-        "FreePresence · " + L("diagnóstico", "diagnostics") + "  " + time.strftime("%Y-%m-%d %H:%M:%S"),
+        "FreePresence " + (f"v{version} " if version else "") + "· " + L("diagnóstico", "diagnostics") + "  " + time.strftime("%Y-%m-%d %H:%M:%S"),
+        f"Windows {platform.version()} · Python {platform.python_version()} · " + L("instalada", "installed") + f": {bool(getattr(sys, 'frozen', False))}",
+        L("Revisión cada", "Check every") + f" {cfg.get('updateSeconds')} s · " + L("ahorro con batería baja", "battery saver") + f": {cfg.get('batterySaver')}"
+        + " · " + L("no molestar", "do not disturb") + (f": {cfg.get('dndFrom')}–{cfg.get('dndTo')}" if cfg.get("dndEnabled") else ": " + L("no", "off")),
+        L("Juegos con privacidad", "Games with privacy") + f": {len(cfg.get('gamePrivacy') or {})}",
         "",
         L("Presencia activada", "Presence enabled") + f": {cfg['enabled']}",
         L("Discord conectado", "Discord connected") + f": {service.rpc.connected}  {service.rpc.user}",

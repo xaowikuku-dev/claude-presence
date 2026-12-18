@@ -1,6 +1,7 @@
 """Configuración guardada en %APPDATA%\\Claude Presence\\config.json (no se toca al actualizar)."""
 import json
 import os
+import re
 import threading
 from pathlib import Path
 
@@ -82,6 +83,19 @@ DEFAULTS = {
     "musicApps": {"apple": True, "spotify": True, "youtube": False, "deezer": False, "tidal": False,
                   "amazon": False, "browser": False, "other": False},
     "hiddenLayers": {"claude": False, "game": False, "music": False},  # ojos del panel Conexiones
+    "flameColor": "classic",        # «Tu llama» (menú de la tarjeta de Racha): color, efecto y fondo
+    "flameEffect": "sparks",
+    "cardBg": "normal",
+    "bgAll": False,                 # el fondo elegido cubre toda la app (no solo la tarjeta de Racha)
+    "dndEnabled": False,            # No molestar por horario: en esas horas Discord no muestra nada
+    "dndFrom": "00:00",
+    "dndTo": "07:00",
+    "gamePrivacy": {},              # privacidad por juego: {nombre en minúsculas: "anon" (Jugando sin nombre) | "hide" (no mostrar)}
+    "batterySaver": True,           # con batería baja y sin cargador, el escaneo pasa a «Ahorro» (15 s)
+    "usageRange": "week",           # periodo de «Estadísticas de uso»: today | week | month | year | total
+    "shareHideGames": False,        # «Compartir resumen»: ocultar nombres de juegos / artistas, mostrar racha
+    "shareHideArtists": False,
+    "shareStreak": True,
     "ui": {"lang": "es", "theme": "gray", "scale": "1", "motion": "full"},
     "tutorialDone": False,
     "onlineCounter": True,          # suma tus minutos a «Minutos Totales Globales» (solo números)
@@ -101,7 +115,12 @@ OLD_BUTTON_LABELS = {"Descargar Claude Presence": "Descargar Presence", "Get Cla
 OLD_BUTTON_URLS = {"https://github.com/xaowikuku-dev/claude-presence"}
 
 ENUMS = {"gameRange": ("today", "3d", "week", "month", "year", "total"),
-         "musicRange": ("week", "month", "year", "total")}
+         "musicRange": ("week", "month", "year", "total"),
+         "usageRange": ("today", "week", "month", "year", "total"),
+         "flameColor": ("classic", "amber", "blue", "green", "purple", "pink", "gold", "cosmic", "galaxy"),
+         "flameEffect": ("sparks", "halo", "aura", "embers", "glow"),
+         "cardBg": ("normal", "embers", "night", "fireflies", "galaxy")}
+_HHMM = re.compile(r"^([01]\d|2[0-3]):[0-5]\d$")
 
 LIMITS = {"updateSeconds": (2, 120), "livenessSeconds": (1, 60), "idleSeconds": (5, 900)}
 
@@ -127,8 +146,14 @@ def _coerce(key, value):
         if lo is not None:
             v = max(lo, min(hi, v))
         return v
+    if key == "gamePrivacy":
+        if not isinstance(value, dict):
+            return {}
+        return {str(k).strip().lower()[:100]: v for k, v in value.items() if v in ("anon", "hide") and str(k).strip()}
     if isinstance(default, str):
         v = "" if value is None else str(value)
+        if key in ("dndFrom", "dndTo"):
+            return v if _HHMM.match(v) else default
         if key in ENUMS and v not in ENUMS[key]:
             return default
         return v
@@ -187,6 +212,12 @@ class Config:
                 self._data["configVersion"] = CONFIG_VERSION
                 if ver < CONFIG_VERSION:            # las migraciones quedan guardadas: no se repiten
                     self.save()
+
+    def reload(self):
+        """Vuelve a leer config.json desde cero (tras importar una copia de seguridad)."""
+        with self._lock:
+            self._data = json.loads(json.dumps(DEFAULTS))
+            self.load()
 
     def save(self):
         with self._lock:

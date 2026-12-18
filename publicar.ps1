@@ -160,10 +160,10 @@ try {
     $malos = @($staged | Where-Object { $_ -match $prohibido })
     if ($malos.Count) { Gitx reset -q | Out-Null; throw "Commit cancelado, archivos personales: $($malos -join ', ')" }
     Gitx commit -q -m $msg | Out-Null
-    Gitx tag $tag | Out-Null
+    Gitx tag $tag HEAD | Out-Null
     $publicado = $true
-    Gitx push -q origin main | Out-Null
-    Gitx push -q origin $tag | Out-Null
+    Gitx push -q origin refs/heads/main:refs/heads/main | Out-Null
+    Gitx push -q origin "refs/tags/${tag}:refs/tags/${tag}" | Out-Null
     Ok "Commit $((Gitx rev-parse --short HEAD | Out-String).Trim()) y tag $tag subidos"
   }
 

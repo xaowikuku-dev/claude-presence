@@ -112,6 +112,11 @@ class Streak:
             return {"current": cur, "best": best, "todayDone": self._ok(today),
                     "todaySeconds": int(self._days.get(_key(today), 0)), "minSeconds": self.min_seconds, "week": week}
 
+    def seconds_by_day(self):
+        """{"AAAA-MM-DD": segundos con presencia} (copia), para las estadísticas de uso."""
+        with self._lock:
+            return dict(self._days)
+
     def clear(self):
         with self._lock:
             self._days, self._best, self._last = {}, 0, None

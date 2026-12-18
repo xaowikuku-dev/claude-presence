@@ -76,7 +76,7 @@ def test_pick_cover_matches_title_and_artist():
 
 
 def test_apple_logo_override_is_new_file():
-    assert games_mod.PLAYER_LOGO_OVERRIDE["apple"].endswith("/img/apple-music-2.png")
+    assert games_mod.PLAYER_LOGO_OVERRIDE["apple"].endswith("/img/apple-music-3.png")
 
 
 def test_music_stats(tmp_path):
@@ -186,9 +186,27 @@ def test_examples_respect_options(tmp_path):
     svc = Service(c, detector=object(), rpc=object(), media_fn=lambda *a: None, games=object(), stats=st, music=ms,
                   clock=lambda: NOW + 300)
     ex = svc._examples(c.all())
-    assert [e["activity"]["name"] for e in ex] == ["Game A", "Apple Music"]
-    c.update({"freeGames": False})
-    assert [e["activity"]["name"] for e in svc._examples(c.all())] == ["Apple Music"]
-    c.update({"showMusic": False, "freeGames": True, "showGameTotal": True})
-    ex = svc._examples(c.all())
-    assert len(ex) == 1 and "2 h" in ex[0]["activity"]["state"]
+    kinds = sorted(e["meta"]["kind"] for e in ex)
+    assert kinds == ["claude", "custom", "game_music", "game_text", "game_total", "music"]
+    by = {e["meta"]["kind"]: e for e in ex}
+    assert by["game_music"]["activity"]["name"] == "Game A" and by["game_music"]["meta"]["platform"] == "apple"
+    assert by["music"]["activity"]["name"] == "Apple Music" and "end" in by["music"]["activity"]     # barra de progreso
+    assert by["claude"]["activity"]["name"] == "Claude Code"
+    assert "h" in by["game_total"]["activity"]["state"] and "Game A · " in by["game_text"]["activity"]["details"]
+    assert by["custom"]["activity"]["details"] == "Mi estado" and by["custom"]["activity"]["buttons"]
+    c.update({"freeGames": False, "claudeEnabled": False})
+    assert sorted(e["meta"]["kind"] for e in svc._examples(c.all())) == ["custom", "music"]
+    c.update({"showMusic": False, "freeGames": True, "claudeEnabled": True})
+    assert "music" not in [e["meta"]["kind"] for e in svc._examples(c.all())]
+
+
+def test_examples_without_history_use_demo_games_and_songs(tmp_path):
+    c = Config(tmp_path / "c.json")
+    svc = Service(c, detector=object(), rpc=object(), media_fn=lambda *a: None, games=object(), stats=GameStats(None),
+                  music=MusicStats(None), clock=lambda: NOW)
+    for _ in range(5):
+        ex = svc._examples(c.all())
+        assert len(ex) == 6
+        g = [e for e in ex if e["meta"]["kind"] == "game_music"][0]
+        assert g["meta"]["game"] in {"Fortnite", "Counter-Strike 2", "Minecraft", "Roblox", "VALORANT"}
+        assert g["activity"]["large_image"].startswith("img/demo/") and g["meta"]["music"]
