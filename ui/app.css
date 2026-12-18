@@ -330,3 +330,12 @@ html[data-bgall="1"] .prlist,html[data-bgall="1"] .sk-week{background:color-mix(
 .share-box{width:min(1000px,96vw)!important;max-height:92vh!important;display:grid;grid-template-columns:minmax(0,1fr) 300px;gap:22px;padding:18px!important;overflow:hidden!important}
 .sh-prev{overflow:auto;max-height:calc(92vh - 40px);border-radius:14px}.sh-prev canvas{display:block;width:100%;height:auto;border-radius:12px}
 .sh-side .opts{margin-bottom:10px}.sh-side .ghead .ibtn:hover{transform:none}
+
+.uchart.line{display:block;height:auto;padding:0;border:0;margin-bottom:22px}
+.uchart .lplot{position:relative;height:190px;margin:30px 8px 0;border-bottom:1px solid var(--line2)}
+.uchart .lplot svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible}
+.uchart .ld{position:absolute;width:8px;height:8px;margin:-4px 0 0 -4px;border-radius:50%;background:#14141a;border:2px solid #e8e6f0}
+.uchart .ld.pk{width:12px;height:12px;margin:-6px 0 0 -6px;background:#fff;border-color:#a78bfa}
+.uchart .ltip{position:absolute;transform:translate(-50%,-190%);background:#fff;color:#111;font-size:11px;font-weight:600;padding:3px 9px;border-radius:99px;white-space:nowrap;pointer-events:none}
+.uchart .llabs{position:relative;height:18px;margin:6px 8px 0}
+.uchart .llabs small{position:absolute;transform:translateX(-50%);font-size:11px;color:var(--muted,#8b8b99);white-space:nowrap}

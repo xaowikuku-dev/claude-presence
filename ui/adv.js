@@ -18,6 +18,13 @@ function pointName(p,rng){const d=p.key.length>7?dayOf(p.key):new Date(p.key+"-1
 const cap=x=>x.charAt(0).toUpperCase()+x.slice(1);
 
 /* ---------- estadísticas ---------- */
+function lineChart(u,rng,mx,n){const W=100,H=100,top=14,pts=u.series.map((p,i)=>[n>1?i/(n-1)*W:W/2,H-(p.seconds/mx)*(H-top)]);
+  const d=pts.map((p,i)=>(i?"L":"M")+p[0].toFixed(2)+" "+p[1].toFixed(2)).join(" ");
+  const dots=pts.map((p,i)=>{const s=u.series[i],pk=i===u.peak;return (pk||n<=14)?`<i class="ld${pk?" pk":""}${s.today?" td":""}" style="left:${p[0]}%;top:${p[1]}%" title="${P().esc(cap(pointName(s,rng)))} · ${dur(s.seconds)}"></i>`:""}).join("");
+  const pk=pts[u.peak],ps=u.series[u.peak];
+  const tip=ps&&ps.seconds?`<span class="ltip" style="left:${pk[0]}%;top:${pk[1]}%">${P().esc(cap(pointName(ps,rng)))} · ${dur(ps.seconds)}</span>`:"";
+  const labs=u.series.map((p,i)=>`<small style="left:${pts[i][0]}%">${label(p,rng,i,n)}</small>`).join("");
+  return `<div class="lplot"><svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="none"><defs><linearGradient id="lg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#a78bfa" stop-opacity=".35"/><stop offset="1" stop-color="#a78bfa" stop-opacity="0"/></linearGradient></defs><path d="${d} L ${W} ${H} L 0 ${H} Z" fill="url(#lg)"/><path d="${d}" fill="none" stroke="#e8e6f0" stroke-width="2" vector-effect="non-scaling-stroke" stroke-linejoin="round"/></svg>${dots}${tip}</div><div class="llabs">${labs}</div>`}
 function renderStats(){if(!$("#uRange"))return;const u=U,rng=(u&&u.range)||P().S().config.usageRange||"week";
   $$("#uRange [data-v]").forEach(b=>b.classList.toggle("on",b.dataset.v===rng));
   if(!u){return}
@@ -29,8 +36,8 @@ function renderStats(){if(!$("#uRange"))return;const u=U,rng=(u&&u.range)||P().S
    <div class="ut"><small>${T("us_streak")}</small><b class="y">${u.streak.current===1?T("us_day1"):T("us_days",{n:u.streak.current})}</b><em>${T("us_streak_d")}</em></div>`;
   $("#uChartT").textContent=T("us_chart")+" "+T(rng==="year"||rng==="total"?"us_chart_month":"us_chart_day");
   const mx=Math.max(1,...u.series.map(p=>p.seconds)),n=u.series.length;
-  $("#uChart").className="uchart n"+(n>14?"l":"s");
-  $("#uChart").innerHTML=u.presenceSeconds?u.series.map((p,i)=>`<div class="ub${i===u.peak?" pk":""}${p.today?" td":""}" title="${P().esc(cap(pointName(p,rng)))} · ${dur(p.seconds)}"><i style="height:${Math.max(p.seconds?3:0,Math.round(p.seconds/mx*100))}%"><span class="uv">${p.seconds&&(n<=14||i===u.peak)?short(p.seconds):""}</span></i><small>${label(p,rng,i,n)}</small></div>`).join(""):`<p class="gempty">${T("us_empty_chart")}</p>`;
+  $("#uChart").className="uchart line";
+  $("#uChart").innerHTML=u.presenceSeconds?lineChart(u,rng,mx,n):`<p class="gempty">${T("us_empty_chart")}</p>`;
   const gi=(url,name)=>/^(https:\/\/|data:image\/|img\/demo\/)/.test(url||"")?`<img src="${P().esc(url)}" alt="" onerror="this.remove()">`:P().esc((name||"?").trim().charAt(0).toUpperCase());
   $("#uGames").innerHTML=u.games.length?u.games.slice(0,5).map(g=>`<div class="glist big"><div class="gi">${gi(g.icon,g.name)}</div><div class="gt"><b>${P().esc(g.name)}</b><small>${g.sessions} ${T(g.sessions===1?"g_session":"g_sessions")}</small></div><div class="gr"><span class="gh2">${dur(g.seconds)}</span></div></div>`).join(""):`<p class="gempty">${T("us_empty_g")}</p>`;
   $("#uArtists").innerHTML=u.artists.length?u.artists.slice(0,5).map(a=>`<div class="glist big"><div class="gi round">${a.img&&/^data:image\//.test(a.img)?`<img src="${P().esc(a.img)}" alt="">`:P().esc((a.name||"?").charAt(0).toUpperCase())}</div><div class="gt"><b>${P().esc(a.name)}</b><small>${a.plays===1?P().t("mus_play"):T("us_plays_n",{n:a.plays})}</small></div><div class="gr"><span class="gh2 pk">${dur(a.seconds)}</span></div></div>`).join(""):`<p class="gempty">${T("us_empty_a")}</p>`;
