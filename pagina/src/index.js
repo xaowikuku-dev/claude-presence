@@ -19,6 +19,12 @@ const DESCARGAS_ACTIVAS = true;
 // Al publicar una version nueva, anadirla aqui arriba y redesplegar.
 const FALLBACK_RELEASES = [
   {
+    version: "1.7.1",
+    date: "2026-12-18T17:25:00Z",
+    es: ["Cambio: las estadísticas de uso de Avanzado ahora son un gráfico lineal, como el de «Compartir resumen»", "Cambio: se quita la tarjeta de Privacidad de Avanzado"],
+    en: ["Change: usage stats in Advanced now use a line chart, like \"Share summary\"", "Change: the Privacy card is removed from Advanced"],
+  },
+  {
     version: "1.7.0",
     date: "2026-12-18T17:21:00Z",
     es: ["Nuevo: «Tu llama» en la tarjeta de Racha: 9 llamas, efectos, fondos de tarjeta e hitos", "Nuevo: fondo personalizado en toda la app («Aplicar a toda la app»)", "Nuevo: la vista previa rota 6 ejemplos aleatorios con tus juegos y tu música, e incluye juegos de muestra", "Nuevo en Avanzado: copia de seguridad, diagnóstico, carpeta de datos, ahorro con batería baja, estadísticas de uso y «Compartir resumen»", "Nuevo: reconoce juegos de Epic Games por su nombre y logo", "Arreglo: logo de Apple Music mejor ajustado en Discord"],
