@@ -19,6 +19,12 @@ const DESCARGAS_ACTIVAS = true;
 // Al publicar una version nueva, anadirla aqui arriba y redesplegar.
 const FALLBACK_RELEASES = [
   {
+    version: "1.7.0",
+    date: "2026-12-18T17:21:00Z",
+    es: ["Nuevo: «Tu llama» en la tarjeta de Racha: 9 llamas, efectos, fondos de tarjeta e hitos", "Nuevo: fondo personalizado en toda la app («Aplicar a toda la app»)", "Nuevo: la vista previa rota 6 ejemplos aleatorios con tus juegos y tu música, e incluye juegos de muestra", "Nuevo en Avanzado: copia de seguridad, diagnóstico, carpeta de datos, ahorro con batería baja, estadísticas de uso y «Compartir resumen»", "Nuevo: reconoce juegos de Epic Games por su nombre y logo", "Arreglo: logo de Apple Music mejor ajustado en Discord"],
+    en: ["New: \"Your flame\" on the Streak card: 9 flames, effects, card backgrounds and milestones", "New: custom background across the whole app (\"Apply to the whole app\")", "New: the preview rotates 6 random examples with your games and music, plus sample games", "New in Advanced: backup, diagnostics, data folder, low-battery saver, usage stats and \"Share summary\"", "New: Epic Games titles are recognised by name and logo", "Fix: Apple Music logo fits better in Discord"],
+  },
+  {
     version: "1.6.0",
     date: "2026-12-18T00:08:00Z",
     es: ["Nuevo: racha de días con presencia en Inicio, con llama animada, récord y la semana", "Nuevo: pestaña Música rediseñada con artistas más escuchados (foto, reproducciones y horas) y últimas canciones", "Nuevo: filtros del historial de juegos: Hoy, 3 días, Semana, Mes, Año y Total (se recuerda el elegido)", "Nuevo: con «Mostrar horas totales» el historial y la presencia cuentan también las horas de Steam", "Nuevo: la vista previa alterna ejemplos reales (tus juegos y tu última canción) cuando no hay nada que mostrar", "Mejora: logo de Apple Music más grande y centrado en Discord", "Arreglo: portadas de música incorrectas: ahora solo se usa la que coincide en título y artista", "Mejora: menos memoria y CPU: la ventana se cierra al ir a la bandeja, escaneo más espaciado en reposo y animaciones en pausa al minimizar", "Mejora: ventana de tamaño fijo y scroll de la rueda más fluido", "Seguridad: el actualizador exige la suma SHA-256 y solo descarga desde GitHub; cabeceras de seguridad en la página y contador sin sal fija"],
