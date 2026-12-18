@@ -146,6 +146,9 @@ class Api:
         self._service.clear_game_stats()
         return self._service.game_stats()
 
+    def get_game_names(self):
+        return self._service.game_names()
+
     def get_usage(self, rng=None):
         """Estadísticas de uso (Avanzado): presencia por día, juegos, artistas y racha del periodo."""
         return self._service.usage_summary(rng)
@@ -220,6 +223,9 @@ class Api:
             webbrowser.open(url)
             return True
         return False
+
+    def open_logs_folder(self):
+        return self.open_data_folder()           # el registro de errores (error.log) vive en la carpeta de datos
 
     def open_data_folder(self):
         d = data_dir()

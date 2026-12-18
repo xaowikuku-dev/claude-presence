@@ -1,0 +1,56 @@
+/* Textos nuevos de la v1.7.0 (Tu llama, fondos, Avanzado, Compartir resumen, No molestar). Se suman a I18N de i18n.js. */
+(()=>{
+const es={
+live_dnd:"No molestar: Discord no muestra nada ahora",hero_dnd:"No molestar está activo",hero_dnd_d:"En este horario tu perfil queda limpio. Tu historial de juegos y música sigue guardándose.",
+pv_dnd:"No molestar: Discord no muestra nada en este horario.",pv_ex_tag:"Ejemplo",pv_ex_note:"Ejemplos con tus juegos y tu música (cambian solos). Cuando abras algo de verdad, saldrá en su lugar.",
+now_ex:"Actividad",now_ex_music:"Música",now_ex_plat:"Plataforma",now_ex_game:"Juego",
+/* Tu llama */
+fl_btn:"Tu llama",fl_menu_d:"Se desbloquea con tus días de racha.",fl_best:"Tu mejor racha: {n} días",fl_colors:"Colores de llama",fl_effects:"Efectos",fl_bgs:"Fondos de tarjeta",fl_hitos:"Hitos",
+fl_next:"Siguiente desbloqueo",fl_all:"¡Lo tienes todo desbloqueado!",fl_use:"Usar",fl_inuse:"En uso",fl_day:"día {n}",fl_free:"gratis",fl_prog:"{a}/{b} días",fl_left:"{n} días",fl_locked:"Se desbloquea con {n} días de racha.",
+fl_flame_of:"Llama {n}",fl_bgall:"Aplicar a toda la app",fl_bgall_d:"El fondo cubre todas las pestañas, con transición suave.",
+fl_c_classic:"Clásica",fl_c_amber:"Ámbar",fl_c_blue:"Azul",fl_c_green:"Verde",fl_c_purple:"Morada",fl_c_pink:"Rosa",fl_c_gold:"Dorada",fl_c_cosmic:"Cósmica",fl_c_galaxy:"Galaxia",
+fl_c_classic_f:"clásica",fl_c_amber_f:"ámbar",fl_c_blue_f:"azul",fl_c_green_f:"verde",fl_c_purple_f:"morada",fl_c_pink_f:"rosa",fl_c_gold_f:"dorada",fl_c_cosmic_f:"cósmica",fl_c_galaxy_f:"galaxia",
+fl_e_sparks:"Chispas",fl_e_sparks_d:"Partículas que suben",fl_e_halo:"Halo",fl_e_halo_d:"Brillo pulsante",fl_e_aura:"Aura",fl_e_aura_d:"Anillos de energía",fl_e_embers:"Lluvia de brasas",fl_e_embers_d:"Cae por la tarjeta",fl_e_glow:"Resplandor",fl_e_glow_d:"Destello suave de luz",
+fl_b_normal:"Normal",fl_b_embers:"Brasas",fl_b_night:"Noche",fl_b_fireflies:"Luciérnagas",fl_b_galaxy:"Galaxia",
+fl_m7:"1 semana",fl_m30:"1 mes",fl_m100:"100 días",fl_m365:"1 año",fl_unlocked_t:"¡Desbloqueaste algo nuevo!",
+/* Avanzado */
+adv_stats_t:"Estadísticas de uso",adv_stats_d:"Todo se calcula en tu PC. Nada se envía a internet.",adv_share:"Compartir resumen",
+us_presence:"Presencia activa",us_games:"Juegos jugados",us_songs:"Canciones",us_streak:"Racha",us_vs_prev:"{p} vs. periodo anterior",us_sessions_n:"{n} juegos distintos",us_plays_lead:"{a} lidera",us_plays_n:"{n} reproducciones",us_streak_d:"mostrando presencia",
+us_chart:"Horas con presencia",us_chart_day:"por día",us_chart_month:"por mes",us_top_games:"Juegos más jugados",us_top_artists:"Artistas más escuchados",us_empty_g:"Aún no hay juegos en este periodo.",us_empty_a:"Aún no hay música en este periodo.",us_empty_chart:"Todavía no hay horas con presencia en este periodo.",
+us_days:"{n} días",us_day1:"1 día",
+sh_t:"Compartir resumen",sh_d:"Se genera en tu PC. Nada se sube a internet.",sh_period:"Periodo",sh_hide_g:"Ocultar nombres de juegos",sh_hide_a:"Ocultar nombres de artistas",sh_streak:"Mostrar racha",sh_copy:"Copiar imagen",sh_save:"Guardar PNG",
+sh_title_today:"Mi día en FreePresence",sh_title_week:"Mi semana en FreePresence",sh_title_month:"Mi mes en FreePresence",sh_title_year:"Mi año en FreePresence",sh_title_total:"Mi tiempo en FreePresence",
+sh_top_games:"TOP JUEGOS",sh_top_artists:"TOP ARTISTAS",sh_made:"Hecho con FreePresence",sh_game_n:"Juego {n}",sh_artist_n:"Artista {n}",sh_copied:"Imagen copiada. Pégala donde quieras.",sh_copy_fail:"No se pudo copiar. Usa «Guardar PNG».",sh_saved:"Imagen guardada.",sh_empty:"Aún no hay datos en este periodo.",
+pr_t:"Privacidad",pr_d:"Qué se muestra y cuándo.",pr_dnd:"No molestar por horario",pr_dnd_d:"En este horario Discord no muestra nada (el historial sigue guardándose).",pr_from:"Desde",pr_to:"Hasta",
+pr_games_t:"Privacidad por juego",pr_games_d:"Elige cómo sale cada juego de tu historial en Discord.",pr_g_normal:"Normal",pr_g_anon:"«Jugando» sin nombre",pr_g_hide:"No mostrar",pr_g_empty:"Cuando juegues algo, aparecerá aquí para elegir su privacidad.",pr_g_add:"Escribe el nombre de un juego y pulsa Enter",
+pf_t:"Rendimiento",pf_d:"Cada cuánto se revisan tus apps (juego, música y Claude).",pf_fast:"Rápido · 2 s",pf_normal:"Normal · 5 s",pf_saver:"Ahorro · 15 s",pf_bat:"Ahorro automático con batería baja",pf_bat_d:"Pasa a «Ahorro» por debajo del 20 % si no está cargando.",
+dt_t:"Datos y diagnóstico",dt_d:"Copia de seguridad y ayuda.",dt_export:"Exportar copia",dt_import:"Importar",dt_report:"Copiar informe",dt_folder:"Abrir carpeta de datos y registros",
+dt_export_ok:"Copia guardada.",dt_export_nodata:"Aún no hay datos para guardar.",dt_export_fail:"No se pudo guardar la copia.",dt_import_q:"Se reemplazarán tu configuración y tus historiales por los de la copia. Antes se guarda lo actual en la carpeta «backups». ¿Importar?",dt_import_ok:"Copia importada.",dt_import_bad:"Ese archivo no es una copia de FreePresence.",dt_import_corrupt:"La copia está dañada.",dt_import_fail:"No se pudo importar.",dt_report_ok:"Informe copiado.",
+};
+const en={
+live_dnd:"Do not disturb: Discord shows nothing now",hero_dnd:"Do not disturb is on",hero_dnd_d:"During this schedule your profile stays clean. Your game and music history keeps being saved.",
+pv_dnd:"Do not disturb: Discord shows nothing during this schedule.",pv_ex_tag:"Example",pv_ex_note:"Examples with your games and your music (they change on their own). When you open something for real, it shows instead.",
+now_ex:"Activity",now_ex_music:"Music",now_ex_plat:"Platform",now_ex_game:"Game",
+fl_btn:"Your flame",fl_menu_d:"Unlocks with your streak days.",fl_best:"Your best streak: {n} days",fl_colors:"Flame colors",fl_effects:"Effects",fl_bgs:"Card backgrounds",fl_hitos:"Milestones",
+fl_next:"Next unlock",fl_all:"You have everything unlocked!",fl_use:"Use",fl_inuse:"In use",fl_day:"day {n}",fl_free:"free",fl_prog:"{a}/{b} days",fl_left:"{n} days",fl_locked:"Unlocks with a {n}-day streak.",
+fl_flame_of:"{n} flame",fl_bgall:"Apply to the whole app",fl_bgall_d:"The background covers every tab, with a smooth transition.",
+fl_c_classic:"Classic",fl_c_amber:"Amber",fl_c_blue:"Blue",fl_c_green:"Green",fl_c_purple:"Purple",fl_c_pink:"Pink",fl_c_gold:"Golden",fl_c_cosmic:"Cosmic",fl_c_galaxy:"Galaxy",
+fl_c_classic_f:"Classic",fl_c_amber_f:"Amber",fl_c_blue_f:"Blue",fl_c_green_f:"Green",fl_c_purple_f:"Purple",fl_c_pink_f:"Pink",fl_c_gold_f:"Golden",fl_c_cosmic_f:"Cosmic",fl_c_galaxy_f:"Galaxy",
+fl_e_sparks:"Sparks",fl_e_sparks_d:"Particles that rise",fl_e_halo:"Halo",fl_e_halo_d:"Pulsing glow",fl_e_aura:"Aura",fl_e_aura_d:"Rings of energy",fl_e_embers:"Ember rain",fl_e_embers_d:"Falls across the card",fl_e_glow:"Radiance",fl_e_glow_d:"Soft flash of light",
+fl_b_normal:"Normal",fl_b_embers:"Embers",fl_b_night:"Night",fl_b_fireflies:"Fireflies",fl_b_galaxy:"Galaxy",
+fl_m7:"1 week",fl_m30:"1 month",fl_m100:"100 days",fl_m365:"1 year",fl_unlocked_t:"You unlocked something new!",
+adv_stats_t:"Usage stats",adv_stats_d:"Everything is calculated on your PC. Nothing is sent to the internet.",adv_share:"Share summary",
+us_presence:"Active presence",us_games:"Games played",us_songs:"Songs",us_streak:"Streak",us_vs_prev:"{p} vs. previous period",us_sessions_n:"{n} different games",us_plays_lead:"{a} leads",us_plays_n:"{n} plays",us_streak_d:"showing presence",
+us_chart:"Hours with presence",us_chart_day:"per day",us_chart_month:"per month",us_top_games:"Most played games",us_top_artists:"Most listened artists",us_empty_g:"No games in this period yet.",us_empty_a:"No music in this period yet.",us_empty_chart:"No hours with presence in this period yet.",
+us_days:"{n} days",us_day1:"1 day",
+sh_t:"Share summary",sh_d:"It is made on your PC. Nothing is uploaded to the internet.",sh_period:"Period",sh_hide_g:"Hide game names",sh_hide_a:"Hide artist names",sh_streak:"Show streak",sh_copy:"Copy image",sh_save:"Save PNG",
+sh_title_today:"My day on FreePresence",sh_title_week:"My week on FreePresence",sh_title_month:"My month on FreePresence",sh_title_year:"My year on FreePresence",sh_title_total:"My time on FreePresence",
+sh_top_games:"TOP GAMES",sh_top_artists:"TOP ARTISTS",sh_made:"Made with FreePresence",sh_game_n:"Game {n}",sh_artist_n:"Artist {n}",sh_copied:"Image copied. Paste it anywhere.",sh_copy_fail:"Couldn't copy. Use «Save PNG».",sh_saved:"Image saved.",sh_empty:"No data in this period yet.",
+pr_t:"Privacy",pr_d:"What is shown and when.",pr_dnd:"Do not disturb by schedule",pr_dnd_d:"During this schedule Discord shows nothing (history keeps being saved).",pr_from:"From",pr_to:"To",
+pr_games_t:"Privacy per game",pr_games_d:"Choose how each game from your history shows on Discord.",pr_g_normal:"Normal",pr_g_anon:"«Playing» without a name",pr_g_hide:"Don't show",pr_g_empty:"When you play something, it will appear here so you can choose its privacy.",pr_g_add:"Type a game's name and press Enter",
+pf_t:"Performance",pf_d:"How often your apps are checked (game, music and Claude).",pf_fast:"Fast · 2 s",pf_normal:"Normal · 5 s",pf_saver:"Saver · 15 s",pf_bat:"Automatic saver on low battery",pf_bat_d:"Switches to «Saver» below 20 % when not charging.",
+dt_t:"Data and diagnostics",dt_d:"Backup and help.",dt_export:"Export backup",dt_import:"Import",dt_report:"Copy report",dt_folder:"Open data and logs folder",
+dt_export_ok:"Backup saved.",dt_export_nodata:"There is no data to save yet.",dt_export_fail:"Couldn't save the backup.",dt_import_q:"Your settings and histories will be replaced with the ones in the backup. What you have now is saved first in the «backups» folder. Import?",dt_import_ok:"Backup imported.",dt_import_bad:"That file isn't a FreePresence backup.",dt_import_corrupt:"The backup is damaged.",dt_import_fail:"Couldn't import.",dt_report_ok:"Report copied.",
+};
+Object.assign(I18N.es,es);Object.assign(I18N.en,en);
+})();

@@ -1,8 +1,8 @@
 <!DOCTYPE html>
 <html lang="es"><head><meta charset="utf-8"><title>FreePresence</title>
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<link rel="stylesheet" href="app.css?v=1.6.0"><script src="i18n.js?v=1.6.0"></script></head>
-<body><div class="app" id="app">
+<link rel="stylesheet" href="app.css?v=1.6.0"><script src="i18n.js?v=1.6.0"></script><script src="i18n2.js?v=1.6.0"></script></head>
+<body><div id="appBg" aria-hidden="true"></div><div class="app" id="app">
 <header>
   <div class="brand"><img src="img/logo.png" alt=""><div><b>FreePresence</b><small id="ver"></small></div></div>
   <div class="ghours off" id="ghours"><span class="gi">◷</span><div><b id="ghN">—</b><small data-t="gh_label"></small></div></div>
@@ -26,7 +26,7 @@
   <div class="stack">
     <div id="pvStatus"><div class="card" id="card"><h3 data-t="preview"></h3><br>
       <div class="dc lg"><h4 id="dcT"></h4><div class="r"><div class="art"><div class="big" id="dcBig"></div><div class="sm" id="dcSm"></div></div>
-      <div class="t"><b class="nm" id="dcN">Clawd</b><div id="dcD"></div><div id="dcS"></div><div class="el" id="dcE"></div></div></div></div>
+      <div class="t"><b class="nm" id="dcN">Clawd</b><div id="dcD"></div><div id="dcS"></div><div class="el" id="dcE"></div><div class="dcb" id="dcB" hidden></div></div></div></div>
       <p class="d" id="dcNote" style="margin:12px 0 0"></p></div></div>
     <div class="card"><div class="row"><div class="l"><label data-t="presence"></label><small data-t="presence_d"></small></div><label class="switch"><input type="checkbox" data-k="enabled"><i></i></label></div>
       <div class="btns" style="margin-top:12px"><button class="btn" id="btnRefresh" data-t="refresh"></button><button class="btn ghost" id="btnDiag" data-t="diag"></button></div></div>
@@ -34,8 +34,8 @@
   <div class="stack">
     <div class="card"><div class="hero"><img id="heroImg" src="img/clawd_vebien.png" alt=""><div><h2 id="heroT"></h2><p id="heroD"></p></div></div></div>
     <div class="card"><h3 data-t="now_t"></h3><br><div class="kv" id="kv"></div></div>
-    <div class="card streak" id="streakCard"><h3 data-t="sk_t"></h3>
-      <div class="sk-top"><div class="flame" id="skFlame"><svg viewBox="0 0 64 84" aria-hidden="true"><defs><linearGradient id="fg1" x1="0" y1="1" x2="0" y2="0"><stop offset="0" stop-color="#ff5a1f"/><stop offset=".55" stop-color="#ff9a2e"/><stop offset="1" stop-color="#ffd23f"/></linearGradient><linearGradient id="fg2" x1="0" y1="1" x2="0" y2="0"><stop offset="0" stop-color="#ffb02e"/><stop offset="1" stop-color="#fff2a8"/></linearGradient></defs><path class="fo" d="M33 2c3 13 17 20 22 36 5 17-4 40-23 44C15 86 5 70 9 54c2-8 8-12 9-21 6 5 8 11 8 16 6-9 3-25 7-47z" fill="url(#fg1)"/><path class="fi" d="M33 38c2 8 12 13 14 24 2 11-6 19-15 19s-16-8-13-18c2-6 7-8 8-14 3 3 4 6 4 9 3-5 2-12 2-20z" fill="url(#fg2)"/></svg></div><div class="sk-n"><b id="skN">0</b><span id="skD"></span><small id="skB"></small></div></div>
+    <div class="card streak" id="streakCard"><div class="bgfx" id="skBg"></div><div class="fxcard" id="skFxCard"></div><button class="ibtn flame-btn" id="skMenu" aria-label="Tu llama"><svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3a9 9 0 1 0 0 18c1.2 0 2-.8 2-1.8 0-.5-.2-.9-.5-1.3-.3-.4-.5-.8-.5-1.3 0-1 .8-1.8 1.8-1.8H17a4 4 0 0 0 4-4c0-4.4-4-7.8-9-7.8z"/><circle cx="7.5" cy="11" r="1" fill="currentColor"/><circle cx="10" cy="7" r="1" fill="currentColor"/><circle cx="14.5" cy="7" r="1" fill="currentColor"/></svg></button><h3 data-t="sk_t"></h3>
+      <div class="sk-top"><div class="flame" id="skFlame"><div class="fx" id="skFx"></div><svg viewBox="0 0 64 84" aria-hidden="true"><defs><linearGradient id="fg1" x1="0" y1="1" x2="0" y2="0"><stop offset="0" style="stop-color:var(--f0,#ff5a1f)"/><stop offset=".55" style="stop-color:var(--f1,#ff9a2e)"/><stop offset="1" style="stop-color:var(--f2,#ffd23f)"/></linearGradient><linearGradient id="fg2" x1="0" y1="1" x2="0" y2="0"><stop offset="0" style="stop-color:var(--i0,#ffb02e)"/><stop offset="1" style="stop-color:var(--i1,#fff2a8)"/></linearGradient><linearGradient id="fgG" x1="0" y1="1" x2="1" y2="0"><stop offset="0" stop-color="#2a0f6b"/><stop offset=".4" stop-color="#7c3aed"/><stop offset=".7" stop-color="#ec4899"/><stop offset="1" stop-color="#38bdf8"/></linearGradient><clipPath id="fgC"><path d="M33 2c3 13 17 20 22 36 5 17-4 40-23 44C15 86 5 70 9 54c2-8 8-12 9-21 6 5 8 11 8 16 6-9 3-25 7-47z"/></clipPath></defs><path class="fo" d="M33 2c3 13 17 20 22 36 5 17-4 40-23 44C15 86 5 70 9 54c2-8 8-12 9-21 6 5 8 11 8 16 6-9 3-25 7-47z" fill="url(#fg1)"/><g class="gstars" clip-path="url(#fgC)"><circle cx="20" cy="20" r="1.5"/><circle cx="40" cy="30" r="1"/><circle cx="30" cy="55" r="1.5"/><circle cx="46" cy="64" r="1"/><circle cx="22" cy="70" r="1"/><circle cx="36" cy="12" r="1"/><circle cx="50" cy="46" r="1.5"/><circle cx="16" cy="46" r="1"/></g><path class="fi" d="M33 38c2 8 12 13 14 24 2 11-6 19-15 19s-16-8-13-18c2-6 7-8 8-14 3 3 4 6 4 9 3-5 2-12 2-20z" fill="url(#fg2)"/></svg></div><div class="sk-n"><b id="skN">0</b><span id="skD"></span><small id="skB"></small></div></div>
       <div class="sk-week" id="skWeek"></div><p class="d sk-note" id="skNote"></p></div>
   </div>
 </div></section>
@@ -143,14 +143,28 @@
 </div></section>
 
 <section class="view" id="v-adv"><div class="grid"><div class="stack">
-  <div class="card"><h3 data-t="adv_t"></h3><br>
-    <div class="row"><div class="l"><label data-t="t_update"></label><small data-t="t_update_d"></small></div><div class="c n"><input type="number" min="2" max="120" data-k="updateSeconds" data-num="1"></div><span class="chip" data-t="secs"></span></div></div>
+  <div class="card"><div class="ghead"><h3 data-t="adv_stats_t"></h3><button class="btn ghost sm" id="btnShare" data-t="adv_share"></button></div><p class="d" data-t="adv_stats_d"></p>
+    <div class="opts gtabs" id="uRange"><button class="opt" data-v="today" data-t="r_today"></button><button class="opt" data-v="week" data-t="r_week"></button><button class="opt" data-v="month" data-t="r_month"></button><button class="opt" data-v="year" data-t="r_year"></button><button class="opt" data-v="total" data-t="r_total"></button></div>
+    <div class="utiles" id="uTiles"></div><h5 class="gh" id="uChartT"></h5><div class="uchart" id="uChart"></div></div>
+  <div class="card"><h3 data-t="us_top_games"></h3><br><div id="uGames"></div></div>
+  <div class="card"><h3 data-t="us_top_artists"></h3><br><div id="uArtists"></div></div>
+</div><div class="stack">
+  <div class="card"><h3 data-t="pr_t"></h3><p class="d" data-t="pr_d"></p>
+    <div class="row" style="padding-top:0"><div class="l"><label data-t="pr_dnd"></label><small data-t="pr_dnd_d"></small></div><label class="switch"><input type="checkbox" data-k="dndEnabled"><i></i></label></div>
+    <div class="dnd-times"><div class="f"><span data-t="pr_from"></span><input type="time" data-k="dndFrom"></div><div class="f"><span data-t="pr_to"></span><input type="time" data-k="dndTo"></div></div>
+    <h5 class="gh" data-t="pr_games_t"></h5><p class="d" data-t="pr_games_d"></p><div class="prlist" id="prGames"></div>
+    <div class="f" style="margin:10px 0 0"><input id="prAdd" data-ph="pr_g_add" maxlength="100"></div></div>
+  <div class="card"><h3 data-t="pf_t"></h3><p class="d" data-t="pf_d"></p>
+    <div class="opts" id="pfOpts"><button class="opt" data-sec="2" data-t="pf_fast"></button><button class="opt" data-sec="5" data-t="pf_normal"></button><button class="opt" data-sec="15" data-t="pf_saver"></button></div>
+    <div class="row" style="margin-top:10px"><div class="l"><label data-t="pf_bat"></label><small data-t="pf_bat_d"></small></div><label class="switch"><input type="checkbox" data-k="batterySaver"><i></i></label></div></div>
+  <div class="card"><h3 data-t="dt_t"></h3><p class="d" data-t="dt_d"></p>
+    <div class="btns"><button class="btn" data-act="export" data-t="dt_export"></button><button class="btn ghost" data-act="import" data-t="dt_import"></button><button class="btn ghost" data-act="report" data-t="dt_report"></button><button class="btn ghost" data-act="folder" data-t="dt_folder"></button></div></div>
   <div class="card"><div class="f"><span data-t="cid"></span><input data-k="clientId" id="cid" inputmode="numeric"></div><p class="d" data-t="cid_d"></p><button class="btn ghost" id="btnPortal" data-t="cid_open"></button></div>
-</div><div class="stack"><div class="card"><h3 data-t="about"></h3><br><div class="kv"><span data-t="version"></span><span id="aboutV"></span></div><br>
+  <div class="card"><h3 data-t="about"></h3><br><div class="kv"><span data-t="version"></span><span id="aboutV"></span></div><br>
     <div class="btns"><button class="btn ghost" id="btnRepo" data-t="repo"></button><button class="btn ghost" id="btnCheck" data-t="check"></button></div><p class="d" style="margin-top:14px" data-t="disclaimer"></p></div>
   <div class="card" id="otherCard"><h3 data-t="other_t"></h3><br><div class="proj"><img src="img/followlog.png" alt=""><div><b>FollowLog</b><p class="d" data-t="fl_d"></p></div></div>
-    <div class="btns"><button class="btn" id="btnFlGet" data-t="fl_get"></button><button class="btn ghost" id="btnFlRepo">GitHub</button></div></div></div>
-</div></section>
+    <div class="btns"><button class="btn" id="btnFlGet" data-t="fl_get"></button><button class="btn ghost" id="btnFlRepo">GitHub</button></div></div>
+</div></div></section>
 </main>
 
 <button class="vbtn" id="vbtn"><span id="vbtnT"></span><span class="dot" id="vbtnDot" hidden></span></button>
@@ -179,7 +193,15 @@
 <div class="dialog" id="dConfirm"><div class="box"><p id="cfQ" style="color:var(--txt)"></p><div class="btns"><button class="btn" id="cfOk">OK</button><button class="btn ghost" data-close data-t="close"></button></div></div></div>
 <div class="tut" id="tut"><div class="tut-spot" id="tutSpot"></div><div class="tut-card" id="tutCard"><h4 id="tutH"></h4><p id="tutP"></p>
   <div class="tut-foot"><span id="tutN"></span><span class="btns"><button class="tut-btn" id="tutSkip"></button><button class="tut-btn" id="tutPrev"></button><button class="tut-btn" id="tutNext"></button></span></div></div></div>
+<div class="dialog" id="dFlame"><div class="box flame-box" id="flBox"></div></div>
+<div class="dialog" id="dShare"><div class="box share-box"><div class="sh-prev"><canvas id="shCanvas" width="10" height="10"></canvas></div>
+  <div class="sh-side"><div class="ghead"><h3 data-t="sh_t"></h3><button class="ibtn" data-close aria-label="x">✕</button></div><p class="d" data-t="sh_d"></p><div class="f"><span data-t="sh_period"></span></div>
+    <div class="opts gtabs" id="shRange"><button class="opt" data-v="today" data-t="r_today"></button><button class="opt" data-v="week" data-t="r_week"></button><button class="opt" data-v="month" data-t="r_month"></button><button class="opt" data-v="year" data-t="r_year"></button><button class="opt" data-v="total" data-t="r_total"></button></div>
+    <div class="row"><label data-t="sh_hide_g"></label><label class="switch"><input type="checkbox" data-k="shareHideGames"><i></i></label></div>
+    <div class="row"><label data-t="sh_hide_a"></label><label class="switch"><input type="checkbox" data-k="shareHideArtists"><i></i></label></div>
+    <div class="row"><label data-t="sh_streak"></label><label class="switch"><input type="checkbox" data-k="shareStreak"><i></i></label></div>
+    <div class="btns" style="margin-top:16px;flex-direction:column;align-items:stretch"><button class="btn" id="shCopy" data-t="sh_copy"></button><button class="btn ghost" id="shSave" data-t="sh_save"></button></div></div></div></div>
 <div class="dialog" id="dUpd"><div class="box" id="updBox"></div></div>
 <div class="toast" id="toast"></div>
 </div>
-<script src="app.js?v=1.6.0"></script></body></html>
+<script src="flame.js?v=1.6.0"></script><script src="adv.js?v=1.6.0"></script><script src="app.js?v=1.6.0"></script></body></html>

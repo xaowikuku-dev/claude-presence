@@ -274,6 +274,10 @@ class Service:
         return usage_mod.summary(self._streak(), self._stats(), self._music(), self.cfg.get("usageRange"), self.clock(),
                                  steam=self._steam_total())
 
+    def game_names(self):
+        """Juegos del historial (nombre e icono) para elegir su privacidad en Avanzado. No cambia el filtro de la pestaña Juegos."""
+        return [{"name": g["name"], "icon": g.get("icon") or ""} for g in self._stats().summary(limit=200, rng="total")["top"]]
+
     def game_stats(self, rng=None):
         """Historial de juegos para la pestaña Juegos (filtro de periodo recordado en la configuración)."""
         if rng is None:
@@ -449,6 +453,10 @@ class Service:
         cfg = {**self.cfg.all(), **(patch or {})}
         if not cfg.get("enabled", True):     # presencia en pausa: Discord no muestra nada
             return {"activity": None, "mood": None, "empty": "paused", "hidden": False,
+                    "ownPreview": build_own_activity(cfg, int(self.clock()) - 60),
+                    "gamePreview": self._game_preview(cfg, None, None, "", "")}
+        if self.in_dnd(cfg):                 # No molestar: Discord no muestra nada en este horario
+            return {"activity": None, "mood": None, "empty": "dnd", "hidden": False,
                     "ownPreview": build_own_activity(cfg, int(self.clock()) - 60),
                     "gamePreview": self._game_preview(cfg, None, None, "", "")}
         with self._rt_lock:
