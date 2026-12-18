@@ -7,6 +7,7 @@
 """
 import json
 import os
+import re
 import threading
 import time
 import urllib.parse
@@ -25,7 +26,8 @@ PLAYER_APP_IDS = {"apple": 1108187390, "spotify": 324684580, "youtube": 10174924
                   "deezer": 292738169, "tidal": 913943275, "amazon": 510855668}
 
 # Logos propios (el icono actual de la App Store de Apple Music ya no es el rojo de siempre).
-PLAYER_LOGO_OVERRIDE = {"apple": "https://claude-presence.willig.workers.dev/img/apple-music.png"}
+# apple-music-2.png: recortado y centrado para el círculo pequeño de Discord (el archivo viejo se conserva para las versiones anteriores).
+PLAYER_LOGO_OVERRIDE = {"apple": "https://claude-presence.willig.workers.dev/img/apple-music-2.png"}
 
 # Ejecutables que nunca cuentan como juego aunque estén en la lista de Discord.
 IGNORE_EXES = {"freepresence.exe", "claudepresence.exe", "claude.exe", "discord.exe", "discordcanary.exe", "discordptb.exe",
@@ -121,7 +123,15 @@ class Games:
     def _icons_path(self):
         return self.dir / "games_icons.json"
 
+    def _covers_path(self):
+        return self.dir / "covers_cache.json"
+
     def _load_cache(self):
+        try:                                    # portadas ya encontradas: no se vuelve a buscar la misma canción
+            c = json.loads(self._covers_path().read_text(encoding="utf-8"))
+            self._covers = {str(k): str(v) for k, v in c.items() if str(v).startswith("https://")} if isinstance(c, dict) else {}
+        except (OSError, ValueError):
+            self._covers = {}
         try:
             self._icons = json.loads(self._icons_path().read_text(encoding="utf-8"))
         except (OSError, ValueError):
@@ -232,19 +242,68 @@ class Games:
 
     # ---------- portada de la canción ----------
     def cover(self, title: str, artist: str) -> str:
+        """Portada de la canción (iTunes Search). Se elige el resultado que de verdad coincide en título y artista:
+        antes se tomaba el primero y salían portadas de otra canción. Si ninguno coincide, vacío (sin portada)."""
         key = f"{title}\n{artist}".lower()
         if key in self._covers:
             return self._covers[key]
         url = ""
         try:
             q = urllib.parse.quote_plus(f"{title} {artist}".strip())
-            res = self.fetch(f"https://itunes.apple.com/search?term={q}&entity=song&limit=1", 8)
-            items = res.get("results") or []
-            if items and items[0].get("artworkUrl100"):
-                url = items[0]["artworkUrl100"].replace("100x100bb", "512x512bb")
+            res = self.fetch(f"https://itunes.apple.com/search?term={q}&entity=song&limit=15", 8)
+            url = pick_cover(res.get("results") or [], title, artist)
         except Exception:
             return ""
-        if len(self._covers) > 200:
+        if len(self._covers) > 600:
             self._covers.clear()
         self._covers[key] = url
+        if url:
+            self._save(self._covers_path(), {k: v for k, v in self._covers.items() if v})
         return url
+
+
+def _norm(text) -> str:
+    """Sin mayúsculas, tildes, paréntesis ni «feat.»: «Canción (feat. X) [Remix]» -> «cancion»."""
+    import unicodedata
+    t = unicodedata.normalize("NFKD", str(text or "").lower())
+    t = "".join(c for c in t if not unicodedata.combining(c))
+    t = re.sub(r"[\(\[][^\)\]]*[\)\]]", " ", t)
+    t = re.sub(r"\b(feat|ft|featuring|with)\b.*$", " ", t)
+    return re.sub(r"[\W_]+", "", t)
+
+
+def _artist_parts(artist) -> list:
+    parts = re.split(r"\s*(?:,|&|;|/|\bx\b|\by\b|\band\b|\bfeat\.?|\bft\.?)\s*", str(artist or "").lower())
+    return [n for n in (_norm(p) for p in parts) if n]
+
+
+def pick_cover(items: list, title: str, artist: str) -> str:
+    """De los resultados de iTunes, la portada (512x512) del que coincide en título y artista; si ninguno, vacío."""
+    nt = _norm(title)
+    wanted = _artist_parts(artist)
+    best, best_score = "", 0
+    for it in items:
+        art = it.get("artworkUrl100")
+        if not art:
+            continue
+        if "trackName" not in it and "artistName" not in it:
+            score = 1                                   # sin datos para comparar: valdría el primero
+        else:
+            tn, an = _norm(it.get("trackName")), _norm(it.get("artistName"))
+            score = 0
+            if nt and tn == nt:
+                score += 4
+            elif nt and tn and (nt in tn or tn in nt):
+                score += 2
+            else:
+                continue                                # el título no coincide: no es esta canción
+            if wanted:
+                if any(w in an or an in w for w in wanted if an):
+                    score += 3
+                else:
+                    continue                            # otro artista con el mismo título
+            else:
+                score += 1
+        if score > best_score:
+            best, best_score = art, score
+    return best.replace("100x100bb", "512x512bb") if best else ""

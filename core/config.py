@@ -73,9 +73,11 @@ DEFAULTS = {
     "gameActivityName": "game",     # nombre de la actividad al jugar: "game" = el juego («Jugando <juego>»), "app" = «FreePresence»
     "gameDetails": "",              # texto propio al jugar, línea 1 ({game} {time} {song}…); vacías = automático
     "gameState": "",                # texto propio al jugar, línea 2
+    "gameRange": "total",           # filtro del historial: today | 3d | week | month | year | total
     "steamConnected": False,        # horas de Steam leídas del PC (localconfig.vdf) para los juegos del historial
     "steamSyncAt": 0,               # última lectura de Steam (segundos Unix); se repite como máximo cada 5 min (y al cerrar un juego)
     "freeCovers": True,             # en modo Libre, portada de la canción (iTunes Search)
+    "musicRange": "week",           # filtro de «Artistas más escuchados»: week | month | year | total
     "musicPlatform": True,         # añade la plataforma (Apple Music, Spotify…) al texto de la música
     "musicApps": {"apple": True, "spotify": True, "youtube": False, "deezer": False, "tidal": False,
                   "amazon": False, "browser": False, "other": False},
@@ -97,6 +99,9 @@ LANG_TEXTS = {
 
 OLD_BUTTON_LABELS = {"Descargar Claude Presence": "Descargar Presence", "Get Claude Presence": "Get Presence"}
 OLD_BUTTON_URLS = {"https://github.com/xaowikuku-dev/claude-presence"}
+
+ENUMS = {"gameRange": ("today", "3d", "week", "month", "year", "total"),
+         "musicRange": ("week", "month", "year", "total")}
 
 LIMITS = {"updateSeconds": (2, 120), "livenessSeconds": (1, 60), "idleSeconds": (5, 900)}
 
@@ -123,7 +128,10 @@ def _coerce(key, value):
             v = max(lo, min(hi, v))
         return v
     if isinstance(default, str):
-        return "" if value is None else str(value)
+        v = "" if value is None else str(value)
+        if key in ENUMS and v not in ENUMS[key]:
+            return default
+        return v
     if isinstance(default, dict):
         return dict(value) if isinstance(value, dict) else dict(default)
     return value

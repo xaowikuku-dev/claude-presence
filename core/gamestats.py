@@ -10,6 +10,7 @@ import hashlib
 import json
 import os
 import threading
+import time as _time
 import urllib.request
 from pathlib import Path
 
@@ -18,6 +19,13 @@ SAVE_EVERY = 60
 MAX_GAMES = 500
 MAX_ICON = 1_000_000   # bytes
 ICON_RETRY = 600       # si falla la descarga, se reintenta pasados 10 min
+KEEP_DAYS = 400        # el tiempo por día se guarda poco más de un año (filtros del historial)
+RANGE_DAYS = {"today": 1, "3d": 3, "week": 7, "month": 30, "year": 365}   # «total» = sin filtro
+
+
+def day_key(ts):
+    """Día local «AAAA-MM-DD» de un instante Unix."""
+    return _time.strftime("%Y-%m-%d", _time.localtime(ts))
 
 
 def _fetch_bytes(url, timeout=10):
@@ -54,7 +62,9 @@ class GameStats:
                 self._games[str(key).lower()] = {
                     "name": str(g["name"])[:100], "totalSeconds": _num(g.get("totalSeconds")),
                     "lastPlayed": _num(g.get("lastPlayed")), "sessions": int(_num(g.get("sessions"))),
-                    "icon": str(g.get("icon") or "")[:80], "steamMinutes": int(_num(g.get("steamMinutes")))}
+                    "icon": str(g.get("icon") or "")[:80], "steamMinutes": int(_num(g.get("steamMinutes"))),
+                    "daily": {str(d)[:10]: _num(v) for d, v in (g.get("daily") or {}).items() if _num(v) > 0}
+                    if isinstance(g.get("daily"), dict) else {}}
         except (OSError, ValueError, AttributeError, TypeError):
             self._games = {}
 
@@ -84,7 +94,8 @@ class GameStats:
             if self._cur is None:
                 self._cur = (key, now)
                 g = self._games.setdefault(key, {"name": str(game["name"]).strip()[:100], "totalSeconds": 0.0,
-                                                 "lastPlayed": 0.0, "sessions": 0, "icon": "", "steamMinutes": 0})
+                                                 "lastPlayed": 0.0, "sessions": 0, "icon": "", "steamMinutes": 0,
+                                                 "daily": {}})
                 g["sessions"] += 1
                 g["lastPlayed"] = now
                 self._prune()
@@ -94,6 +105,12 @@ class GameStats:
                 g = self._games[key]
                 if 0 < gap <= MAX_GAP:
                     g["totalSeconds"] += gap
+                    d = g.setdefault("daily", {})
+                    k = day_key(now)
+                    d[k] = d.get(k, 0.0) + gap
+                    if len(d) > KEEP_DAYS:
+                        for old in sorted(d)[:len(d) - KEEP_DAYS]:
+                            d.pop(old, None)
                 g["lastPlayed"] = now
                 self._cur = (key, now)
                 self._dirty = True
@@ -172,21 +189,39 @@ class GameStats:
                 self._games.pop(k, None)
 
     # ---------- lectura / borrado ----------
-    def summary(self, limit=10):
-        """{recent: [...], top: [...], total: segundos}. Cada juego: {name, totalSeconds, lastPlayed, sessions}."""
+    def summary(self, limit=10, rng="total", steam=False, now=None):
+        """{recent, top, total (segundos del periodo), count}. rng: today | 3d | week | month | year | total.
+        Cada juego: {name, totalSeconds (siempre el total de FreePresence), periodSeconds (el del periodo), lastPlayed,
+        sessions, steamMinutes}. Con steam=True el periodo «total» cuenta también las horas de Steam: sin sumarlas
+        dos veces (Steam ya incluye lo que se jugó con la app abierta), vale el mayor de los dos. Steam no guarda
+        horas por día, así que los demás periodos solo cuentan el tiempo medido por FreePresence."""
+        now = _time.time() if now is None else now
         with self._lock:
-            items = [dict(g) for g in self._games.values()]
-        items = [{**g, "totalSeconds": int(g["totalSeconds"]), "lastPlayed": int(g["lastPlayed"]),
-                  "icon": self._icon_url(g.get("icon"))} for g in items]
-        recent = sorted(items, key=lambda g: g["lastPlayed"], reverse=True)[:limit]
-        top = sorted(items, key=lambda g: g["totalSeconds"], reverse=True)[:limit]
-        return {"recent": recent, "top": top, "total": sum(g["totalSeconds"] for g in items), "count": len(items)}
+            items = [dict(g, daily=dict(g.get("daily") or {})) for g in self._games.values()]
+        days = RANGE_DAYS.get(rng)
+        keys = {day_key(now - i * 86400) for i in range(days)} if days else None
+        out = []
+        for g in items:
+            fp = g["totalSeconds"] if keys is None else sum(v for d, v in g["daily"].items() if d in keys)
+            if keys is not None and fp <= 0:
+                continue
+            per = max(fp, g["steamMinutes"] * 60) if (steam and keys is None) else fp
+            out.append({**{k: v for k, v in g.items() if k != "daily"}, "totalSeconds": int(g["totalSeconds"]),
+                        "periodSeconds": int(per), "lastPlayed": int(g["lastPlayed"]),
+                        "icon": self._icon_url(g.get("icon"))})
+        recent = sorted(out, key=lambda g: g["lastPlayed"], reverse=True)[:limit]
+        top = sorted(out, key=lambda g: g["periodSeconds"], reverse=True)[:limit]
+        return {"recent": recent, "top": top, "total": sum(g["periodSeconds"] for g in out), "count": len(out),
+                "range": rng if days else "total"}
 
-    def total_seconds(self, name):
-        """Segundos jugados en total en un juego (en memoria, incluye la sesión actual hasta la última revisión)."""
+    def total_seconds(self, name, steam=False):
+        """Segundos jugados en total en un juego (en memoria, incluye la sesión actual hasta la última revisión).
+        steam=True: si Steam tiene más horas, vale ese número (ver summary)."""
         with self._lock:
             g = self._games.get(str(name or "").strip().lower())
-            return int(g["totalSeconds"]) if g else 0
+            if not g:
+                return 0
+            return int(max(g["totalSeconds"], g["steamMinutes"] * 60) if steam else g["totalSeconds"])
 
     def clear(self):
         with self._lock:

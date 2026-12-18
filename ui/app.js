@@ -17,7 +17,7 @@ function applyI18n(){document.documentElement.lang=lang;
   $$("[data-t]").forEach(e=>e.textContent=t(e.dataset.t));$$("[data-ph]").forEach(e=>e.placeholder=t(e.dataset.ph));
   $("#vars").innerHTML=(VARS_L[lang]||VARS_L.es).map(v=>`<tr><td>${v[0]}</td><td>${v[1]}</td></tr>`).join("");
   $("#gVars").innerHTML=(VARS_G[lang]||VARS_G.es).map(v=>`<tr data-var="${v[0]}" title="${esc(t("g_var_add"))}"><td>${v[0]}</td><td>${esc(v[1])}</td></tr>`).join("");
-  $("#btnSettings").title=t("settings");$("#btnHelp").title=t("help");$("#ghours").title=t("gh_tip");setVersionLabel();if($("#plats")&&S.config)renderPlats();renderGameStats();fitHeader();movePill(false);renderState();renderHours()}
+  $("#btnSettings").title=t("settings");$("#btnHelp").title=t("help");$("#ghours").title=t("gh_tip");setVersionLabel();if($("#plats")&&S.config)renderPlats();renderGameStats();renderMusicStats();renderStreak();fitHeader();movePill(false);renderState();renderHours()}
 function applyUi(){const u=S.config.ui||{};lang=u.lang||"es";
   document.documentElement.dataset.theme=u.theme||"gray";document.documentElement.dataset.motion=u.motion||"full";
   document.documentElement.style.setProperty("--z",u.scale||"1");fitHeader();
@@ -27,27 +27,41 @@ function bindFields(){$$("[data-k]").forEach(el=>{const k=el.dataset.k,v=S.confi
   if(el.type==="checkbox")el.checked=!!v;else el.value=v??""});}
 function formValues(){const o={};$$("[data-k]").forEach(el=>{const k=el.dataset.k;
   o[k]=el.type==="checkbox"?el.checked:(el.dataset.num?Number(el.value):el.value)});return o}
-function onEdit(e){const hk=e&&e.target&&e.target.dataset.k==="onlineCounter";clearTimeout(saveTimer);saveTimer=setTimeout(async()=>{const r=await call("set_config",formValues());if(r)S.config=r.config;schedulePreview();if(hk)loadHours()},350);schedulePreview()}
+function onEdit(e){const k0=e&&e.target&&e.target.dataset.k,hk=k0==="onlineCounter",gt=k0==="showGameTotal";clearTimeout(saveTimer);saveTimer=setTimeout(async()=>{const r=await call("set_config",formValues());if(r)S.config=r.config;schedulePreview();if(hk)loadHours();if(gt)loadGameStats(true)},350);schedulePreview()}
 function schedulePreview(){clearTimeout(pvTimer);pvTimer=setTimeout(renderPreview,120)}
 
 function assetUrl(){return null}
+/* Vista previa viva: con nada que mostrar, alterna (con desvanecido) ejemplos reales: tus juegos con logo y horas, tu última canción */
+let EXS=[],EXI=0,exTimer=null;
+function paintAct(a,r,empty){
+  $("#card").querySelector(".dc").style.display=empty?"none":"";
+  $("#dcT").textContent=empty?"":a.activity_type==2?t("at2"):t("playing");$("#dcN").textContent=empty?"":a.name||"FreePresence";$("#dcD").textContent=a.details||"";$("#dcS").textContent=a.state||"";
+  const el=$("#dcE");el.textContent=a.start&&!a.end?"00:"+String(Math.max(0,Math.floor((Date.now()/1000-a.start)%3600/60))).padStart(2,"0")+" min":"";
+  /* la imagen por defecto de la app se dibuja con la copia local (se ve aunque no haya internet) */
+  const web=u=>u==="https://claude-presence.willig.workers.dev/img/freepresence.png"?"img/logo.png":/^(https:\/\/|data:image\/)/.test(u||"")?u.replace(/[()"'\\]/g,encodeURIComponent):"";
+  const big=$("#dcBig"),bu=web(a.large_image);big.style.cssText=empty?"display:none":bu?`background:#1f1a17 url("${bu}") center/cover no-repeat`:a.large_image==="claude"?"background:#1f1a17 url(img/claude_logo.png) center/62% no-repeat;image-rendering:pixelated":"background:#1f1a17 url(img/logo.png) center/cover no-repeat";big.title=a.large_text||"";
+  const sm=$("#dcSm"),su=web(a.small_image);sm.style.cssText=su?`background:#1f1a17 url("${su}") center/cover no-repeat`:a.small_image?`background:#1f1a17 url(img/${MOOD_IMG[r.mood]||"clawd_vebien"}.png) center/80% no-repeat`:"display:none"}
+function stopExamples(){clearInterval(exTimer);exTimer=null;EXS=[];$("#card").querySelector(".dc").classList.remove("fade")}
+function startExamples(list){const same=EXS.length===list.length&&exTimer;EXS=list;if(!same)EXI=0;const cur=EXS[EXI%EXS.length];paintAct(cur.activity,cur,false);
+  if(EXS.length>1&&!exTimer)exTimer=setInterval(()=>{if(document.hidden||!EXS.length)return;const dc=$("#card").querySelector(".dc");dc.classList.add("fade");
+    setTimeout(()=>{if(!EXS.length)return;EXI=(EXI+1)%EXS.length;const c=EXS[EXI];paintAct(c.activity,c,false);dc.classList.remove("fade")},380)},4500)}
 async function renderPreview(){const r=await call("preview",formValues())||mockPreview();
   const where=$("#card").parentNode.id,custom=where==="pvCustom",games=where==="pvGames",gp=r.gamePreview||{};
-  /* Inicio: si Discord no muestra nada la tarjeta queda vacía (solo el aviso). Personalizar: se ve cómo quedaría tu texto propio.
+  /* Inicio: si Discord no muestra nada se alternan ejemplos reales (o, sin historial, la tarjeta queda vacía con el aviso). Personalizar: se ve cómo quedaría tu texto propio.
      Juegos: el juego abierto (o uno de ejemplo) con tus ajustes de juego. */
-  const empty=games?!gp.activity:!r.activity&&!(custom&&r.ownPreview);$("#card").querySelector(".dc").style.display=empty?"none":"";
+  const ex=!games&&!custom&&!r.activity&&r.examples&&r.examples.length?r.examples:null;
+  if(ex){startExamples(ex);$("#dcNote").textContent=t("pv_examples");return}
+  stopExamples();
+  const empty=games?!gp.activity:!r.activity&&!(custom&&r.ownPreview);
   const a=games?(gp.activity||{}):(r.activity||(custom&&r.ownPreview)||{});
-  $("#dcT").textContent=empty?"":a.activity_type==2?t("at2"):t("playing");$("#dcN").textContent=empty?"":a.name||"FreePresence";$("#dcD").textContent=a.details||"";$("#dcS").textContent=a.state||"";
-  const el=$("#dcE");el.textContent=a.start?"00:"+String(Math.max(0,Math.floor((Date.now()/1000-a.start)%3600/60))).padStart(2,"0")+" min":"";
-  /* la imagen por defecto de la app se dibuja con la copia local (se ve aunque no haya internet) */
-  const web=u=>u==="https://claude-presence.willig.workers.dev/img/freepresence.png"?"img/logo.png":/^https:\/\//.test(u||"")?u.replace(/[()"'\\]/g,encodeURIComponent):"";
-  const big=$("#dcBig"),bu=web(a.large_image);big.style.cssText=empty?"display:none":bu?`background:#1f1a17 url("${bu}") center/cover no-repeat`:a.large_image==="claude"?"background:#1f1a17 url(img/claude_logo.png) center/62% no-repeat;image-rendering:pixelated":"background:#1f1a17 url(img/logo.png) center/cover no-repeat";big.title=a.large_text||"";
-  const sm=$("#dcSm"),su=web(a.small_image);sm.style.cssText=su?`background:#1f1a17 url("${su}") center/cover no-repeat`:a.small_image?`background:#1f1a17 url(img/${MOOD_IMG[r.mood]||"clawd_vebien"}.png) center/80% no-repeat`:"display:none";
+  paintAct(a,r,empty);
   const why=r.empty||(r.hidden?"hidden":"");
   if(games){$("#dcNote").textContent=r.empty==="paused"?t("pv_paused"):$('[data-k="freeGames"]').checked===false?t("g_pv_off"):gp.hidden?t("g_pv_hidden"):gp.sample?t("g_pv_sample"):t("g_pv_real");return}
   $("#dcNote").textContent=why==="paused"?t("pv_paused"):why==="hidden"?t("conn_pv_hidden"):why==="nothing"?t(custom?"own_off":"pv_none"):r.ownOff?t("own_off"):r.own?t("own_note"):""}
+let DEMO=false;
 function mockPreview(){const f=formValues(),a={activity_type:f.activityType||0,name:f.ownName||"",details:f.ownDetails||"",state:f.ownState||"",large_text:f.largeText||"",large_image:f.largeImage||""};
   if(f.showElapsed)a.start=Date.now()/1000-60;const gp={activity:mockGame(f),sample:!S.runtime.gameNow};
+  if(DEMO)return{activity:mockGame({...f,showGameTotal:true,gameDetails:"",gameState:""}),mood:"game",gamePreview:gp};
   return f.enabled===false?{activity:null,empty:"paused",ownPreview:a,gamePreview:gp}:f.hideWhenNothing?{activity:null,empty:"nothing",ownPreview:a,gamePreview:gp}:{activity:a,mood:"own",own:true,gamePreview:gp}}
 /* solo copia de desarrollo: imita build_free_activity (core/presence.py) para la vista previa de Juegos */
 function mockGame(f){const g=S.runtime.gameNow,np=f.showMusic!==false&&f.musicWhileGaming!==false?S.runtime.music:null,name=g?g.name:"Minecraft",pl=(lang==="en"?"Playing ":"Jugando ")+name;
@@ -86,7 +100,7 @@ function renderHours(){const box=$("#ghours"),n=$("#ghN");if(!box)return;
   box.classList.remove("off");const m=Number(GH.minutes||0),txt=String(Math.round(m));
   if(n.textContent!==txt){n.textContent=txt;n.classList.remove("bump");void n.offsetWidth;n.classList.add("bump");fitHeader()}
   box.title=t("gh_tip")+(GH.people?` (${Number(GH.people).toLocaleString(LOC())} ${t("gh_people")})`:"")}
-async function loadHours(){const r=await call("get_global_hours");if(r){GH=r;renderHours();fitHeader()}}
+async function loadHours(){if(document.hidden)return;const r=await call("get_global_hours");if(r){GH=r;renderHours();fitHeader()}}
 
 /* actualizaciones (como FollowLog): aviso con novedades, descarga con progreso e instalación silenciosa */
 let UPD=null,UPD_CHECKED=false;
@@ -137,9 +151,11 @@ function renderState(){const rt=S.runtime||{},code=rt.code||"starting";
 
 /* pestaña Juegos: detectado ahora e historial (con Steam) */
 let GST=null,gstAt=0;
-const httpsUrl=u=>/^https:\/\//.test(u||"");
+const httpsUrl=u=>/^(https:\/\/|data:image\/)/.test(u||"");
 const gIcon=(url,name)=>httpsUrl(url)||/^data:image\//.test(url||"")?`<img src="${esc(url)}" alt="" onerror="this.remove()">`:esc((name||"?").trim().charAt(0).toUpperCase());
-const MOCK_STATS={top:[{name:"Counter-Strike 2",totalSeconds:41520,lastPlayed:Date.now()/1000-600,sessions:23,steamMinutes:0},{name:"ROBLOX",totalSeconds:9300,lastPlayed:Date.now()/1000-86400*2,sessions:7},{name:"Hollow Knight: Silksong",totalSeconds:240,lastPlayed:Date.now()/1000-86400*5,sessions:2,steamMinutes:1260}],total:51060,count:3,steam:false};
+/* solo copia de desarrollo (capturas): imágenes de ejemplo dibujadas en SVG */
+const mockArt=(ch,h)=>"data:image/svg+xml;utf8,"+encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="hsl(${h},70%,58%)"/><stop offset="1" stop-color="hsl(${(h+50)%360},65%,34%)"/></linearGradient></defs><rect width="64" height="64" fill="url(#g)"/><text x="32" y="43" text-anchor="middle" font-family="Segoe UI,Arial" font-weight="700" font-size="32" fill="#fff" fill-opacity=".92">${ch}</text></svg>`);
+const MOCK_STATS={top:[{name:"Counter-Strike 2",icon:mockArt("C",30),totalSeconds:41520,lastPlayed:Date.now()/1000-600,sessions:23,steamMinutes:0},{name:"ROBLOX",icon:mockArt("R",350),totalSeconds:9300,lastPlayed:Date.now()/1000-86400*2,sessions:7},{name:"Hollow Knight: Silksong",icon:mockArt("H",200),totalSeconds:240,lastPlayed:Date.now()/1000-86400*5,sessions:2,steamMinutes:1260}],total:51060,count:3,steam:false};
 MOCK_STATS.recent=[...MOCK_STATS.top].sort((a,b)=>b.lastPlayed-a.lastPlayed);
 function fmtDur(sec){sec=Math.floor(sec||0);if(sec<60)return t("g_less_min");const h=Math.floor(sec/3600),m=Math.floor(sec%3600/60);return h?`${h} ${t("g_h")}${m?" "+m+" "+t("g_m"):""}`:`${m} ${t("g_m")}`}
 function fmtAgo(ts){const d=Date.now()/1000-ts;if(d<90)return t("g_just_now");if(d<3600)return t("g_ago_min").replace("{n}",Math.round(d/60));if(d<86400)return t("g_ago_h").replace("{n}",Math.round(d/3600));return t("g_ago_d").replace("{n}",Math.round(d/86400))}
@@ -149,16 +165,50 @@ function renderGameNow(){const g=(S.runtime||{}).gameNow,off=S.config.freeGames=
   $("#gNowN").textContent=g?g.name:t("g_none");$("#gNowS").textContent=off?t("g_now_off"):g?t("g_now_on")+(g.exe?" · "+g.exe:""):"";
   const gk=g?g.name+"|"+g.icon:"";if(gk!==renderGameNow.k){renderGameNow.k=gk;if($("#card").parentNode.id==="pvGames")schedulePreview()}}
 let GTAB="top";
-function renderGameStats(){if(!$("#gHist"))return;const g=GST||{top:[],recent:[]},list=(GTAB==="recent"?g.recent:g.top).slice(0,6);
-  const sh=m=>{const h=m/60;return h>=10?Math.round(h):Math.round(h*10)/10},
-  row=(x,sub)=>`<div class="glist big"><div class="gi">${gIcon(x.icon,x.name)}</div><div class="gt"><b>${esc(x.name)}</b><small>${sub}</small></div><div class="gr">${x.steamMinutes?`<span class="gst">${t("g_steam_h").replace("{n}",sh(x.steamMinutes))}</span>`:""}<span class="gh2">${t("g_with_fp").replace("{t}",fmtDur(x.totalSeconds))}</span></div></div>`;
+const RNG=()=>(GST&&GST.range)||S.config.gameRange||"total";
+function renderGameStats(){if(!$("#gHist"))return;const g=GST||{top:[],recent:[]},rng=RNG(),list=(GTAB==="recent"?g.recent:g.top).slice(0,6),tot=rng==="total",comb=!!g.withSteam&&tot;
+  const sh=m=>{const h=m/60;return h>=10?Math.round(h):Math.round(h*10)/10},per=x=>x.periodSeconds??x.totalSeconds,
+  row=(x,sub)=>`<div class="glist big"><div class="gi">${gIcon(x.icon,x.name)}</div><div class="gt"><b>${esc(x.name)}</b><small>${sub}</small></div><div class="gr">${tot&&x.steamMinutes?`<span class="gst">${t("g_steam_h").replace("{n}",sh(x.steamMinutes))}</span>`:""}<span class="gh2">${t(comb?"g_with_steam":"g_with_fp").replace("{t}",fmtDur(per(x)))}</span></div></div>`;
   const n=x=>`${x.sessions} ${t(x.sessions===1?"g_session":"g_sessions")}`;
-  $("#gHist").innerHTML=list.length?list.map(x=>row(x,GTAB==="recent"?fmtAgo(x.lastPlayed):n(x))).join(""):`<p class="gempty">${t("g_hist_empty")}</p>`;
+  $("#gHist").innerHTML=list.length?list.map(x=>row(x,GTAB==="recent"?fmtAgo(x.lastPlayed):n(x))).join(""):`<p class="gempty">${t(tot?"g_hist_empty":"g_range_empty")}</p>`;
   $$("#gTabs [data-v]").forEach(b=>b.classList.toggle("on",b.dataset.v===GTAB));$("#gTabs").hidden=!g.top.length;
-  $("#gTotal").hidden=!g.total;$("#gTotal").textContent=t("g_total").replace("{t}",fmtDur(g.total));
-  $("#gClear").hidden=!g.top.length;
+  $$("#gRange [data-v]").forEach(b=>b.classList.toggle("on",b.dataset.v===rng));
+  $("#gTotal").hidden=!g.total;$("#gTotal").textContent=t("g_total_r").replace("{r}",t("r_"+rng)).replace("{t}",fmtDur(g.total));
+  $("#gClear").hidden=!g.top.length&&tot;
   const on=!!g.steam;$("#gSteamT").textContent=t(on?"g_steam_on":"g_steam");$("#gSteam").classList.toggle("on",on);$("#gSteamOff").hidden=!on}
-async function loadGameStats(force){if(!force&&Date.now()-gstAt<8000)return;gstAt=Date.now();const r=api?await call("get_game_stats"):MOCK_STATS;if(r){GST=r;renderGameStats()}}
+const RNG_F={today:.02,"3d":.06,week:.15,month:.4,year:.9,total:1};
+function mockRange(r){const f=RNG_F[r]||1,o={...MOCK_STATS,range:r,top:MOCK_STATS.top.map(x=>({...x,periodSeconds:Math.round(x.totalSeconds*f)})).filter(x=>x.periodSeconds>0)};o.recent=[...o.top].sort((a,b)=>b.lastPlayed-a.lastPlayed);o.total=o.top.reduce((a,x)=>a+x.periodSeconds,0);return o}
+async function loadGameStats(force,rng){if(!force&&Date.now()-gstAt<8000)return;gstAt=Date.now();const r=api?await call("get_game_stats",rng):mockRange(rng||(GST&&GST.range)||"total");if(r){GST=r;renderGameStats()}}
+
+/* pestaña Música: artistas más escuchados y últimas canciones (se guardan solo en tu PC) */
+let MST=null,mstAt=0;
+const MOCK_MUSIC={range:"week",artists:[["IVE",34,6120,320],["Bad Bunny",28,5400,45],["Taylor Swift",21,4300,200],["The Weeknd",14,2900,0],["Karol G",9,1800,280]].map(a=>({name:a[0],plays:a[1],seconds:a[2],img:mockArt(a[0][0],a[3])})),
+  recent:[["LOVE DIVE","IVE",120,320],["Monaco","Bad Bunny",900,45],["Cruel Summer","Taylor Swift",4000,200],["Blinding Lights","The Weeknd",9000,0],["TQG","Karol G",20000,280]].map(a=>({title:a[0],artist:a[1],cover:mockArt(a[0][0],a[3]),t:Date.now()/1000-a[2]}))};
+function renderMusicStats(){if(!$("#mArtists"))return;const m=MST||{artists:[],recent:[]},rng=m.range||S.config.musicRange||"week";
+  $$("#mRange [data-v]").forEach(b=>b.classList.toggle("on",b.dataset.v===rng));
+  const plays=n=>n===1?t("mus_play"):t("mus_plays").replace("{n}",n);
+  $("#mArtists").innerHTML=m.artists.length?m.artists.slice(0,6).map((a,i)=>`<div class="glist big mart"><span class="rk">${i+1}</span><div class="gi round">${a.img&&/^data:image\//.test(a.img)?`<img src="${esc(a.img)}" alt="">`:esc((a.name||"?").trim().charAt(0).toUpperCase())}</div><div class="gt"><b>${esc(a.name)}</b><small>${plays(a.plays)}</small></div><div class="gr"><span class="gh2">${fmtDur(a.seconds)}</span></div></div>`).join(""):`<p class="gempty">${t("mus_empty_a")}</p>`;
+  $("#mRecent").innerHTML=m.recent.length?m.recent.slice(0,6).map(x=>`<div class="glist big"><div class="gi cov">${httpsUrl(x.cover)?`<img src="${esc(x.cover)}" alt="" onerror="this.remove()">`:LAYER_IC.music}</div><div class="gt"><b>${esc(x.title)}</b><small>${esc(x.artist||"")}</small></div><div class="gr"><span class="gh2">${fmtAgo(x.t)}</span></div></div>`).join(""):`<p class="gempty">${t("mus_empty_r")}</p>`;
+  $("#mClear").hidden=!(m.artists.length||m.recent.length)}
+async function loadMusicStats(force,rng){if(!force&&Date.now()-mstAt<8000)return;mstAt=Date.now();const r=api?await call("get_music_stats",rng):MOCK_MUSIC;if(r){MST=r;renderMusicStats()}}
+function wireMusic(){
+  $("#mRange").onclick=e=>{const b=e.target.closest("[data-v]");if(b){S.config.musicRange=b.dataset.v;if(MST)MST.range=b.dataset.v;renderMusicStats();loadMusicStats(true,b.dataset.v)}};
+  $("#mClear").onclick=()=>confirmBox(t("mus_clear_q"),async()=>{const r=api?await call("clear_music_stats"):{artists:[],recent:[]};MST=r||{artists:[],recent:[]};renderMusicStats();toast(t("done"))})}
+
+/* racha estilo Duolingo (Inicio): un día cuenta tras un tiempo mínimo con presencia */
+let SK=null,skAt=0;
+const FLAME_MINI='<svg viewBox="0 0 64 84" aria-hidden="true"><path d="M33 2c3 13 17 20 22 36 5 17-4 40-23 44C15 86 5 70 9 54c2-8 8-12 9-21 6 5 8 11 8 16 6-9 3-25 7-47z"/></svg>';
+function renderStreak(){const c=$("#streakCard");if(!c)return;const s=SK||{current:0,best:0,week:[],minSeconds:900,todaySeconds:0,todayDone:false};
+  const n=s.current,unit=(n===1?t("sk_day"):t("sk_days").replace("{n}",n)).replace(String(n),"").trim();
+  $("#skN").textContent=n;$("#skD").textContent=unit;$("#skB").textContent=s.best>0?(s.best===1?t("sk_best1"):t("sk_best").replace("{n}",s.best)):"";
+  $("#skFlame").className="flame "+(s.todayDone?"lit":n>0?"dim":"off");
+  const L=t("sk_days_l");$("#skWeek").innerHTML=(s.week||[]).map(d=>`<div class="sk-d${d.on?" on":""}${d.today?" today":""}${d.future?" fut":""}"><i>${FLAME_MINI}</i><small>${L[d.day]||""}</small></div>`).join("");
+  const left=Math.max(1,Math.ceil((s.minSeconds-s.todaySeconds)/60)),min=Math.round(s.minSeconds/60);
+  $("#skNote").textContent=s.todayDone?t("sk_done"):n>0?t("sk_left").replace("{m}",left):t("sk_start").replace("{m}",min)}
+async function loadStreak(force){if(!force&&Date.now()-skAt<10000)return;skAt=Date.now();
+  let r=api?await call("get_streak"):null;
+  if(!api){const wd=(new Date().getDay()+6)%7;r={current:Math.max(wd+1,location.hash.includes("demo")?12:0),best:12,todayDone:true,todaySeconds:2400,minSeconds:900,week:[0,1,2,3,4,5,6].map(i=>({day:i,on:i<=wd,today:i===wd,future:i>wd}))}}
+  if(r){SK=r;renderStreak()}}
 /* con la app real se llama a Api; en la copia de desarrollo (sin Api) se simula en memoria */
 async function gcall(n,...a){if(api)return call(n,...a);
   if(n==="connect_steam"){MOCK_STATS.steam=a[0]!==false;MOCK_STATS.top.forEach(x=>{if(MOCK_STATS.steam&&/counter/i.test(x.name))x.steamMinutes=34200});return{ok:true,error:"",matched:2,stats:MOCK_STATS}}
@@ -168,13 +218,14 @@ function wireGames(){
     toast(!on?t("g_steam_off_ok"):r.error==="nosteam"?t("g_steam_nosteam"):r.error==="nodata"?t("g_steam_nodata"):r.skipped?t("g_steam_uptodate"):r.matched?t("g_steam_ok").replace("{n}",r.matched):t("g_steam_none"))};
   $("#gSteam").onclick=()=>steamDo(true);$("#gSteamOff").onclick=()=>steamDo(false);
   $("#gTabs").onclick=e=>{const b=e.target.closest("[data-v]");if(b){GTAB=b.dataset.v;renderGameStats()}};
+  $("#gRange").onclick=e=>{const b=e.target.closest("[data-v]");if(b){S.config.gameRange=b.dataset.v;if(GST)GST.range=b.dataset.v;renderGameStats();loadGameStats(true,b.dataset.v)}};
   /* tocar una variable la escribe en la última línea usada (o en la línea 1) */
   let lastG=null;$$('[data-k="gameDetails"],[data-k="gameState"]').forEach(i=>i.addEventListener("focus",()=>lastG=i));
   $("#gVars").addEventListener("mousedown",e=>e.preventDefault());
   $("#gVars").onclick=e=>{const tr=e.target.closest("[data-var]");if(!tr)return;const el=lastG||$('[data-k="gameDetails"]'),v=tr.dataset.var;
     const p=el.selectionStart??el.value.length,q=el.selectionEnd??p;el.setRangeText(v,p,q,"end");el.focus();el.dispatchEvent(new Event("input"))};
   $("#gClear").onclick=()=>confirmBox(t("g_hist_clear_q"),async()=>{const r=await gcall("clear_game_stats");GST=r||{top:[],recent:[]};renderGameStats();toast(t("done"))})}
-async function poll(){const s=await call("get_state");if(s){S.runtime=s.runtime;S.version=s.version;renderState();if($('#v-games').classList.contains('on'))loadGameStats();
+async function poll(){if(document.hidden)return;const s=await call("get_state");if(s){S.runtime=s.runtime;S.version=s.version;renderState();if($('#v-games').classList.contains('on'))loadGameStats();if($('#v-music').classList.contains('on'))loadMusicStats();if($('#v-status').classList.contains('on'))loadStreak();
   /* la comprobación se hace una vez al abrir la app; aquí solo se enciende la luz naranja junto a la versión (sin ventana emergente) */
   UPD=s.update&&s.update.newer?s.update:null;UPD_CHECKED=!!s.updateChecked;setVersionLabel()}}
 
@@ -207,7 +258,7 @@ let pillPos=null;function movePill(anim=true){const on=$("#nav button.on"),p=$("
 function go(v){$$("#nav button").forEach(b=>b.classList.toggle("on",b.dataset.v===v));$$(".view").forEach(x=>x.classList.toggle("on",x.id==="v-"+v));movePill();
   /* la misma Vista previa se ve en Inicio, en Personalizar (tu texto propio) y en Juegos (cómo se ve al jugar) */
   const pv=$(v==="custom"?"#pvCustom":v==="games"?"#pvGames":"#pvStatus"),card=$("#card");if(pv&&card.parentNode!==pv)pv.appendChild(card);
-  if(v==="status"||v==="custom"||v==="games")schedulePreview();if(v==="games"){renderGameNow();loadGameStats(true)}}
+  if(v==="status"||v==="custom"||v==="games")schedulePreview();if(v==="games"){renderGameNow();loadGameStats(true)}if(v==="music")loadMusicStats(true);if(v==="status")loadStreak(true)}
 async function setUi(patch){S.config.ui={...S.config.ui,...patch};applyUi();applyI18n();renderSprites();const r=await call("set_ui",patch);
   if(r&&r.config){S.config=r.config;bindFields()}schedulePreview()}
 function openD(id){$(id).classList.add("on")}
@@ -228,6 +279,15 @@ function tutPlace(){const steps=t("tut"),[sel,h,p]=steps[ti];
 function tutStart(){ti=0;drawer(false);connOpen(false);$("#tut").classList.add("on");tutShow()}
 async function tutEnd(){$("#tut").classList.remove("on");go("status");await call("set_config",{tutorialDone:true})}
 
+/* rueda del mouse fluida: el desplazamiento se acerca poco a poco al destino (sin saltos de una vez) */
+function smoothScroll(el){if(!el)return;let target=el.scrollTop,raf=0,ext=false;
+  const max=()=>el.scrollHeight-el.clientHeight;
+  el.addEventListener("scroll",()=>{if(!raf)target=el.scrollTop});
+  el.addEventListener("wheel",e=>{if(e.ctrlKey||e.shiftKey||e.altKey||document.documentElement.dataset.motion==="reduced")return;
+    const inner=e.target.closest("pre,textarea,.hcard ul,.conn-list,select");if(inner&&inner!==el&&inner.scrollHeight>inner.clientHeight+1)return;
+    if(max()<=0)return;e.preventDefault();const dy=e.deltaMode===1?e.deltaY*40:e.deltaMode===2?e.deltaY*el.clientHeight:e.deltaY;
+    target=Math.max(0,Math.min(max(),(raf?target:el.scrollTop)+dy));if(!raf)raf=requestAnimationFrame(step)},{passive:false});
+  function step(){const d=target-el.scrollTop;if(Math.abs(d)<.6){el.scrollTop=target;raf=0;return}el.scrollTop+=d*.2;raf=requestAnimationFrame(step)}}
 function wire(){wireGames();
   $$("#nav button").forEach(b=>b.onclick=()=>go(b.dataset.v));
   $$("[data-k]").forEach(e=>e.addEventListener(e.type==="checkbox"||e.tagName==="SELECT"?"change":"input",onEdit));
@@ -261,11 +321,15 @@ async function boot(){if(booted)return;booted=true;api=window.pywebview&&window.
   const s=api?await call("get_state"):null;
   if(s){S={...S,...s}}else{GH={enabled:true,online:true,minutes:2162,hours:36,people:10};S.config={...Object.fromEntries([["enabled",true],["showButton",true],["buttonLabel","Descargar Presence"],["buttonUrl","https://claude-presence.willig.workers.dev"],["musicPlatform",true],["musicInHover",true],["musicLine","♪ {title} - {artist}"],["showProject",true],["showModel",true],["showSmall",true],["hideWhenNothing",true],["detectCode",true],["detectWork",true],["detectDesktop",true],["detectWeb",true],["autostart",true],["startMinimized",true],["closeToTray",true],["checkUpdates",true],["onlineCounter",true],["activityType",0],["largeImage","https://claude-presence.willig.workers.dev/img/freepresence.png"],["nameCode","Claude Code"],["nameWork","Claude Work"],["nameDesktop","Claude Desktop"],["nameWeb","Claude Web"],["statusWorking","Trabajando"],["statusIdle","En espera"],["statusOpen","Abierto"],["smallHello","clawd_hello"],["smallSubagents","claude_work"],["smallWorking","claude_code"],["smallIdle","clawd_idle"],["smallOpen","claude_desktop"],["smallWeb","claude_web"],["updateSeconds",5],["livenessSeconds",3],["idleSeconds",45],["details","{app} · {model}"],["state","{status} · {project} {subagents}"],["ownName",""],["ownDetails","Pasando el rato"],["ownState",""],["largeText","FreePresence"],["showElapsed",true],["showMusic",true],["claudeEnabled",true],["freeMode",true],["freeGames",true],["musicWhileGaming",true],["gameActivityName","game"],["gameDetails",""],["gameState",""],["freeCovers",true],["steamConnected",false]]),ui:{lang:"es",theme:"gray",scale:"1",motion:"full"},tutorialDone:true};S.version=((document.querySelector('link[href*="?v="]')||{}).href||"").split("?v=")[1]||"1.0.0";const en0=location.hash.includes("en");S.runtime={code:"nothing",gameNow:{name:"Counter-Strike 2",icon:"",exe:"cs2.exe",custom:false},music:en0?{title:"Song",artist:"Artist",album:"Album",platform:"apple"}:{title:"Canción",artist:"Artista",album:"Álbum",platform:"apple"}}}
   $("#ver").textContent="v"+(S.version||"");$("#aboutV").textContent=S.version||"";
-  applyUi();wire();applyI18n();renderSprites();renderPlats();bindFields();renderPreview();
+  applyUi();wire();wireMusic();applyI18n();renderSprites();renderPlats();bindFields();renderPreview();loadStreak(true);
   requestAnimationFrame(()=>{movePill(false);setTimeout(()=>{$("#pill").style.opacity=1},50)});
-  setInterval(poll,2000);loadHours();setInterval(loadHours,30000);setInterval(()=>{if($("#card").offsetParent)renderPreview()},30000);
+  setInterval(poll,2000);loadHours();setInterval(loadHours,30000);setInterval(()=>{if(!document.hidden&&$("#card").offsetParent)renderPreview()},30000);
+  /* solo al minimizar (o ir a la bandeja) se pausan animaciones y refrescos; abierta sin foco sigue igual */
+  document.addEventListener("visibilitychange",()=>{document.documentElement.classList.toggle("paused",document.hidden);if(!document.hidden){poll();loadHours();schedulePreview()}});
+  smoothScroll($("main"));smoothScroll($(".drawer .body"));
   if(!S.config.tutorialDone)setTimeout(tutStart,700);
   if(!api&&location.hash){const h=location.hash.slice(1).split(",");   /* solo copia de desarrollo: capturas para el README */
+    if(h.includes("demo")){DEMO=true;S.runtime={...S.runtime,code:"active",mood:"game",layersShown:["game","music"],layers:{game:"Minecraft",music:"LOVE DIVE - IVE"},gameNow:{name:"Minecraft",icon:mockArt("M",110),exe:"javaw.exe"}};S.config.showGameTotal=true;renderState();renderPreview()}
     if(h.includes("en"))setUi({lang:"en"});const v=h.find(x=>["custom","music","games","claude","adv"].includes(x));if(v)setTimeout(()=>go(v),100);
     if(h.includes("settings"))drawer(true);if(h.includes("support"))openD("#dSupport")}}
 window.addEventListener("pywebviewready",boot);

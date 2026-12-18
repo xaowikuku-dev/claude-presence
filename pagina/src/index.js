@@ -153,21 +153,41 @@ async function counters(env) {
   }
 }
 
+// Cabeceras de seguridad en todas las respuestas (página, API e imágenes).
+const SECURITY_HEADERS = {
+  "content-security-policy": "default-src 'none'; img-src 'self' data:; style-src 'unsafe-inline'; script-src 'unsafe-inline'; connect-src 'self'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'",
+  "x-content-type-options": "nosniff",
+  "x-frame-options": "DENY",
+  "referrer-policy": "no-referrer",
+  "permissions-policy": "camera=(), microphone=(), geolocation=(), interest-cohort=()",
+  "strict-transport-security": "max-age=31536000",
+};
+
+function secure(response) {
+  const r = new Response(response.body, response);   // copia con cabeceras editables (las de assets y redirecciones no lo son)
+  for (const [k, v] of Object.entries(SECURITY_HEADERS)) r.headers.set(k, v);
+  return r;
+}
+
 export default {
   async fetch(request, env, ctx) {
-    const { pathname } = new URL(request.url);
-    if (pathname === "/descargar") return Response.redirect(DESCARGAS_ACTIVAS ? DOWNLOAD : new URL("/", request.url).toString(), 302);
-    if (pathname === "/api/info") {
-      const [list, cnt] = await Promise.all([releases(ctx).catch(() => FALLBACK_RELEASES), counters(env)]);
-      return json({ version: list[0]?.version || null, downloadUrl: DESCARGAS_ACTIVAS ? DOWNLOAD : null, releases: list, ...cnt });
-    }
-    if (pathname === "/" || pathname === "/index.html") {
-      return new Response(PAGE, { headers: { "content-type": "text/html; charset=utf-8", "cache-control": "max-age=300" } });
-    }
-    if (env.ASSETS) return env.ASSETS.fetch(request);
-    return new Response("No encontrado", { status: 404 });
+    return secure(await route(request, env, ctx));
   },
 };
+
+async function route(request, env, ctx) {
+  const { pathname } = new URL(request.url);
+  if (pathname === "/descargar") return Response.redirect(DESCARGAS_ACTIVAS ? DOWNLOAD : new URL("/", request.url).toString(), 302);
+  if (pathname === "/api/info") {
+    const [list, cnt] = await Promise.all([releases(ctx).catch(() => FALLBACK_RELEASES), counters(env)]);
+    return json({ version: list[0]?.version || null, downloadUrl: DESCARGAS_ACTIVAS ? DOWNLOAD : null, releases: list, ...cnt });
+  }
+  if (pathname === "/" || pathname === "/index.html") {
+    return new Response(PAGE, { headers: { "content-type": "text/html; charset=utf-8", "cache-control": "max-age=300" } });
+  }
+  if (env.ASSETS) return env.ASSETS.fetch(request);
+  return new Response("No encontrado", { status: 404 });
+}
 
 const DL_ICON = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4v11M7 10l5 5 5-5M5 20h14"/></svg>`;
 

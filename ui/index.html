@@ -34,6 +34,9 @@
   <div class="stack">
     <div class="card"><div class="hero"><img id="heroImg" src="img/clawd_vebien.png" alt=""><div><h2 id="heroT"></h2><p id="heroD"></p></div></div></div>
     <div class="card"><h3 data-t="now_t"></h3><br><div class="kv" id="kv"></div></div>
+    <div class="card streak" id="streakCard"><h3 data-t="sk_t"></h3>
+      <div class="sk-top"><div class="flame" id="skFlame"><svg viewBox="0 0 64 84" aria-hidden="true"><defs><linearGradient id="fg1" x1="0" y1="1" x2="0" y2="0"><stop offset="0" stop-color="#ff5a1f"/><stop offset=".55" stop-color="#ff9a2e"/><stop offset="1" stop-color="#ffd23f"/></linearGradient><linearGradient id="fg2" x1="0" y1="1" x2="0" y2="0"><stop offset="0" stop-color="#ffb02e"/><stop offset="1" stop-color="#fff2a8"/></linearGradient></defs><path class="fo" d="M33 2c3 13 17 20 22 36 5 17-4 40-23 44C15 86 5 70 9 54c2-8 8-12 9-21 6 5 8 11 8 16 6-9 3-25 7-47z" fill="url(#fg1)"/><path class="fi" d="M33 38c2 8 12 13 14 24 2 11-6 19-15 19s-16-8-13-18c2-6 7-8 8-14 3 3 4 6 4 9 3-5 2-12 2-20z" fill="url(#fg2)"/></svg></div><div class="sk-n"><b id="skN">0</b><span id="skD"></span><small id="skB"></small></div></div>
+      <div class="sk-week" id="skWeek"></div><p class="d sk-note" id="skNote"></p></div>
   </div>
 </div></section>
 
@@ -59,16 +62,25 @@
   </div>
 </div></section>
 
-<section class="view" id="v-music"><div class="grid"><div class="stack">
-  <div class="card"><h3 data-t="mus_t"></h3><p class="d" data-t="mus_d"></p>
-    <div class="row"><label data-t="mus_show"></label><label class="switch"><input type="checkbox" data-k="showMusic"><i></i></label></div>
-    <div class="row"><label data-t="mus_hover"></label><label class="switch"><input type="checkbox" data-k="musicInHover"><i></i></label></div>
-    <div class="f" style="margin-top:12px"><span data-t="mus_line"></span><input data-k="musicLine"></div>
-    <div class="row"><label data-t="mus_plat_show"></label><label class="switch"><input type="checkbox" data-k="musicPlatform"><i></i></label></div>
-    <div class="row"><label data-t="free_covers"></label><label class="switch"><input type="checkbox" data-k="freeCovers"><i></i></label></div>
-    <div class="f" style="margin-top:12px"><span data-t="mus_only"></span><input data-k="musicOnly"><small class="hint" data-t="mus_only_d"></small></div></div></div>
-  <div class="stack"><div class="card"><h3 data-t="mus_now"></h3><br><div class="hero"><div class="np-art"><img src="img/clawd_enamorado.png" alt=""><span class="plogo" id="npLogo"></span></div><div><h2 id="npT" style="font-size:16px"></h2><p id="npA"></p><p class="np-plat" id="npP"></p></div></div></div>
-    <div class="card"><h3 data-t="mus_plats"></h3><p class="d" data-t="mus_plats_d"></p><div class="plats" id="plats"></div></div></div>
+<section class="view" id="v-music"><div class="grid">
+  <div class="stack">
+    <div class="card"><div class="ghead"><h3 data-t="mus_artists"></h3></div>
+      <div class="opts gtabs" id="mRange"><button class="opt" data-v="week" data-t="r_week"></button><button class="opt" data-v="month" data-t="r_month"></button><button class="opt" data-v="year" data-t="r_year"></button><button class="opt" data-v="total" data-t="r_total"></button></div>
+      <div id="mArtists"></div></div>
+    <div class="card"><h3 data-t="mus_recent"></h3><br><div id="mRecent"></div>
+      <div class="btns" style="margin-top:12px"><button class="btn ghost danger sm" id="mClear" data-t="mus_clear"></button></div></div>
+  </div>
+  <div class="stack">
+    <div class="card"><h3 data-t="mus_now"></h3><br><div class="hero"><div class="np-art"><img src="img/clawd_enamorado.png" alt=""><span class="plogo" id="npLogo"></span></div><div><h2 id="npT" style="font-size:16px"></h2><p id="npA"></p><p class="np-plat" id="npP"></p></div></div></div>
+    <div class="card"><h3 data-t="mus_plats"></h3><p class="d" data-t="mus_plats_d"></p><div class="plats" id="plats"></div></div>
+    <div class="card"><h3 data-t="mus_t"></h3><p class="d" data-t="mus_d"></p>
+      <div class="row"><label data-t="mus_show"></label><label class="switch"><input type="checkbox" data-k="showMusic"><i></i></label></div>
+      <div class="row"><label data-t="mus_hover"></label><label class="switch"><input type="checkbox" data-k="musicInHover"><i></i></label></div>
+      <div class="f" style="margin-top:12px"><span data-t="mus_line"></span><input data-k="musicLine"></div>
+      <div class="row"><label data-t="mus_plat_show"></label><label class="switch"><input type="checkbox" data-k="musicPlatform"><i></i></label></div>
+      <div class="row"><label data-t="free_covers"></label><label class="switch"><input type="checkbox" data-k="freeCovers"><i></i></label></div>
+      <div class="f" style="margin-top:12px"><span data-t="mus_only"></span><input data-k="musicOnly"><small class="hint" data-t="mus_only_d"></small></div></div>
+  </div>
 </div></section>
 
 <section class="view" id="v-games"><div class="grid">
@@ -89,6 +101,7 @@
     <div id="pvGames"></div>
     <div class="card"><div class="ghead"><h3 data-t="g_hist_t"></h3><span class="chip" id="gTotal" hidden></span></div><p class="d" data-t="g_hist_d"></p>
       <div class="opts gtabs" id="gTabs"><button class="opt on" data-v="top" data-t="g_hist_top"></button><button class="opt" data-v="recent" data-t="g_hist_recent"></button></div>
+      <div class="opts gtabs" id="gRange"><button class="opt" data-v="today" data-t="r_today"></button><button class="opt" data-v="3d" data-t="r_3d"></button><button class="opt" data-v="week" data-t="r_week"></button><button class="opt" data-v="month" data-t="r_month"></button><button class="opt" data-v="year" data-t="r_year"></button><button class="opt" data-v="total" data-t="r_total"></button></div>
       <div id="gHist"></div>
       <div class="btns" style="margin-top:12px"><button class="btn ghost danger sm" id="gClear" data-t="g_hist_clear"></button></div>
       <div class="steam"><button class="btn steam-b" id="gSteam"><svg viewBox="0 0 24 24" width="17" height="17" aria-hidden="true"><circle cx="12" cy="12" r="10.5" fill="none" stroke="currentColor" stroke-width="1.6"/><circle cx="15.2" cy="9.2" r="2.6" fill="none" stroke="currentColor" stroke-width="1.6"/><circle cx="8.3" cy="15.4" r="1.7" fill="currentColor"/><path d="M9.7 14.5l4-3.6" stroke="currentColor" stroke-width="1.6" fill="none"/></svg><span id="gSteamT" data-t="g_steam"></span></button>

@@ -14,6 +14,7 @@ OPEN_URL_OK = (REPO_URL, SUPPORT_URL, DISCORD_PORTAL_URL, FOLLOWLOG_URL, "https:
 
 import json
 import os
+import re
 import sys
 import threading
 import time
@@ -123,9 +124,21 @@ class Api:
         r = self._service.steam_connect(bool(on))
         return {**r, "config": self._cfg.all(), "stats": self._service.game_stats()}
 
-    def get_game_stats(self):
-        """Últimos juegos y tiempo jugado por juego."""
-        return self._service.game_stats()
+    def get_game_stats(self, rng=None):
+        """Últimos juegos y tiempo jugado por juego, del periodo elegido (Hoy, 3 días, Semana, Mes, Año, Total)."""
+        return self._service.game_stats(rng)
+
+    def get_music_stats(self, rng=None):
+        """Artistas más escuchados (periodo: Semana, Mes, Año, Total) y últimas canciones."""
+        return self._service.music_stats(rng)
+
+    def clear_music_stats(self):
+        self._service.clear_music_stats()
+        return self._service.music_stats()
+
+    def get_streak(self):
+        """Racha de días con presencia: actual, récord y la semana."""
+        return self._service.streak_summary()
 
     def clear_game_stats(self):
         self._service.clear_game_stats()
@@ -176,6 +189,9 @@ class Api:
         url = str((info or {}).get("download", ""))
         if not info or not url.startswith((f"https://github.com/{UPDATE_REPO}/releases/download/", f"https://github.com/{OLD_UPDATE_REPO}/releases/download/")):
             return {"ok": False, "error": "No update is ready." if en else "No hay ninguna actualización preparada."}
+        if not re.fullmatch(r"sha256:[0-9a-fA-F]{64}", str(info.get("digest") or "")):
+            return {"ok": False, "error": "This update has no checksum, so it won't be installed. Download it from GitHub instead." if en
+                    else "Esta actualización no trae suma de verificación, así que no se instala. Descárgala desde GitHub."}
         if self._updating:
             return {"ok": True}
         self._updating = True
@@ -200,6 +216,9 @@ class Api:
             h, got, last = hashlib.sha256(), 0, 0.0
             req = urllib.request.Request(info["download"], headers={"User-Agent": "FreePresence"})
             with urllib.request.urlopen(req, timeout=30) as r, open(dest, "wb") as fh:
+                if not _trusted_download_host(r.geturl()):     # GitHub redirige a objects.githubusercontent.com
+                    raise RuntimeError("The download came from an untrusted address." if en
+                                       else "La descarga vino de una dirección no confiable.")
                 total = int(r.headers.get("Content-Length") or info.get("size") or 0)
                 while True:
                     chunk = r.read(256 * 1024)
@@ -215,7 +234,7 @@ class Api:
             if info.get("size") and got != info["size"]:
                 raise RuntimeError("The download is incomplete." if en else "La descarga llegó incompleta.")
             digest = str(info.get("digest", ""))
-            if digest.startswith("sha256:") and h.hexdigest() != digest.split(":", 1)[1].lower():
+            if not digest.startswith("sha256:") or h.hexdigest() != digest.split(":", 1)[1].lower():
                 raise RuntimeError("The downloaded file doesn't match the published one." if en
                                    else "El archivo descargado no coincide con el publicado.")
             self._update_event("installing", {})
@@ -243,11 +262,19 @@ class Api:
     # ---- ventana ----
     def hide_window(self):
         if self._window:
-            self._window.hide()
+            self._window.destroy()          # a la bandeja: se cierra la ventana (libera WebView2) y se recrea al abrir
 
     def quit_app(self):
         if self._on_quit:
             self._on_quit()
+
+
+def _trusted_download_host(url) -> bool:
+    """Solo se descarga de github.com o *.githubusercontent.com, por https."""
+    from urllib.parse import urlsplit
+    u = urlsplit(str(url))
+    host = (u.hostname or "").lower()
+    return u.scheme == "https" and (host == "github.com" or host.endswith(".githubusercontent.com"))
 
 
 def _free_port() -> int:
@@ -308,18 +335,58 @@ def main():
     counter.start()
 
     start_hidden = start_hidden and bool(cfg.get("startMinimized"))
-    window = webview.create_window(
-        "FreePresence", url=str(res("ui", "index.html")), js_api=api, width=1120, height=740,
-        min_size=(940, 640), background_color="#141416", hidden=start_hidden)
-    api._window = window
+    state = {"win": None}
+    win_lock = threading.Lock()
+
+    # Ventana «guardián»: una página en blanco, oculta, que mantiene vivo el programa. Así la ventana de verdad se
+    # puede destruir al ir a la bandeja (se libera la memoria de WebView2) y crear de nuevo al abrir.
+    keeper = webview.create_window("FreePresence keeper", url=str(res("ui", "blank.html")), width=200, height=120,
+                                   hidden=True, background_color="#141416")
+
+    def on_closing():
+        if api._quitting:
+            return True
+        if not cfg.get("closeToTray"):
+            threading.Thread(target=quit_app, daemon=True).start()    # cerrar = salir (sin bandeja)
+        return True                                                   # la ventana se destruye: libera WebView2
+
+    def on_closed():
+        state["win"] = None
+        api._window = None
+
+    def open_window(after_update=False):
+        """Crea la ventana principal (tamaño fijo 1120×740) si no existe; devuelve la ventana."""
+        with win_lock:
+            if state["win"] is not None or api._quitting:
+                return state["win"]
+            w = webview.create_window(
+                "FreePresence", url=str(res("ui", "index.html")), js_api=api, width=1120, height=740,
+                resizable=False, background_color="#141416")
+            state["win"], api._window = w, w
+            w.events.closing += on_closing
+            w.events.closed += on_closed
+            if after_update:
+                w.events.loaded += lambda: threading.Thread(target=front_after_update, daemon=True).start()
+            return w
 
     def show():
-        try:
-            window.show()
-            window.restore()
-        except Exception:
-            pass
+        w = state["win"]
+        if w is None:
+            w = open_window()
+            if w is None:
+                return
+            w.events.shown.wait(10)
+        else:
+            try:
+                w.show()
+                w.restore()
+            except Exception:
+                pass
         system.bring_to_front("FreePresence")
+
+    def front_after_update():
+        time.sleep(1.5)
+        show()
 
     def quit_app():
         api._quitting = True
@@ -331,25 +398,13 @@ def main():
                 tray.stop()
             except Exception:
                 pass
-            try:
-                window.destroy()
-            except Exception:
-                pass
+            for w in list(webview.windows):
+                try:
+                    w.destroy()
+                except Exception:
+                    pass
 
     api._on_quit = quit_app
-
-    def on_closing():
-        if cfg.get("closeToTray") and not api._quitting:
-            window.hide()
-            return False
-        service.stop()
-        try:
-            tray.stop()
-        except Exception:
-            pass
-        return True
-
-    window.events.closing += on_closing
 
     def tr(key):
         return TRAY_TEXT[cfg.lang()].get(key, key)
@@ -400,18 +455,17 @@ def main():
                     return
         threading.Thread(target=check_on_open, daemon=True).start()
 
-    if after_update:
-        def front_after_update():
-            time.sleep(1.5)
-            show()
-        window.events.loaded += lambda: threading.Thread(target=front_after_update, daemon=True).start()
-
     storage = data_dir() / "webview"
     storage.mkdir(parents=True, exist_ok=True)
     _clear_web_cache_if_new_version(storage)
     # Puerto propio y libre: sin http_port, pywebview usa siempre el 42001, el mismo que FollowLog,
     # y entonces la ventana de FollowLog acababa mostrando la interfaz de FreePresence.
-    webview.start(debug=False, private_mode=False, storage_path=str(storage), http_port=_free_port())
+    def first_window():
+        keeper.events.shown.wait(10)
+        if not start_hidden or after_update:
+            open_window(after_update)
+
+    webview.start(first_window, debug=False, private_mode=False, storage_path=str(storage), http_port=_free_port())
     counter.stop()
     service.stop()
 

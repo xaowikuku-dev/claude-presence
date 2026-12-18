@@ -17,7 +17,7 @@ function cfg(env) {
     maxPerId: Number(env.MAX_MIN_PER_ID_DAY ?? 1440),
     maxPerIp: Number(env.MAX_MIN_PER_IP_DAY ?? 4320),
     keepDays: Number(env.KEEP_DAYS ?? 7),
-    salt: env.IP_SALT || "claude-presence",
+    salt: String(env.IP_SALT || ""),             // sin sal propia no se cuenta (ver hours): nunca una sal fija y pública
   };
 }
 
@@ -39,6 +39,7 @@ function json(data, status = 200) {
 }
 
 async function ipHashOf(request, c) {
+  if (!c.salt) throw new Error("IP_SALT no configurado");   // con una sal fija cualquiera podría deshacer la huella de la IP
   const ip = request.headers.get("cf-connecting-ip") || "0.0.0.0";
   return (await sha256(`${c.salt}|${dayOf(c)}|${ip}`)).slice(0, 32);
 }
@@ -60,6 +61,7 @@ async function readBody(request) {
 
 async function hours(request, env) {
   const c = cfg(env);
+  if (!c.salt) return json({ error: "not configured" }, 503);   // sin el secreto IP_SALT no se cuenta nada
   const body = await readBody(request);
   const id = String(body?.id || "").toLowerCase();
   if (!UUID_RE.test(id)) return json({ error: "bad id" }, 400);

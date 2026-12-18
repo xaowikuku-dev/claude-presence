@@ -11,10 +11,13 @@ from .presence import build_free_activity, build_own_activity
 
 
 class Service:
-    def __init__(self, cfg: Config, detector=None, rpc=None, media_fn=None, clock=time.time, games=None, stats=None):
+    def __init__(self, cfg: Config, detector=None, rpc=None, media_fn=None, clock=time.time, games=None, stats=None, music=None, streak=None):
         self.cfg = cfg
         self.games = games
         self.stats = stats
+        self.music = music
+        self.streak = streak
+        self._idle_ticks = 0                # revisiones seguidas sin nada que mostrar (para espaciar el escaneo)
         self.detector = detector or Detector()
         self.rpc = rpc or Rpc()
         self.media_fn = media_fn or media_mod.now_playing
@@ -57,6 +60,12 @@ class Service:
                     self.stats.close(self.clock())      # guarda el tiempo del juego que siga abierto
             except Exception:
                 pass
+            for st in (self.music, self.streak):
+                try:
+                    if st is not None:
+                        st.close(self.clock())
+                except Exception:
+                    pass
 
     def refresh(self):
         """Fuerza una revisión inmediata (botón «Actualizar ahora»)."""
@@ -71,8 +80,14 @@ class Service:
                 self.tick()
             except Exception:
                 pass
-            self._wake.wait(self.cfg.get("updateSeconds"))
+            self._wake.wait(self._interval())
             self._wake.clear()
+
+    def _interval(self):
+        """Segundos hasta la próxima revisión: lo normal (Avanzado) y, tras un rato sin nada que mostrar, 3 veces más
+        (máximo 15 s) para gastar menos CPU en reposo. «Actualizar ahora» y los cambios de Claude despiertan al instante."""
+        base = self.cfg.get("updateSeconds")
+        return min(max(base, base * 3), max(base, 15)) if self._idle_ticks >= 6 else base
 
     def _liveness_loop(self):
         """Segundo reloj, más rápido: comprueba que Claude sigue abierto y limpia Discord al cerrarlo."""
@@ -104,8 +119,8 @@ class Service:
     def liveness_tick(self):
         cfg = self.cfg.all()
         with self._lock:
-            if not cfg["enabled"]:
-                return
+            if not cfg["enabled"] or not cfg.get("claudeEnabled", True):
+                return                                  # sin Claude que vigilar no se escanean los procesos cada 3 s
             ps = self.detector.process_state(cfg)
             now = self.clock()
             if self._last_alive is not None and ps.alive != self._last_alive:
@@ -128,6 +143,8 @@ class Service:
                         self.stats.observe(None, self.clock())
                 except Exception:
                     pass
+                self._idle_ticks = 6
+                self._track(None, None, False, self.clock(), cfg)
                 return
             now = self.clock()
             self._steam_auto(now)
@@ -145,6 +162,23 @@ class Service:
             st = None if hid.get("claude") else st_raw
             np = None if hid.get("music") else np_raw
             self._tick_free(cfg, st, np, now, hid)
+            self._track(np_raw, st_raw, self.rt.get("code") == "active", now, cfg)
+            busy = bool(self.rt.get("game") or np_raw or st_raw or self.rt.get("code") == "active")
+            self._idle_ticks = 0 if busy else self._idle_ticks + 1
+
+    def _track(self, np_raw, st_raw, active, now, cfg):
+        """Historial de música y racha de días con presencia (los dos son locales y se guardan en la carpeta de datos)."""
+        try:
+            cover = ""
+            if np_raw and cfg.get("freeCovers", True):
+                cover = self._games().cover(np_raw.get("title", ""), np_raw.get("artist", ""))
+            self._music().observe(np_raw if cfg.get("showMusic") else None, now, cover)
+        except Exception:
+            pass
+        try:
+            self._streak().observe(bool(active), now)
+        except Exception:
+            pass
 
     def _games(self):
         if self.games is None:
@@ -159,9 +193,43 @@ class Service:
             self.stats = GameStats(getattr(self._games(), "dir", None))   # sin carpeta (pruebas): solo en memoria
         return self.stats
 
-    def game_stats(self):
-        """Historial de juegos para la pestaña Juegos."""
-        return {**self._stats().summary(), "steam": bool(self.cfg.get("steamConnected"))}
+    def _music(self):
+        if self.music is None:
+            from .musicstats import MusicStats
+            self.music = MusicStats(getattr(self._games(), "dir", None))
+        return self.music
+
+    def _streak(self):
+        if self.streak is None:
+            from .streak import Streak
+            self.streak = Streak(getattr(self._games(), "dir", None))
+        return self.streak
+
+    def music_stats(self, rng=None):
+        """Artistas más escuchados y últimas canciones (pestaña Música); el filtro se recuerda."""
+        if rng is not None and rng != self.cfg.get("musicRange"):
+            self.cfg.update({"musicRange": rng})
+        return self._music().summary(rng=self.cfg.get("musicRange"))
+
+    def clear_music_stats(self):
+        self._music().clear()
+
+    def streak_summary(self):
+        return self._streak().summary(self.clock())
+
+    def game_stats(self, rng=None):
+        """Historial de juegos para la pestaña Juegos (filtro de periodo recordado en la configuración)."""
+        if rng is None:
+            rng = self.cfg.get("gameRange")
+        elif rng != self.cfg.get("gameRange"):
+            self.cfg.update({"gameRange": rng})
+        rng = self.cfg.get("gameRange")
+        return {**self._stats().summary(rng=rng, steam=self._steam_total()), "steam": bool(self.cfg.get("steamConnected")),
+                "withSteam": self._steam_total()}
+
+    def _steam_total(self):
+        """«Mostrar horas totales de juego» activo (y Steam conectado): los totales incluyen las horas de Steam."""
+        return bool(self.cfg.get("showGameTotal") and self.cfg.get("steamConnected"))
 
     # ---------- horas de Steam ----------
     def steam_sync(self, force=False, now=None, on_close=False):
@@ -286,7 +354,7 @@ class Service:
         if src != self._cur_source:
             self._cur_source = src
             self._start_unix = int(now)
-        total = self._stats().total_seconds(game["name"]) if game else None
+        total = self._stats().total_seconds(game["name"], steam=self._steam_total()) if game else None
         act, mood = build_free_activity(det, cfg, self._stamp(np, now), game, cover, self._start_unix, now, logo=logo,
                                         game_total=total)
         if not act:
@@ -351,8 +419,33 @@ class Service:
             # Discord no muestra nada: «activity» va vacía (la tarjeta de Inicio queda en blanco) y en
             # «ownPreview» va cómo se vería el texto propio, solo para la pestaña Personalizar.
             return {"activity": None, "mood": None, "empty": "hidden" if hidden_any else "nothing",
-                    "hidden": hidden_any, "ownPreview": build_own_activity(cfg, start - 60), **extra}
+                    "hidden": hidden_any, "ownPreview": build_own_activity(cfg, start - 60),
+                    "examples": [] if hidden_any else self._examples(cfg), **extra}
         return {"activity": build_own_activity(cfg, start - 60), "mood": "own", "own": True, **extra}
+
+    def _examples(self, cfg):
+        """Vista previa viva: si no hay nada que mostrar, ejemplos reales (tus juegos con su logo y horas, tu última
+        canción) respetando las opciones de la app. Vacío si aún no hay historial."""
+        out, now = [], self.clock()
+        try:
+            if cfg.get("freeGames", True):
+                for g in self._stats().summary(limit=2, steam=self._steam_total())["top"]:
+                    game = {"id": "ex:" + g["name"], "name": g["name"], "icon": g.get("icon") or "", "start": int(now) - 25 * 60}
+                    act, mood = build_free_activity(None, cfg, None, game, "", int(now) - 60, now=now,
+                                                    game_total=g["periodSeconds"])
+                    if act:
+                        out.append({"activity": act, "mood": mood})
+            if cfg.get("showMusic", True):
+                from .games import PLAYER_LOGO_OVERRIDE
+                for x in self._music().summary(recent=1)["recent"][:1]:
+                    np = {"title": x["title"], "artist": x["artist"], "album": x["album"], "platform": x["platform"]}
+                    act, mood = build_free_activity(None, cfg, np, None, x["cover"], int(now) - 60, now=now,
+                                                    logo=PLAYER_LOGO_OVERRIDE.get(x["platform"], ""))
+                    if act:
+                        out.append({"activity": act, "mood": mood})
+        except Exception:
+            return []
+        return out
 
     def _game_preview(self, cfg, game, np, cover, logo):
         """Vista previa de la pestaña Juegos: el juego abierto o, si no hay, uno de ejemplo, con la música real."""
@@ -363,7 +456,7 @@ class Service:
             total = 120 * 3600                                  # ejemplo: 120 h
         else:
             try:
-                total = self._stats().total_seconds(game["name"])
+                total = self._stats().total_seconds(game["name"], steam=self._steam_total())
             except Exception:
                 total = 0
         try:
