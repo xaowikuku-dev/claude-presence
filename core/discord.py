@@ -1,5 +1,65 @@
 """Conexión con Discord (Rich Presence por IPC) usando pypresence."""
+import errno
+import sys
 import threading
+import time
+
+# Discord con el cliente «Phoenix» tarda ~50 ms en volver a aceptar conexiones en su pipe
+# después de que alguien lo abre y lo cierra. pypresence 4.6.x, al buscar el pipe, lo abre
+# varias veces seguidas (os.path.exists + open de prueba) y la segunda falla con Errno 22.
+# Por eso buscamos el pipe nosotros y abrimos cada uno UNA sola vez: la conexión real.
+PIPE_COUNT = 10
+BUSY_RETRIES = 3
+BUSY_WAIT = 0.1
+_patch_lock = threading.Lock()
+
+
+def _pipe_paths():
+    if sys.platform == "win32":
+        return [r"\\?\pipe\discord-ipc-%d" % i for i in range(PIPE_COUNT)]
+    return [None]  # fuera de Windows dejamos que pypresence busque el socket
+
+
+def _is_busy(e: BaseException) -> bool:
+    return isinstance(e, OSError) and getattr(e, "errno", None) == errno.EINVAL
+
+
+def _connect_at(client_id: str, path):
+    """Crea un Presence y lo conecta al pipe `path` sin que pypresence lo busque ni lo pruebe."""
+    from pypresence import Presence
+    import pypresence.baseclient as bc
+    p = Presence(client_id)
+    with _patch_lock:
+        orig = bc.get_ipc_path
+        if path is not None:
+            bc.get_ipc_path = lambda pipe=None: path
+        try:
+            p.connect()
+        except BaseException:
+            try:
+                p.close()
+            except Exception:
+                pass
+            raise
+        finally:
+            bc.get_ipc_path = orig
+    return p
+
+
+def open_presence(client_id: str):
+    """Recorre discord-ipc-0..9 y devuelve el primer Presence conectado; si ninguno, lanza el último error."""
+    last = None
+    for path in _pipe_paths():
+        for intento in range(BUSY_RETRIES + 1):
+            try:
+                return _connect_at(client_id, path)
+            except Exception as e:
+                last = e
+                if _is_busy(e) and intento < BUSY_RETRIES:
+                    time.sleep(BUSY_WAIT)
+                    continue
+                break  # no existe / no responde: probamos el siguiente número
+    raise last if last else RuntimeError("Discord no encontrado")
 
 
 class Rpc:
@@ -16,9 +76,7 @@ class Rpc:
                 return True
             self.close()
             try:
-                from pypresence import Presence
-                p = Presence(client_id)
-                p.connect()
+                p = open_presence(client_id)
                 self._p = p
                 self.client_id = client_id
                 self.connected = True
