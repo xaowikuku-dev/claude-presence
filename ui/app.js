@@ -50,7 +50,7 @@ async function renderPreview(){const r=await call("preview",formValues())||mockP
   /* Inicio: si Discord no muestra nada se alternan ejemplos reales (o, sin historial, la tarjeta queda vacía con el aviso). Personalizar: se ve cómo quedaría tu texto propio.
      Juegos: el juego abierto (o uno de ejemplo) con tus ajustes de juego. */
   const ex=!games&&!custom&&!r.activity&&r.examples&&r.examples.length?r.examples:null;
-  if(ex){startExamples(ex);$("#dcNote").textContent=t("pv_ex_note");return}
+  if(ex){startExamples(ex);$("#dcNote").textContent=t(r.empty==="hidden"?"pv_ex_hidden_note":"pv_ex_note");return}
   stopExamples();
   const empty=games?!gp.activity:!r.activity&&!(custom&&r.ownPreview);
   const a=games?(gp.activity||{}):(r.activity||(custom&&r.ownPreview)||{});

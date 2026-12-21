@@ -492,7 +492,7 @@ class Service:
             # «ownPreview» va cómo se vería el texto propio, solo para la pestaña Personalizar.
             return {"activity": None, "mood": None, "empty": "hidden" if hidden_any else "nothing",
                     "hidden": hidden_any, "ownPreview": build_own_activity(cfg, start - 60),
-                    "examples": [] if hidden_any else self._examples(cfg), **extra}
+                    "examples": self._examples(cfg), **extra}
         return {"activity": build_own_activity(cfg, start - 60), "mood": "own", "own": True, **extra}
 
     def _examples(self, cfg):

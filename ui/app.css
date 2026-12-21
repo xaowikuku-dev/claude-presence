@@ -334,8 +334,8 @@ html[data-bgall="1"] .prlist,html[data-bgall="1"] .sk-week{background:color-mix(
 .uchart.line{display:block;height:auto;padding:0;border:0;margin-bottom:22px}
 .uchart .lplot{position:relative;height:190px;margin:30px 8px 0;border-bottom:1px solid var(--line2)}
 .uchart .lplot svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible}
-.uchart .ld{position:absolute;width:8px;height:8px;margin:-4px 0 0 -4px;border-radius:50%;background:#14141a;border:2px solid #e8e6f0}
-.uchart .ld.pk{width:12px;height:12px;margin:-6px 0 0 -6px;background:#fff;border-color:#a78bfa}
+.uchart .ld{position:absolute;width:8px;height:8px;margin:-4px 0 0 -4px;border-radius:50%;background:#1b1b1e;border:2px solid #f4f4f5}
+.uchart .ld.pk{width:12px;height:12px;margin:-6px 0 0 -6px;background:#e4e4e7;border-color:#e4e4e7}
 .uchart .ltip{position:absolute;transform:translate(-50%,-190%);background:#fff;color:#111;font-size:11px;font-weight:600;padding:3px 9px;border-radius:99px;white-space:nowrap;pointer-events:none}
 .uchart .llabs{position:relative;height:18px;margin:6px 8px 0}
 .uchart .llabs small{position:absolute;transform:translateX(-50%);font-size:11px;color:var(--muted,#8b8b99);white-space:nowrap}

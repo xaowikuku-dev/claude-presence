@@ -24,7 +24,7 @@ function lineChart(u,rng,mx,n){const W=100,H=100,top=14,pts=u.series.map((p,i)=>
   const pk=pts[u.peak],ps=u.series[u.peak];
   const tip=ps&&ps.seconds?`<span class="ltip" style="left:${pk[0]}%;top:${pk[1]}%">${P().esc(cap(pointName(ps,rng)))} · ${dur(ps.seconds)}</span>`:"";
   const labs=u.series.map((p,i)=>`<small style="left:${pts[i][0]}%">${label(p,rng,i,n)}</small>`).join("");
-  return `<div class="lplot"><svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="none"><defs><linearGradient id="lg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#a78bfa" stop-opacity=".35"/><stop offset="1" stop-color="#a78bfa" stop-opacity="0"/></linearGradient></defs><path d="${d} L ${W} ${H} L 0 ${H} Z" fill="url(#lg)"/><path d="${d}" fill="none" stroke="#e8e6f0" stroke-width="2" vector-effect="non-scaling-stroke" stroke-linejoin="round"/></svg>${dots}${tip}</div><div class="llabs">${labs}</div>`}
+  return `<div class="lplot"><svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="none"><defs><linearGradient id="lg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffffff" stop-opacity=".16"/><stop offset="1" stop-color="#ffffff" stop-opacity="0"/></linearGradient></defs><path d="${d} L ${W} ${H} L 0 ${H} Z" fill="url(#lg)"/><path d="${d}" fill="none" stroke="#f4f4f5" stroke-width="2" vector-effect="non-scaling-stroke" stroke-linejoin="round"/></svg>${dots}${tip}</div><div class="llabs">${labs}</div>`}
 function renderStats(){if(!$("#uRange"))return;const u=U,rng=(u&&u.range)||P().S().config.usageRange||"week";
   $$("#uRange [data-v]").forEach(b=>b.classList.toggle("on",b.dataset.v===rng));
   if(!u){return}

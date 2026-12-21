@@ -2,7 +2,7 @@
 (()=>{
 const es={
 live_dnd:"No molestar: Discord no muestra nada ahora",hero_dnd:"No molestar está activo",hero_dnd_d:"En este horario tu perfil queda limpio. Tu historial de juegos y música sigue guardándose.",
-pv_dnd:"No molestar: Discord no muestra nada en este horario.",pv_ex_tag:"Ejemplo",pv_ex_note:"Ejemplos con tus juegos y tu música (cambian solos). Cuando abras algo de verdad, saldrá en su lugar.",
+pv_dnd:"No molestar: Discord no muestra nada en este horario.",pv_ex_tag:"Ejemplo",pv_ex_hidden_note:"Ocultado en Conexiones: Discord no muestra nada ahora. Estos son ejemplos de lo que podrías mostrar.",pv_ex_note:"Ejemplos con tus juegos y tu música (cambian solos). Cuando abras algo de verdad, saldrá en su lugar.",
 now_ex:"Actividad",now_ex_music:"Música",now_ex_plat:"Plataforma",now_ex_game:"Juego",
 /* Tu llama */
 fl_btn:"Tu llama",fl_menu_d:"Se desbloquea con tus días de racha.",fl_best:"Tu mejor racha: {n} días",fl_colors:"Colores de llama",fl_effects:"Efectos",fl_bgs:"Fondos de tarjeta",fl_hitos:"Hitos",
@@ -29,7 +29,7 @@ dt_export_ok:"Copia guardada.",dt_export_nodata:"Aún no hay datos para guardar.
 };
 const en={
 live_dnd:"Do not disturb: Discord shows nothing now",hero_dnd:"Do not disturb is on",hero_dnd_d:"During this schedule your profile stays clean. Your game and music history keeps being saved.",
-pv_dnd:"Do not disturb: Discord shows nothing during this schedule.",pv_ex_tag:"Example",pv_ex_note:"Examples with your games and your music (they change on their own). When you open something for real, it shows instead.",
+pv_dnd:"Do not disturb: Discord shows nothing during this schedule.",pv_ex_tag:"Example",pv_ex_hidden_note:"Hidden in Connections: Discord shows nothing right now. These are examples of what you could show.",pv_ex_note:"Examples with your games and your music (they change on their own). When you open something for real, it shows instead.",
 now_ex:"Activity",now_ex_music:"Music",now_ex_plat:"Platform",now_ex_game:"Game",
 fl_btn:"Your flame",fl_menu_d:"Unlocks with your streak days.",fl_best:"Your best streak: {n} days",fl_colors:"Flame colors",fl_effects:"Effects",fl_bgs:"Card backgrounds",fl_hitos:"Milestones",
 fl_next:"Next unlock",fl_all:"You have everything unlocked!",fl_use:"Use",fl_inuse:"In use",fl_day:"day {n}",fl_free:"free",fl_prog:"{a}/{b} days",fl_left:"{n} days",fl_locked:"Unlocks with a {n}-day streak.",
