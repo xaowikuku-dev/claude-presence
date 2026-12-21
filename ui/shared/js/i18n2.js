@@ -26,6 +26,7 @@ pr_games_t:"Privacidad por juego",pr_games_d:"Elige cómo sale cada juego de tu 
 pf_t:"Rendimiento",pf_d:"Cada cuánto se revisan tus apps (juego, música y Claude).",pf_fast:"Rápido · 2 s",pf_normal:"Normal · 5 s",pf_saver:"Ahorro · 15 s",pf_bat:"Ahorro automático con batería baja",pf_bat_d:"Pasa a «Ahorro» por debajo del 20 % si no está cargando.",
 dt_t:"Datos y diagnóstico",dt_d:"Copia de seguridad y ayuda.",dt_export:"Exportar copia",dt_import:"Importar",dt_report:"Copiar informe",dt_folder:"Abrir carpeta de datos y registros",
 dt_export_ok:"Copia guardada.",dt_export_nodata:"Aún no hay datos para guardar.",dt_export_fail:"No se pudo guardar la copia.",dt_import_q:"Se reemplazarán tu configuración y tus historiales por los de la copia. Antes se guarda lo actual en la carpeta «backups». ¿Importar?",dt_import_ok:"Copia importada.",dt_import_bad:"Ese archivo no es una copia de FreePresence.",dt_import_corrupt:"La copia está dañada.",dt_import_fail:"No se pudo importar.",dt_report_ok:"Informe copiado.",
+mv_done:"Listo",mv_reset:"Restablecer orden",mv_hint:"Arrastra las tarjetas para ordenarlas. El ojo las oculta.",mv_hidden:"Ocultas",mv_show:"Mostrar",mv_hide:"Ocultar",mv_note:"{n} tarjetas ocultas · Editar",mv_card:"Tarjeta",mv_reset_ok:"Orden restablecido.",
 };
 const en={
 live_dnd:"Do not disturb: Discord shows nothing now",hero_dnd:"Do not disturb is on",hero_dnd_d:"During this schedule your profile stays clean. Your game and music history keeps being saved.",
@@ -51,6 +52,7 @@ pr_games_t:"Privacy per game",pr_games_d:"Choose how each game from your history
 pf_t:"Performance",pf_d:"How often your apps are checked (game, music and Claude).",pf_fast:"Fast · 2 s",pf_normal:"Normal · 5 s",pf_saver:"Saver · 15 s",pf_bat:"Automatic saver on low battery",pf_bat_d:"Switches to «Saver» below 20 % when not charging.",
 dt_t:"Data and diagnostics",dt_d:"Backup and help.",dt_export:"Export backup",dt_import:"Import",dt_report:"Copy report",dt_folder:"Open data and logs folder",
 dt_export_ok:"Backup saved.",dt_export_nodata:"There is no data to save yet.",dt_export_fail:"Couldn't save the backup.",dt_import_q:"Your settings and histories will be replaced with the ones in the backup. What you have now is saved first in the «backups» folder. Import?",dt_import_ok:"Backup imported.",dt_import_bad:"That file isn't a FreePresence backup.",dt_import_corrupt:"The backup is damaged.",dt_import_fail:"Couldn't import.",dt_report_ok:"Report copied.",
+mv_done:"Done",mv_reset:"Reset order",mv_hint:"Drag cards to reorder them. The eye hides them.",mv_hidden:"Hidden",mv_show:"Show",mv_hide:"Hide",mv_note:"{n} hidden cards · Edit",mv_card:"Card",mv_reset_ok:"Order reset.",
 };
 Object.assign(I18N.es,es);Object.assign(I18N.en,en);
 })();

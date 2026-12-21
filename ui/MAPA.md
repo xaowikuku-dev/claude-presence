@@ -39,6 +39,7 @@ Los `.card` de una pestaña comparten funciones del IIFE de `app.js` (no hay mó
 ## Compartido: `ui/shared/`
 - `html/`: `inicio` (head + enlaces al paquete), `cabecera` (marca, horas globales, menú de pestañas, Conexiones, Apoyar, ⚙), `main-abre`, `main-cierra`,
   `flotantes` (versión, ayuda, velo), `ajustes` (cajón), `dialogos` (apoyo, diagnóstico, confirmar, tutorial), `actualizacion` (+ aviso), `fin` (script).
+- `js/mover-cuadros.js` + `css/mover-cuadros.css`: «mover cuadros» (mantener presionado → ordenar/ocultar cuadros por pestaña; se guarda en `config.ui.layout`; usa `window.FP`; va tras el IIFE de app.js).
 - `css/`: `00-base`, `cabecera`, `conexiones`, `componentes` (card, row, btn, switch, opts, chip, hero, dot, kv, vars), `superposiciones` (cajón, diálogos, avisos, botones flotantes),
   `actualizacion`, `tutorial`, `utilidades` (listas `.glist`, `[hidden]`, `.ghead`…; va después de superposiciones a propósito), `fondo`, `esqueletos`.
 - `js/`: `i18n.js`, `i18n2.js` (textos es/en), `app/00…13` (núcleo, esqueletos, utilidades, idioma y campos, horas globales, actualizaciones, estado, sondeo,

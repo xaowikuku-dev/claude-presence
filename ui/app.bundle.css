@@ -201,6 +201,33 @@ html[data-bgall="1"] .prlist,html[data-bgall="1"] .sk-week{background:color-mix(
 .skt{display:block;min-height:1em;min-width:120px;width:60%;border-radius:6px;color:transparent!important;background:linear-gradient(100deg,var(--panel2) 30%,var(--line2) 50%,var(--panel2) 70%) 0 0/250% 100%;animation:skShine 1.5s linear infinite}
 @media (prefers-reduced-motion:reduce){.sk-b,.skt{animation:none}.rv{animation:none}}
 [data-motion=reduced] .sk-b,[data-motion=reduced] .skt{animation:none!important}
+/* Mover cuadros: mantener presionado un cuadro → modo edición (ordenar y ocultar). JS: js/mover-cuadros.js */
+.card.mv{position:relative}
+.mv-ring{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;overflow:visible;border-radius:16px}
+.mv-ring rect{fill:none;stroke:#fff;stroke-width:2.5;stroke-linecap:round;stroke-dasharray:1;stroke-dashoffset:1;animation:mvRing var(--mv-hold,600ms) linear forwards}
+@keyframes mvRing{to{stroke-dashoffset:0}}
+.mv-eye{position:absolute;top:10px;right:10px;z-index:3;width:30px;height:30px;padding:0;display:none;place-items:center;border-radius:9px;background:var(--panel2);border:1px solid var(--line2);color:var(--txt);cursor:pointer}
+.mv-eye:hover{border-color:var(--main)}.mv-eye svg{width:17px;height:17px;pointer-events:none}
+.mv-edit .card.mv:not([hidden]){cursor:grab;user-select:none;-webkit-user-select:none;touch-action:none;border-style:dashed;border-color:var(--line2);animation:mvShake .32s ease-in-out infinite alternate}
+.mv-edit .card.mv>*:not(.mv-eye):not(.mv-ring){pointer-events:none}
+.mv-edit .card.mv .mv-eye{display:grid}
+.mv-edit .card.mv:nth-child(2n){animation-delay:-.16s}
+@keyframes mvShake{from{transform:rotate(-.35deg)}to{transform:rotate(.35deg)}}
+.mv-edit .card.mv.mv-drag{animation:none;cursor:grabbing;position:fixed!important;z-index:70;margin:0;box-shadow:0 18px 40px #000a;opacity:.94;transform:rotate(.8deg);pointer-events:none;transition:none}
+.mv-ph{border:2px dashed var(--accent);border-radius:16px;background:#e08a5f14;flex:none}
+@media (prefers-reduced-motion:reduce){.mv-edit .card.mv:not([hidden]){animation:none}.mv-ring rect{animation-duration:1ms}}
+[data-motion=reduced] .mv-ring rect{animation-duration:1ms!important}
+.mv-bar{position:fixed;left:50%;bottom:22px;transform:translateX(-50%);z-index:75;max-width:min(680px,94vw);display:none;flex-direction:column;gap:8px;background:var(--panel2);border:1px solid var(--line2);border-radius:14px;padding:10px 14px;box-shadow:0 12px 30px #0008}
+.mv-edit .mv-bar{display:flex}
+.mv-bar .mv-row{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.mv-bar .mv-hint{flex:1;min-width:160px;color:var(--mut);font-size:12.5px}
+.mv-bar .mv-hid{display:flex;align-items:center;gap:6px;flex-wrap:wrap;border-top:1px solid var(--line);padding-top:8px}
+.mv-bar .mv-hid b{font-size:11.5px;color:var(--mut);font-weight:600;text-transform:uppercase;letter-spacing:.04em}
+.mv-chip{display:inline-flex;align-items:center;gap:6px;background:var(--panel);border:1px solid var(--line2);color:var(--txt);border-radius:999px;padding:4px 10px 4px 8px;font-size:12.5px;cursor:pointer}
+.mv-chip:hover{border-color:var(--main)}.mv-chip svg{width:15px;height:15px}
+.mv-note{display:block;margin:14px auto 4px;background:transparent;border:1px dashed var(--line2);color:var(--mut);border-radius:10px;padding:6px 14px;font-size:12.5px;cursor:pointer}
+.mv-note:hover{color:var(--txt);border-color:var(--main)}
+.mv-edit .mv-note{display:none}
 /* tarjeta estilo Discord */
 .dc{background:#1e1f22;border-radius:12px;padding:14px;border:1px solid #2b2d31;font-family:"gg sans","Segoe UI",sans-serif}
 .dc h4{font-size:12px;color:#b5bac1;text-transform:uppercase;letter-spacing:.4px;margin-bottom:10px;font-weight:700}
