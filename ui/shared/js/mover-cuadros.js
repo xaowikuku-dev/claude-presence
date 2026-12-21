@@ -91,7 +91,7 @@ function onDown(e){
   const ring=document.createElementNS("http://www.w3.org/2000/svg","svg");ring.setAttribute("class","mv-ring");
   const r=c.getBoundingClientRect(),rc=document.createElementNS("http://www.w3.org/2000/svg","rect");
   rc.setAttribute("x",1);rc.setAttribute("y",1);rc.setAttribute("width",Math.max(0,r.width-2));rc.setAttribute("height",Math.max(0,r.height-2));
-  rc.setAttribute("rx",15);rc.setAttribute("pathLength","1");ring.appendChild(rc);c.appendChild(ring);
+  const br=parseFloat(getComputedStyle(c).borderTopLeftRadius)||16;rc.setAttribute("rx",Math.max(0,br-1));rc.setAttribute("pathLength","1");ring.appendChild(rc);c.appendChild(ring);
   hold={c,ring,x:e.clientX,y:e.clientY,id:e.pointerId,timer:setTimeout(()=>{
       const s=window.getSelection();if(s&&!s.isCollapsed&&s.toString().trim()){endHold();return}
       endHold();suppress=Date.now()+500;if(s)s.removeAllRanges();setEdit(true)},HOLD)};
