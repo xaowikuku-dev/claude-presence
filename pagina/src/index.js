@@ -19,6 +19,12 @@ const DESCARGAS_ACTIVAS = true;
 // Al publicar una version nueva, anadirla aqui arriba y redesplegar.
 const FALLBACK_RELEASES = [
   {
+    version: "1.7.2",
+    date: "2026-12-21T03:12:00Z",
+    es: ["Nuevo: mueve y oculta los cuadros de cada pestaña manteniendo presionado uno; el orden se guarda", "Nuevo: la app abre más rápido y muestra esqueletos de carga que se desvanecen suave al llegar el contenido", "Mejora: las estadísticas de uso de Avanzado usan una gráfica en gris y blanco", "Mejora: la vista previa muestra ejemplos aunque algo esté oculto con el ojo en Conexiones", "Arreglo: Discord Phoenix se conecta correctamente"],
+    en: ["New: move and hide the cards in each tab by pressing and holding one; the order is saved", "New: the app opens faster and shows loading skeletons that fade out smoothly when the content arrives", "Improved: the usage stats in Advanced use a gray and white chart", "Improved: the preview shows examples even when something is hidden with the eye in Connections", "Fix: Discord Phoenix now connects correctly"],
+  },
+  {
     version: "1.7.1",
     date: "2026-12-18T17:25:00Z",
     es: ["Cambio: las estadísticas de uso de Avanzado ahora son un gráfico lineal, como el de «Compartir resumen»", "Cambio: se quita la tarjeta de Privacidad de Avanzado"],
