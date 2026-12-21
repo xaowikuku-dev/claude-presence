@@ -12,8 +12,9 @@
 @keyframes mvShake{from{transform:rotate(-.35deg)}to{transform:rotate(.35deg)}}
 .mv-edit .card.mv.mv-drag{animation:none;cursor:grabbing;position:fixed!important;z-index:70;margin:0;box-shadow:0 18px 40px #000a;opacity:.94;transform:rotate(.8deg);pointer-events:none;transition:none}
 .mv-ph{border:2px dashed var(--accent);border-radius:16px;background:#e08a5f14;flex:none}
-@media (prefers-reduced-motion:reduce){.mv-edit .card.mv:not([hidden]){animation:none}.mv-ring rect{animation-duration:1ms}}
+/* Solo se respeta el ajuste Movimiento de la app (Windows suele reportar «reducir animaciones» sin que el usuario lo haya pedido). */
 [data-motion=reduced] .mv-ring rect{animation-duration:1ms!important}
+[data-motion=reduced] .mv-edit .card.mv:not([hidden]),[data-motion=reduced].mv-edit .card.mv:not([hidden]){animation:none}
 .mv-bar{position:fixed;left:50%;bottom:22px;transform:translateX(-50%);z-index:75;max-width:min(680px,94vw);display:none;flex-direction:column;gap:8px;background:var(--panel2);border:1px solid var(--line2);border-radius:14px;padding:10px 14px;box-shadow:0 12px 30px #0008}
 .mv-edit .mv-bar{display:flex}
 .mv-bar .mv-row{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
