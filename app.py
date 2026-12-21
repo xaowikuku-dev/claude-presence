@@ -513,10 +513,16 @@ def main():
         pystray.Menu.SEPARATOR,
         pystray.MenuItem(lambda _i: tr("quit"), lambda *_: quit_app()),
     )
-    tray = pystray.Icon("FreePresence", _logo_image(), "FreePresence", menu)
-    tray.run_detached()
+    tray = None
 
-    def tray_loop():
+    def start_tray():
+        # El icono de la bandeja (carga de PIL + pystray) se prepara en segundo plano: la ventana no espera por él.
+        nonlocal tray
+        try:
+            tray = pystray.Icon("FreePresence", _logo_image(), "FreePresence", menu)
+            tray.run_detached()
+        except Exception:
+            return
         while not service._stop.wait(2):
             try:
                 tray.title = "FreePresence · " + status_label()
@@ -524,7 +530,7 @@ def main():
             except Exception:
                 pass
 
-    threading.Thread(target=tray_loop, daemon=True).start()
+    threading.Thread(target=start_tray, daemon=True).start()
 
     handle = system.create_show_event()
     if handle:
@@ -549,12 +555,12 @@ def main():
     _clear_web_cache_if_new_version(storage)
     # Puerto propio y libre: sin http_port, pywebview usa siempre el 42001, el mismo que FollowLog,
     # y entonces la ventana de FollowLog acababa mostrando la interfaz de FreePresence.
-    def first_window():
-        keeper.events.shown.wait(10)
-        if not start_hidden or after_update:
-            open_window(after_update)
+    # La ventana principal se registra ya, antes de arrancar el bucle de WebView2: aparece en cuanto está lista,
+    # sin esperar a que la ventana guardián se muestre ni a un hilo aparte.
+    if not start_hidden or after_update:
+        open_window(after_update)
 
-    webview.start(first_window, debug=False, private_mode=False, storage_path=str(storage), http_port=_free_port())
+    webview.start(None, debug=False, private_mode=False, storage_path=str(storage), http_port=_free_port())
     counter.stop()
     service.stop()
 

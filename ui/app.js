@@ -2,6 +2,15 @@
 const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
 let S={config:{ui:{}},runtime:{}},lang="es",api=null,pvTimer=null,saveTimer=null,booted=false;
 const t=k=>(I18N[lang]||I18N.es)[k]??k;
+/* skeletons: se pintan al abrir y se funden (200 ms) cuando llega el primer dato real */
+const SKR=n=>Array(n).fill('<div class="skr"><i class="sk-b c"></i><div><i class="sk-b l"></i><i class="sk-b s"></i></div><i class="sk-b r"></i></div>').join("");
+function skFill(sel,h){const e=$(sel);if(e&&!e.children.length){e.dataset.sk="1";e.innerHTML=h}}
+function skDone(sel){const e=typeof sel==="string"?$(sel):sel;if(!e)return;e.classList.remove("skt");if(!e.dataset.sk)return;delete e.dataset.sk;e.classList.remove("rv");void e.offsetWidth;e.classList.add("rv")}
+function skInit(){skFill("#kv",'<div class="sk-kv">'+Array(8).fill('<i class="sk-b"></i>').join("")+'</div>');skFill("#mArtists",SKR(5));skFill("#mRecent",SKR(5));skFill("#gHist",SKR(5));
+  skFill("#uTiles",'<div class="sk-tiles">'+Array(4).fill('<i class="sk-b"></i>').join("")+'</div>');skFill("#uChart",'<i class="sk-b sk-chart"></i>');skFill("#uGames",SKR(3));skFill("#uArtists",SKR(3));
+  const dc=$("#card .dc");if(dc&&!dc.querySelector(".skpv"))dc.insertAdjacentHTML("beforeend",'<div class="skpv"><i class="sk-b a"></i><div><i class="sk-b l"></i><i class="sk-b m"></i><i class="sk-b s"></i></div></div>')}
+function pvDone(){const c=$("#card");if(!c||!c.classList.contains("skl"))return;c.classList.remove("skl");const p=c.querySelector(".skpv");if(p)p.remove();const dc=c.querySelector(".dc");if(dc){dc.classList.remove("rv");void dc.offsetWidth;dc.classList.add("rv")}}
+window.FPSK={skDone,skInit};
 const MOODS=[["smallHello","mood_hello","clawd_feliz"],["smallSubagents","mood_subagents","clawd_estrellas"],["smallWorking","mood_working","clawd_programacion"],["smallIdle","mood_idle","clawd_durmiendo"],["smallOpen","mood_open","clawd_vebien"],["smallWeb","mood_web","clawd_conlentes"]];
 const MOOD_IMG={hello:"clawd_feliz",subagents:"clawd_estrellas",working:"clawd_programacion",idle:"clawd_durmiendo",open:"clawd_vebien",web:"clawd_conlentes"};
 const VARS_L={es:[["{app}","Claude Code"],["{model}","Opus 5.5"],["{project}","MiProyecto"],["{status}","Trabajando"],["{subagents}","+2 subagentes"],["{sessions}","1"],["{music}","♪ Canción - Artista"],["{title}","Canción"],["{artist}","Artista"],["{album}","Álbum"],["{platform}","Apple Music"],["{total}","120 h en total"]],
@@ -45,7 +54,8 @@ function stopExamples(){clearInterval(exTimer);exTimer=null;EXS=[];if(EXMETA){EX
 function startExamples(list){const same=EXS.length===list.length&&exTimer;EXS=list;if(!same)EXI=0;const cur=EXS[EXI%EXS.length];paintAct(cur.activity,cur,false);EXMETA=cur.meta||null;renderKv();
   if(EXS.length>1&&!exTimer)exTimer=setInterval(()=>{if(document.hidden||!EXS.length)return;const dc=$("#card").querySelector(".dc");dc.classList.add("fade");
     setTimeout(()=>{if(!EXS.length)return;EXI=(EXI+1)%EXS.length;const c=EXS[EXI];paintAct(c.activity,c,false);EXMETA=c.meta||null;renderKv();dc.classList.remove("fade")},380)},4500)}
-async function renderPreview(){const r=await call("preview",formValues())||mockPreview();
+async function renderPreview(){try{await renderPreview0()}finally{pvDone()}}
+async function renderPreview0(){const r=await call("preview",formValues())||mockPreview();
   const where=$("#card").parentNode.id,custom=where==="pvCustom",games=where==="pvGames",gp=r.gamePreview||{};
   /* Inicio: si Discord no muestra nada se alternan ejemplos reales (o, sin historial, la tarjeta queda vacía con el aviso). Personalizar: se ve cómo quedaría tu texto propio.
      Juegos: el juego abierto (o uno de ejemplo) con tus ajustes de juego. */
@@ -146,14 +156,14 @@ function renderState(){const rt=S.runtime||{},code=rt.code||"starting";
 function renderKv(){const rt=S.runtime||{},d=rt.detected,ly=rt.layers||{},cOn=S.config.claudeEnabled!==false;
   if(EXMETA&&$("#card").parentNode.id==="pvStatus"){const m=EXMETA,rows=[[t("now_ex"),esc(m.name||"—")+` <span class="chip">${t("pv_ex_tag")}</span>`]];
     if(m.game)rows.push([t("now_ex_game"),esc(m.game)]);if(m.music)rows.push([t("now_ex_music"),esc(m.music)]);if(m.platform)rows.push([t("now_ex_plat"),esc(platName(m.platform))]);
-    $("#kv").innerHTML=rows.map(r=>`<span>${r[0]}</span><span>${r[1]}</span>`).join("");return}
+    $("#kv").innerHTML=rows.map(r=>`<span>${r[0]}</span><span>${r[1]}</span>`).join("");skDone("#kv");return}
   const rows=[[t("discord"),`<span class="dot ${rt.discord?"ok":"bad"}"></span>${rt.discord?t("yes")+(rt.discordUser?" · "+rt.discordUser:""):t("no")}`],
     [t("conn_game"),esc(ly.game||"—")],[t("conn_music"),esc(ly.music||"—")],[t("conn_claude"),cOn?esc(ly.claude||"—"):t("claude_off")]];
   if(cOn&&d)rows.push([t("model"),esc(d.model||"—")],[t("project"),esc(d.project||"—")],[t("status"),esc(d.status)],[t("subs"),d.subagents||0]);
-  $("#kv").innerHTML=rows.map(r=>`<span>${r[0]}</span><span>${r[1]}</span>`).join("")}
+  $("#kv").innerHTML=rows.map(r=>`<span>${r[0]}</span><span>${r[1]}</span>`).join("");skDone("#kv")}
 function renderNow(){const rt=S.runtime||{};
   const np=rt.music;$("#npT").textContent=np?np.title:t("mus_none");$("#npA").textContent=np?[np.artist,np.album].filter(Boolean).join(" · "):"";
-  const pk=np&&np.platform;$("#npLogo").innerHTML=pk?platLogo(pk):"";$("#npP").textContent=pk?t("mus_on")+" "+platName(pk):""}
+  const pk=np&&np.platform;$("#npLogo").innerHTML=pk?platLogo(pk):"";$("#npP").textContent=pk?t("mus_on")+" "+platName(pk):"";skDone("#npT");skDone("#npA")}
 
 /* pestaña Juegos: detectado ahora e historial (con Steam) */
 let GST=null,gstAt=0;
@@ -169,14 +179,14 @@ function renderGameNow(){const g=(S.runtime||{}).gameNow,off=S.config.freeGames=
   $("#gNowIc").className="ic"+(g&&httpsUrl(g.icon)?" pic":"");$("#gNowIc").innerHTML=g&&httpsUrl(g.icon)?`<img src="${esc(g.icon)}" alt="" onerror="const p=this.parentNode;p.classList.remove('pic');p.innerHTML=window.__LIC.game">`:LAYER_IC.game;
   $("#gNow").classList.toggle("shown",!!g&&!off);$("#gNow").classList.toggle("off",!g);
   $("#gNowN").textContent=g?g.name:t("g_none");$("#gNowS").textContent=off?t("g_now_off"):g?t("g_now_on")+(g.exe?" · "+g.exe:""):"";
-  const gk=g?g.name+"|"+g.icon:"";if(gk!==renderGameNow.k){renderGameNow.k=gk;if($("#card").parentNode.id==="pvGames")schedulePreview()}}
+  skDone("#gNowN");const gk=g?g.name+"|"+g.icon:"";if(gk!==renderGameNow.k){renderGameNow.k=gk;if($("#card").parentNode.id==="pvGames")schedulePreview()}}
 let GTAB="top";
 const RNG=()=>(GST&&GST.range)||S.config.gameRange||"total";
-function renderGameStats(){if(!$("#gHist"))return;const g=GST||{top:[],recent:[]},rng=RNG(),list=(GTAB==="recent"?g.recent:g.top).slice(0,6),tot=rng==="total",comb=!!g.withSteam&&tot;
+function renderGameStats(){if(!$("#gHist")||!GST)return;const g=GST||{top:[],recent:[]},rng=RNG(),list=(GTAB==="recent"?g.recent:g.top).slice(0,6),tot=rng==="total",comb=!!g.withSteam&&tot;
   const sh=m=>{const h=m/60;return h>=10?Math.round(h):Math.round(h*10)/10},per=x=>x.periodSeconds??x.totalSeconds,
   row=(x,sub)=>`<div class="glist big"><div class="gi">${gIcon(x.icon,x.name)}</div><div class="gt"><b>${esc(x.name)}</b><small>${sub}</small></div><div class="gr">${tot&&x.steamMinutes?`<span class="gst">${t("g_steam_h").replace("{n}",sh(x.steamMinutes))}</span>`:""}<span class="gh2">${t(comb?"g_with_steam":"g_with_fp").replace("{t}",fmtDur(per(x)))}</span></div></div>`;
   const n=x=>`${x.sessions} ${t(x.sessions===1?"g_session":"g_sessions")}`;
-  $("#gHist").innerHTML=list.length?list.map(x=>row(x,GTAB==="recent"?fmtAgo(x.lastPlayed):n(x))).join(""):`<p class="gempty">${t(tot?"g_hist_empty":"g_range_empty")}</p>`;
+  skDone("#gHist");$("#gHist").innerHTML=list.length?list.map(x=>row(x,GTAB==="recent"?fmtAgo(x.lastPlayed):n(x))).join(""):`<p class="gempty">${t(tot?"g_hist_empty":"g_range_empty")}</p>`;
   $$("#gTabs [data-v]").forEach(b=>b.classList.toggle("on",b.dataset.v===GTAB));$("#gTabs").hidden=!g.top.length;
   $$("#gRange [data-v]").forEach(b=>b.classList.toggle("on",b.dataset.v===rng));
   $("#gTotal").hidden=!g.total;$("#gTotal").textContent=t("g_total_r").replace("{r}",t("r_"+rng)).replace("{t}",fmtDur(g.total));
@@ -184,19 +194,19 @@ function renderGameStats(){if(!$("#gHist"))return;const g=GST||{top:[],recent:[]
   const on=!!g.steam;$("#gSteamT").textContent=t(on?"g_steam_on":"g_steam");$("#gSteam").classList.toggle("on",on);$("#gSteamOff").hidden=!on}
 const RNG_F={today:.02,"3d":.06,week:.15,month:.4,year:.9,total:1};
 function mockRange(r){const f=RNG_F[r]||1,o={...MOCK_STATS,range:r,top:MOCK_STATS.top.map(x=>({...x,periodSeconds:Math.round(x.totalSeconds*f)})).filter(x=>x.periodSeconds>0)};o.recent=[...o.top].sort((a,b)=>b.lastPlayed-a.lastPlayed);o.total=o.top.reduce((a,x)=>a+x.periodSeconds,0);return o}
-async function loadGameStats(force,rng){if(!force&&Date.now()-gstAt<8000)return;gstAt=Date.now();const r=api?await call("get_game_stats",rng):mockRange(rng||(GST&&GST.range)||"total");if(r){GST=r;renderGameStats()}}
+async function loadGameStats(force,rng){if(!force&&Date.now()-gstAt<8000)return;gstAt=Date.now();const r=api?await call("get_game_stats",rng):mockRange(rng||(GST&&GST.range)||"total");GST=r||GST||{top:[],recent:[]};renderGameStats()}
 
 /* pestaña Música: artistas más escuchados y últimas canciones (se guardan solo en tu PC) */
 let MST=null,mstAt=0;
 const MOCK_MUSIC={range:"week",artists:[["IVE",34,6120,320],["Bad Bunny",28,5400,45],["Taylor Swift",21,4300,200],["The Weeknd",14,2900,0],["Karol G",9,1800,280]].map(a=>({name:a[0],plays:a[1],seconds:a[2],img:mockArt(a[0][0],a[3])})),
   recent:[["LOVE DIVE","IVE",120,320],["Monaco","Bad Bunny",900,45],["Cruel Summer","Taylor Swift",4000,200],["Blinding Lights","The Weeknd",9000,0],["TQG","Karol G",20000,280]].map(a=>({title:a[0],artist:a[1],cover:mockArt(a[0][0],a[3]),t:Date.now()/1000-a[2]}))};
-function renderMusicStats(){if(!$("#mArtists"))return;const m=MST||{artists:[],recent:[]},rng=m.range||S.config.musicRange||"week";
+function renderMusicStats(){if(!$("#mArtists")||!MST)return;const m=MST||{artists:[],recent:[]},rng=m.range||S.config.musicRange||"week";
   $$("#mRange [data-v]").forEach(b=>b.classList.toggle("on",b.dataset.v===rng));
   const plays=n=>n===1?t("mus_play"):t("mus_plays").replace("{n}",n);
-  $("#mArtists").innerHTML=m.artists.length?m.artists.slice(0,6).map((a,i)=>`<div class="glist big mart"><span class="rk">${i+1}</span><div class="gi round">${a.img&&/^data:image\//.test(a.img)?`<img src="${esc(a.img)}" alt="">`:esc((a.name||"?").trim().charAt(0).toUpperCase())}</div><div class="gt"><b>${esc(a.name)}</b><small>${plays(a.plays)}</small></div><div class="gr"><span class="gh2">${fmtDur(a.seconds)}</span></div></div>`).join(""):`<p class="gempty">${t("mus_empty_a")}</p>`;
+  skDone("#mArtists");skDone("#mRecent");$("#mArtists").innerHTML=m.artists.length?m.artists.slice(0,6).map((a,i)=>`<div class="glist big mart"><span class="rk">${i+1}</span><div class="gi round">${a.img&&/^data:image\//.test(a.img)?`<img src="${esc(a.img)}" alt="">`:esc((a.name||"?").trim().charAt(0).toUpperCase())}</div><div class="gt"><b>${esc(a.name)}</b><small>${plays(a.plays)}</small></div><div class="gr"><span class="gh2">${fmtDur(a.seconds)}</span></div></div>`).join(""):`<p class="gempty">${t("mus_empty_a")}</p>`;
   $("#mRecent").innerHTML=m.recent.length?m.recent.slice(0,6).map(x=>`<div class="glist big"><div class="gi cov">${httpsUrl(x.cover)?`<img src="${esc(x.cover)}" alt="" onerror="this.remove()">`:LAYER_IC.music}</div><div class="gt"><b>${esc(x.title)}</b><small>${esc(x.artist||"")}</small></div><div class="gr"><span class="gh2">${fmtAgo(x.t)}</span></div></div>`).join(""):`<p class="gempty">${t("mus_empty_r")}</p>`;
   $("#mClear").hidden=!(m.artists.length||m.recent.length)}
-async function loadMusicStats(force,rng){if(!force&&Date.now()-mstAt<8000)return;mstAt=Date.now();const r=api?await call("get_music_stats",rng):MOCK_MUSIC;if(r){MST=r;renderMusicStats()}}
+async function loadMusicStats(force,rng){if(!force&&Date.now()-mstAt<8000)return;mstAt=Date.now();const r=api?await call("get_music_stats",rng):MOCK_MUSIC;MST=r||MST||{artists:[],recent:[]};renderMusicStats()}
 function wireMusic(){
   $("#mRange").onclick=e=>{const b=e.target.closest("[data-v]");if(b){S.config.musicRange=b.dataset.v;if(MST)MST.range=b.dataset.v;renderMusicStats();loadMusicStats(true,b.dataset.v)}};
   $("#mClear").onclick=()=>confirmBox(t("mus_clear_q"),async()=>{const r=api?await call("clear_music_stats"):{artists:[],recent:[]};MST=r||{artists:[],recent:[]};renderMusicStats();toast(t("done"))})}
@@ -330,7 +340,7 @@ async function boot(){if(booted)return;booted=true;api=window.pywebview&&window.
   const s=api?await call("get_state"):null;
   if(s){S={...S,...s}}else{GH={enabled:true,online:true,minutes:2162,hours:36,people:10};S.config={...Object.fromEntries([["enabled",true],["showButton",true],["buttonLabel","Descargar Presence"],["buttonUrl","https://claude-presence.willig.workers.dev"],["musicPlatform",true],["musicInHover",true],["musicLine","♪ {title} - {artist}"],["showProject",true],["showModel",true],["showSmall",true],["hideWhenNothing",true],["detectCode",true],["detectWork",true],["detectDesktop",true],["detectWeb",true],["autostart",true],["startMinimized",true],["closeToTray",true],["checkUpdates",true],["onlineCounter",true],["activityType",0],["largeImage","https://claude-presence.willig.workers.dev/img/freepresence.png"],["nameCode","Claude Code"],["nameWork","Claude Work"],["nameDesktop","Claude Desktop"],["nameWeb","Claude Web"],["statusWorking","Trabajando"],["statusIdle","En espera"],["statusOpen","Abierto"],["smallHello","clawd_hello"],["smallSubagents","claude_work"],["smallWorking","claude_code"],["smallIdle","clawd_idle"],["smallOpen","claude_desktop"],["smallWeb","claude_web"],["updateSeconds",5],["livenessSeconds",3],["idleSeconds",45],["details","{app} · {model}"],["state","{status} · {project} {subagents}"],["ownName",""],["ownDetails","Pasando el rato"],["ownState",""],["largeText","FreePresence"],["showElapsed",true],["showMusic",true],["claudeEnabled",true],["freeMode",true],["freeGames",true],["musicWhileGaming",true],["gameActivityName","game"],["gameDetails",""],["gameState",""],["freeCovers",true],["steamConnected",false]]),ui:{lang:"es",theme:"gray",scale:"1",motion:"full"},tutorialDone:true};S.version=((document.querySelector('link[href*="?v="]')||{}).href||"").split("?v=")[1]||"1.0.0";const en0=location.hash.includes("en");S.runtime={code:"nothing",gameNow:{name:"Counter-Strike 2",icon:"",exe:"cs2.exe",custom:false},music:en0?{title:"Song",artist:"Artist",album:"Album",platform:"apple"}:{title:"Canción",artist:"Artista",album:"Álbum",platform:"apple"}}}
   $("#ver").textContent="v"+(S.version||"");$("#aboutV").textContent=S.version||"";
-  applyUi();wire();wireMusic();applyI18n();renderSprites();renderPlats();bindFields();renderPreview();loadStreak(true);if(window.FLAME)FLAME.init();
+  applyUi();wire();wireMusic();applyI18n();renderSprites();renderPlats();bindFields();skInit();renderState();renderPreview();loadStreak(true);if(window.FLAME)FLAME.init();
   requestAnimationFrame(()=>{movePill(false);setTimeout(()=>{$("#pill").style.opacity=1},50)});
   setInterval(poll,2000);loadHours();setInterval(loadHours,30000);setInterval(()=>{if(!document.hidden&&$("#card").offsetParent)renderPreview()},30000);
   /* solo al minimizar (o ir a la bandeja) se pausan animaciones y refrescos; abierta sin foco sigue igual */

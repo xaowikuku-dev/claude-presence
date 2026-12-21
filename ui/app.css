@@ -339,3 +339,18 @@ html[data-bgall="1"] .prlist,html[data-bgall="1"] .sk-week{background:color-mix(
 .uchart .ltip{position:absolute;transform:translate(-50%,-190%);background:#fff;color:#111;font-size:11px;font-weight:600;padding:3px 9px;border-radius:99px;white-space:nowrap;pointer-events:none}
 .uchart .llabs{position:relative;height:18px;margin:6px 8px 0}
 .uchart .llabs small{position:absolute;transform:translateX(-50%);font-size:11px;color:var(--muted,#8b8b99);white-space:nowrap}
+
+/* skeletons: formas grises con brillo suave mientras llega el contenido; al llegar se funden (opacidad ~200 ms) */
+.sk-b{display:block;border-radius:7px;background:linear-gradient(100deg,var(--panel2) 30%,var(--line2) 50%,var(--panel2) 70%) 0 0/250% 100%;animation:skShine 1.5s linear infinite}
+@keyframes skShine{from{background-position:100% 0}to{background-position:-100% 0}}
+@keyframes skIn{from{opacity:0}to{opacity:1}}
+.rv{animation:skIn .2s ease-out}
+.skr{display:flex;align-items:center;gap:10px;padding:7px 0;border-top:1px solid var(--line)}.skr:first-child{border-top:0}
+.skr .c{width:36px;height:36px;border-radius:9px;flex:none}.skr>div{flex:1;display:flex;flex-direction:column;gap:6px}.skr .l{height:11px;width:55%}.skr .s{height:9px;width:35%}.skr .r{width:42px;height:11px;flex:none}
+.sk-kv{grid-column:1/-1;display:grid;grid-template-columns:130px 1fr;gap:12px}.sk-kv i{height:12px}.sk-kv i:nth-child(even){width:60%}
+.sk-tiles{display:contents}.sk-tiles i{height:74px;border-radius:12px}.sk-chart{grid-column:1/-1;height:190px;margin:12px 8px 0;border-radius:12px}
+.skpv{position:absolute;inset:34px 16px 14px;display:flex;gap:14px;align-items:center;z-index:2}.skpv .a{width:84px;height:84px;border-radius:14px;flex:none}.skpv>div{flex:1;display:flex;flex-direction:column;gap:9px}.skpv .l{height:13px;width:60%}.skpv .m{height:11px;width:85%}.skpv .s{height:11px;width:45%}
+#card.skl .dc{position:relative}#card.skl .dc>.r,#card.skl .dc>h4,#card.skl #dcNote{visibility:hidden}
+.skt{display:block;min-height:1em;min-width:120px;width:60%;border-radius:6px;color:transparent!important;background:linear-gradient(100deg,var(--panel2) 30%,var(--line2) 50%,var(--panel2) 70%) 0 0/250% 100%;animation:skShine 1.5s linear infinite}
+@media (prefers-reduced-motion:reduce){.sk-b,.skt{animation:none}.rv{animation:none}}
+[data-motion=reduced] .sk-b,[data-motion=reduced] .skt{animation:none!important}

@@ -28,6 +28,7 @@ function lineChart(u,rng,mx,n){const W=100,H=100,top=14,pts=u.series.map((p,i)=>
 function renderStats(){if(!$("#uRange"))return;const u=U,rng=(u&&u.range)||P().S().config.usageRange||"week";
   $$("#uRange [data-v]").forEach(b=>b.classList.toggle("on",b.dataset.v===rng));
   if(!u){return}
+  ["#uTiles","#uChart","#uGames","#uArtists"].forEach(x=>window.FPSK&&FPSK.skDone(x));
   const pct=u.prevSeconds>0?Math.round((u.presenceSeconds-u.prevSeconds)/u.prevSeconds*100):null;
   const lead=u.artists[0];
   $("#uTiles").innerHTML=`<div class="ut"><small>${T("us_presence")}</small><b class="g">${u.presenceSeconds?dur(u.presenceSeconds):"0 min"}</b>${pct===null?"":`<em>${T("us_vs_prev",{p:(pct>0?"+":"")+pct+"%"})}</em>`}</div>
