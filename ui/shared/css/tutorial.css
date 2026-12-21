@@ -1,0 +1,8 @@
+/* tutorial */
+.tut{position:fixed;inset:0;z-index:90;display:none}.tut.on{display:block}
+.tut-spot{position:fixed;border-radius:14px;box-shadow:0 0 0 9999px #000b;border:1px solid #ffffff55;transition:all .45s var(--ease);animation:pulse 2s infinite;pointer-events:none}
+@keyframes pulse{50%{border-color:#ffffffaa}}
+.tut-card{position:fixed;width:330px;background:#1b1b1ee8;backdrop-filter:blur(16px);border:1px solid #ffffff22;border-radius:16px;padding:18px;transition:all .45s var(--ease);box-shadow:0 20px 60px #000b}
+.tut-card h4{margin-bottom:6px}.tut-card p{color:#bbb;font-size:13px;line-height:1.5;margin-bottom:14px;animation:in .4s}
+.tut-btn{background:#ffffff14;border:1px solid #ffffff2a;border-radius:10px;padding:7px 14px;backdrop-filter:blur(8px);transition:.15s}.tut-btn:hover{background:#ffffff24}
+.tut-foot{display:flex;justify-content:space-between;align-items:center;font-size:12px;color:var(--mut)}

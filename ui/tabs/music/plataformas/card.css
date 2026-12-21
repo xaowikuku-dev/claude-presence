@@ -1,0 +1,4 @@
+.plats{display:flex;flex-direction:column}
+.plat{display:flex;align-items:center;gap:12px;padding:9px 0;border-bottom:1px solid var(--line)}.plat:last-child{border-bottom:0}
+.plat .plogo,.np-art .plogo{width:28px;height:28px;flex:none;display:grid;place-items:center}.plat .plogo svg,.np-art .plogo svg{width:100%;height:100%}
+.plat label:first-of-type{flex:1}.plat.off .plogo{filter:grayscale(1);opacity:.45}

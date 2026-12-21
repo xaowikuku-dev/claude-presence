@@ -1,0 +1,783 @@
+/* GENERADO por tools/build_ui.py a partir de ui/shared y ui/tabs. No editar a mano (ver ui/MAPA.md). */
+window.I18N={
+es:{
+tab_status:"Inicio",tab_custom:"Personalizar",tab_music:"Música",tab_games:"Juegos",tab_claude:"Claude",tab_adv:"Avanzado",
+now_t:"Qué se muestra ahora",claude_off:"Desactivado",own_note:"Tu texto propio: ahora no hay juego, música ni Claude.",pv_none:"Ahora mismo Discord no muestra nada.",pv_paused:"Presencia en pausa: Discord no muestra nada.",own_off:"Así se vería tu texto propio. Ahora tu perfil queda limpio porque «Ocultar si no hay nada» está activado (Personalizar).",hide_nothing_d:"Si no hay nada que mostrar, tu perfil queda limpio. Apágalo para mostrar siempre tu texto propio.",
+claude_t:"Claude",claude_d:"Claude es una fuente más de tu Presence (opcional). Si lo apagas, se ignora por completo. Encendido, un juego abierto va primero; la canción que suene se añade a la actividad de Claude.",claude_on:"Mostrar Claude en mi Presence",
+games_t:"Juegos",games_d:"Cuando abres un juego, tu actividad pasa a «Jugando <juego>» con su nombre e icono.",
+g_now_t:"Juego detectado ahora",g_none:"Ninguno",g_now_on:"Abierto ahora",g_now_off:"Detección apagada",
+g_with_fp:"{t} con FreePresence",g_steam_h:"{n} h en Steam",g_steam:"Conectar horas con Steam",g_steam_on:"Steam conectado · actualizar",g_steam_off:"Desconectar",
+g_steam_d:"Lee las horas de Steam desde tu PC (sin cuenta ni internet). Solo para los juegos de esta lista. Se actualiza cada 5 min y al cerrar un juego.",
+g_steam_ok:"Steam conectado: {n} juegos con horas.",g_steam_none:"Steam conectado, pero ningún juego de tu lista coincide todavía.",g_steam_nosteam:"No encuentro Steam en este PC.",g_steam_nodata:"No encuentro horas de Steam en este PC. Abre Steam una vez con tu cuenta.",g_steam_uptodate:"Ya está al día: se vuelve a leer cada 5 min y al cerrar un juego.",g_steam_off_ok:"Steam desconectado.",
+g_hist_t:"Historial y tiempo jugado",g_hist_d:"Se guarda solo en tu PC, mientras la detección de juegos esté activada.",g_hist_top:"Más jugados",g_hist_recent:"Últimos jugados",g_hist_empty:"Todavía no hay juegos registrados.",g_hist_clear:"Borrar historial",g_hist_clear_q:"¿Borrar todo el historial de juegos? No se puede deshacer.",g_sessions:"sesiones",g_session:"sesión",g_just_now:"ahora mismo",g_ago_min:"hace {n} min",g_ago_h:"hace {n} h",g_ago_d:"hace {n} d",g_h:"h",g_m:"min",g_less_min:"menos de 1 min",
+
+sk_t:"Racha",sk_days:"{n} días",sk_day:"1 día",sk_best:"Récord: {n}",sk_best1:"Récord: 1 día",sk_done:"¡Hoy ya cuenta! Sigue así.",sk_left:"Te faltan {m} min con presencia para que hoy cuente.",sk_start:"Muestra tu presencia {m} min hoy para empezar tu racha.",sk_days_l:["L","M","X","J","V","S","D"],
+r_today:"Hoy",r_3d:"3 días",r_week:"Semana",r_month:"Mes",r_year:"Año",r_total:"Total",g_range_empty:"No jugaste nada en este periodo.",g_total_r:"{r}: {t}",g_with_steam:"{t} en total",
+mus_artists:"Artistas más escuchados",mus_recent:"Últimas canciones",mus_plays:"{n} reproducciones",mus_play:"1 reproducción",mus_empty_a:"Cuando escuches música, tus artistas aparecerán aquí.",mus_empty_r:"Todavía no hay canciones registradas.",mus_clear:"Borrar historial de música",mus_clear_q:"¿Borrar el historial de música (artistas y últimas canciones)? No se puede deshacer.",
+pv_examples:"Ejemplo con tus datos: así se verá cuando haya algo que mostrar.",listening:"Escuchando",
+support:"Apoyar",settings:"Ajustes",help:"Ayuda",
+conn_n:"Conexiones:",conn_title:"Conexiones del Presence",conn_d:"Oculta con el ojo lo que no quieras en tu perfil.",conn_reset:"Restablecer",conn_claude:"Claude",conn_game:"Juego",conn_music:"Música",conn_shown:"En tu perfil",conn_hidden:"Oculto",conn_none:"No detectado",conn_notnow:"No se muestra ahora",conn_eye_hide:"Ocultar en Discord",conn_eye_show:"Mostrar en Discord",conn_all_hidden:"Todo está oculto: Discord no muestra nada.",conn_pv_hidden:"Ocultado en Conexiones: ahora Discord no muestra nada.",live_on:"Mostrando en Discord",live_paused:"Pausado",live_none:"Nada detectado",live_dc:"Discord no detectado",live_start:"Iniciando…",
+hero_on:"Tu Presence está activo",hero_none:"No hay nada que mostrar ahora",hero_paused:"La presencia está en pausa",hero_dc:"Abre Discord (la app de escritorio)",
+hero_on_d:"Se actualiza sola: juego, música, Claude o tu texto.",hero_none_d:"Cuando abras un juego o pongas música, aparecerá en tu perfil. Para mostrar siempre tu texto, apaga «Ocultar si no hay nada» en Personalizar.",hero_paused_d:"Actívala para volver a mostrarla.",hero_dc_d:"Lo intento de nuevo cada pocos segundos.",
+presence:"Presencia en Discord",presence_d:"Activa o pausa lo que se muestra en tu perfil.",
+refresh:"Actualizar ahora",diag:"Diagnóstico",preview:"Vista previa",playing:"Jugando",
+detected:"Detectado",src:"Origen",model:"Modelo",project:"Proyecto",status:"Estado",subs:"Subagentes",discord:"Discord",yes:"Conectado",no:"Sin conexión",
+act_t:"Tu texto propio",act_d:"Lo que muestra tu perfil cuando no hay juego, música ni Claude.",l_name:"Nombre de la actividad",l_name_ph:"Vacío = el nombre de la aplicación de Discord",l_details:"Línea 1",l_state:"Línea 2",l_large:"Texto al pasar el mouse",
+prio_t:"Qué se muestra",prio_d:"La app elige sola, en este orden:",prio_1:"Juego abierto (con la música debajo)",prio_2:"Claude, si lo activaste (con la música)",prio_3:"Música que suena",prio_4:"Tu texto propio, si «Ocultar si no hay nada» está apagado",
+ctxt_t:"Textos de Claude",ctxt_d:"Qué dice cada línea cuando se muestra Claude. Usa las variables.",moods_t:"Imagen pequeña de Claude",moods_d:"Cambia según lo que hace Claude. Son claves de imágenes de tu aplicación de Discord.",ctime_t:"Detección de Claude",t_update_d:"Juego, música y Claude.",
+names:"Nombres",st_working:"Trabajando",st_idle:"En espera",st_open:"Abierto",
+show:"Mostrar",show_elapsed:"Tiempo transcurrido",show_project:"Nombre del proyecto",show_model:"Modelo",hide_nothing:"Ocultar si no hay nada que mostrar",
+detect:"Qué detectar",btn_t:"Botón",btn_show:"Mostrar botón",btn_d:"Un botón en tu perfil de Discord. Lo ven los demás (Discord no te lo muestra a ti).",btn_label:"Texto del botón",btn_url:"Enlace (https://…)",
+act_type:"Tipo de actividad",at0:"Jugando",at2:"Escuchando",at3:"Viendo",at5:"Compitiendo",
+vars_t:"Variables",
+img_t:"Imagen grande",img_d:"Clave de una imagen de tu aplicación de Discord o un enlace https://…. Se usa en tu texto propio y si un juego o una canción no tienen imagen. Si la cambias, Claude también la usa.",
+img_large:"Imagen",img_small_show:"Mostrar imagen pequeña",mood_hello:"Recién abierto",mood_subagents:"Con subagentes",mood_working:"Trabajando",mood_idle:"En espera",mood_open:"Abierto",mood_web:"Web",
+assets_folder:"Abrir carpeta de imágenes",
+free_games:"Mostrar el juego abierto (nombre e icono)",free_covers:"Portada de la canción",g_music_on:"Mostrar la música mientras juego",g_name_mode:"Nombre de la actividad al jugar",g_name_game:"El juego («Jugando <juego>»)",g_name_app:"FreePresence (el juego en la línea 1)",g_show_t:"Cómo se muestra",g_show_d:"Así aparece tu actividad mientras juegas. El resultado se ve en la vista previa.",g_music_on_d:"La canción que suena va junto al juego (texto e icono pequeño).",g_total_on:"Mostrar horas totales del juego",g_total_on_d:"Añade «120 h en total» (según tu historial; con Steam conectado cuenta también sus horas) en la línea de estado, y el historial muestra ese total. Con texto propio, usa {total}.",g_txt_t:"Texto propio al jugar",g_txt_d:"Vacío = texto automático. Si escribes algo, se usan tus líneas y la música solo sale donde pongas {song}.",g_txt_ph1:"Vacío = automático (ej. {game} · {time})",g_txt_ph2:"Vacío = automático (ej. ♪ {song})",g_vars_d:"Toca una variable para añadirla. {time} es el tiempo de esta partida; las de música quedan vacías si no suena nada o si la música al jugar está apagada.",g_var_add:"Añadir a la línea",g_total:"Total: {t}",g_pv_sample:"Ejemplo: así se verá cuando abras un juego.",g_pv_real:"Así se ve con el juego que tienes abierto.",g_pv_off:"La detección de juegos está apagada: esto no se mostrará.",g_pv_hidden:"El juego está oculto en Conexiones: ahora no se muestra.",
+mus_t:"Música",mus_d:"Lee lo que suena en Windows (Apple Music, Spotify, YouTube…) igual que Music Presence.",
+mus_show:"Mostrar música",mus_hover:"Mostrar al pasar el mouse sobre la imagen",mus_state:"Agregar a la línea 2",mus_line:"Formato de la línea",mus_only:"Solo estas apps (opcional)",mus_only_d:"Separadas por ; — ej: AppleMusic;Spotify",mus_now:"Sonando ahora",mus_plats:"Plataformas",mus_plats_d:"Elige de qué apps se muestra la música en tu perfil.",mus_plat_show:"Mostrar la plataforma (ej: · Apple Music)",mus_on:"Sonando en",mus_none:"Nada sonando",
+adv_t:"Avanzado",t_update:"Revisar actividad cada",t_live:"Comprobar que Claude sigue abierto cada",t_idle:"«En espera» tras sin actividad",secs:"segundos",
+live_d:"Segundo reloj, más rápido: reacciona en cuanto abres o cierras Claude.",
+cid:"Application ID de Discord",cid_d:"Vacío = usa el de la app. No necesitas crear el tuyo; solo si quieres tus propias imágenes y nombre.",cid_open:"Portal de Discord",
+extra:"Carpetas extra de transcripts",extra_d:"Separadas por ;",
+set_t:"Ajustes",lang:"Idioma",size:"Tamaño",theme:"Tema",motion:"Movimiento",m_full:"Completo",m_red:"Reducido",
+th_gray:"Gris",th_oled:"Negro OLED",th_slate:"Azul noche",th_warm:"Cálido",
+sys:"Sistema",autostart:"Iniciar con Windows",min_start:"Iniciar minimizado en la bandeja",close_tray:"Al cerrar, seguir en la bandeja",chk_upd:"Buscar actualizaciones",
+tut_again:"Ver tutorial otra vez",data_folder:"Abrir carpeta de datos",reset:"Restablecer configuración",reset_q:"¿Restablecer toda la configuración? Se conserva tu Application ID.",
+about:"Acerca de",other_t:"Otros proyectos",fl_d:"El registro de tus seguidores de Instagram: quién te siguió, quién se fue y quién cambió de @. Gratis y de código abierto.",fl_get:"Descargar",version:"Versión",repo:"Código en GitHub",disclaimer:"FreePresence no está afiliada a Anthropic ni a Discord. «Claude» es marca de Anthropic.",
+upd_new:"Hay una versión nueva",upd_get:"Descargar",upd_ok:"Ya tienes la última versión",upd_fail:"No se pudo comprobar",check:"Buscar ahora",
+support_t:"Apoyar el proyecto",support_d:"FreePresence es gratis y de código abierto. Si te sirve, puedes invitarme un café.",support_go:"Apoyar ♥",close:"Cerrar",
+gh_label:"Minutos Totales Globales",gh_tip:"Minutos que suma el contador de todas las instalaciones de FreePresence con el Presence encendido. Solo se envían números, nada de tu cuenta.",gh_people:"instalaciones",gh_off:"Contador apagado",gh_wait:"Sin conexión",
+gh_set:"Sumar mis minutos al contador global",gh_set_d:"Envía solo minutos con un número al azar. Nada de tu cuenta ni tus proyectos.",
+ver_lbl:"Versión",ver_tip:"Buscar actualizaciones",ver_tip_new:"Actualización disponible",upd_title:"Nueva versión disponible",upd_now:"Actualizar",upd_later:"Más tarde",upd_dl:"Descargando la nueva versión",upd_of:"de",upd_inst:"Reiniciando…",upd_inst_d:"Instalando la nueva versión. FreePresence se abrirá de nuevo en un momento.",
+upd_dev:"Esta es la copia de desarrollo: descarga el instalador desde GitHub.",upd_hist:"Historial de actualizaciones",upd_cur:"Instalada",upd_loading:"Cargando…",upd_nohist:"No se pudo cargar el historial. Revisa tu conexión.",upd_uptodate_d:"Tienes la última versión",upd_generic:"Mejoras y correcciones",
+saved:"Guardado",done:"Listo",copy:"Copiar",copied:"Copiado",refreshed:"Actualizado",
+tut_next:"Siguiente",tut_prev:"Atrás",tut_end:"Terminar",tut_skip:"Saltar",
+tut:[
+["nav","Pestañas","Inicio, Personalizar, Música, Juegos, Claude y Avanzado. Todo se guarda solo."],
+["#ghours","Minutos Totales Globales","Los minutos que suma la comunidad de FreePresence con el Presence encendido. Puedes apagarlo en Ajustes."],
+[".live","Estado en vivo","Aquí ves si tu perfil de Discord está mostrando algo ahora mismo."],
+["#card","Vista previa","Así se ve en Discord. Cambia lo que quieras y mira el resultado al instante."],
+["#btnRefresh","Actualizar ahora","¿No detecta algo? Fuerza una revisión inmediata, o abre el Diagnóstico."],
+[".support","Apoyar","Si la app te sirve, puedes ayudar a mantenerla."],
+["#btnSettings","Ajustes","Idioma, tema, tamaño, inicio con Windows y más."],
+["#otherCard","Otros proyectos","Aquí ves otros proyectos del autor, como FollowLog.","adv"]
+]},
+en:{
+tab_status:"Home",tab_custom:"Customize",tab_music:"Music",tab_games:"Games",tab_claude:"Claude",tab_adv:"Advanced",
+now_t:"What's showing now",claude_off:"Off",own_note:"Your own text: no game, music or Claude right now.",pv_none:"Discord shows nothing right now.",pv_paused:"Presence paused: Discord shows nothing.",own_off:"This is how your own text would look. Your profile is clear right now because «Hide when there's nothing to show» is on (Customize).",hide_nothing_d:"With nothing to show, your profile stays clean. Turn it off to always show your own text.",
+claude_t:"Claude",claude_d:"Claude is just one more optional source for your Presence. When off it is ignored completely. When on, an open game comes first; the song playing is added to the Claude activity.",claude_on:"Show Claude in my Presence",
+games_t:"Games",games_d:"When you open a game, your activity becomes «Playing <game>» with its name and icon.",
+g_now_t:"Game detected now",g_none:"None",g_now_on:"Open now",g_now_off:"Detection is off",
+g_with_fp:"{t} with FreePresence",g_steam_h:"{n} h on Steam",g_steam:"Connect hours with Steam",g_steam_on:"Steam connected · refresh",g_steam_off:"Disconnect",
+g_steam_d:"Reads your Steam hours from this PC (no account or internet). Only for the games in this list. Updates every 5 min and when you close a game.",
+g_steam_ok:"Steam connected: {n} games with hours.",g_steam_none:"Steam connected, but none of your listed games match yet.",g_steam_nosteam:"I can't find Steam on this PC.",g_steam_nodata:"No Steam hours found on this PC. Open Steam once with your account.",g_steam_uptodate:"Already up to date: it's read again every 5 min and when you close a game.",g_steam_off_ok:"Steam disconnected.",
+g_hist_t:"History and time played",g_hist_d:"Stored only on your PC, while game detection is on.",g_hist_top:"Most played",g_hist_recent:"Recently played",g_hist_empty:"No games recorded yet.",g_hist_clear:"Clear history",g_hist_clear_q:"Clear the whole game history? This can't be undone.",g_sessions:"sessions",g_session:"session",g_just_now:"just now",g_ago_min:"{n} min ago",g_ago_h:"{n} h ago",g_ago_d:"{n} d ago",g_h:"h",g_m:"min",g_less_min:"under 1 min",
+
+sk_t:"Streak",sk_days:"{n} days",sk_day:"1 day",sk_best:"Best: {n}",sk_best1:"Best: 1 day",sk_done:"Today counts! Keep it up.",sk_left:"{m} more min of presence to make today count.",sk_start:"Show your presence for {m} min today to start your streak.",sk_days_l:["M","T","W","T","F","S","S"],
+r_today:"Today",r_3d:"3 days",r_week:"Week",r_month:"Month",r_year:"Year",r_total:"Total",g_range_empty:"You didn't play anything in this period.",g_total_r:"{r}: {t}",g_with_steam:"{t} total",
+mus_artists:"Top artists",mus_recent:"Recent songs",mus_plays:"{n} plays",mus_play:"1 play",mus_empty_a:"When you listen to music, your artists will show up here.",mus_empty_r:"No songs recorded yet.",mus_clear:"Clear music history",mus_clear_q:"Clear the music history (artists and recent songs)? This can't be undone.",
+pv_examples:"Example with your data: how it will look when there's something to show.",listening:"Listening",
+support:"Support",settings:"Settings",help:"Help",
+conn_n:"Connections:",conn_title:"Presence connections",conn_d:"Hide anything you don't want on your profile with the eye.",conn_reset:"Reset",conn_claude:"Claude",conn_game:"Game",conn_music:"Music",conn_shown:"On your profile",conn_hidden:"Hidden",conn_none:"Not detected",conn_notnow:"Not shown right now",conn_eye_hide:"Hide on Discord",conn_eye_show:"Show on Discord",conn_all_hidden:"Everything is hidden: Discord shows nothing.",conn_pv_hidden:"Hidden in Connections: Discord shows nothing right now.",live_on:"Showing on Discord",live_paused:"Paused",live_none:"Nothing detected",live_dc:"Discord not detected",live_start:"Starting…",
+hero_on:"Your Presence is on",hero_none:"Nothing to show right now",hero_paused:"Presence is paused",hero_dc:"Open Discord (desktop app)",
+hero_on_d:"It updates by itself: game, music, Claude or your text.",hero_none_d:"When you open a game or play music, it will show on your profile. To always show your text, turn off «Hide when there's nothing to show» in Customize.",hero_paused_d:"Turn it on to show it again.",hero_dc_d:"I retry every few seconds.",
+presence:"Discord presence",presence_d:"Turn what's shown on your profile on or off.",
+refresh:"Refresh now",diag:"Diagnostics",preview:"Preview",playing:"Playing",
+detected:"Detected",src:"Source",model:"Model",project:"Project",status:"Status",subs:"Subagents",discord:"Discord",yes:"Connected",no:"Not connected",
+act_t:"Your own text",act_d:"What your profile shows when there's no game, music or Claude.",l_name:"Activity name",l_name_ph:"Empty = your Discord application's name",l_details:"Line 1",l_state:"Line 2",l_large:"Hover text",
+prio_t:"What gets shown",prio_d:"The app picks by itself, in this order:",prio_1:"Open game (with the music below)",prio_2:"Claude, if you turned it on (with the music)",prio_3:"Music playing",prio_4:"Your own text, if «Hide when there's nothing to show» is off",
+ctxt_t:"Claude texts",ctxt_d:"What each line says when Claude is shown. Use the variables.",moods_t:"Claude small image",moods_d:"Changes with what Claude is doing. These are image keys from your Discord application.",ctime_t:"Claude detection",t_update_d:"Game, music and Claude.",
+names:"Names",st_working:"Working",st_idle:"Idle",st_open:"Open",
+show:"Show",show_elapsed:"Elapsed time",show_project:"Project name",show_model:"Model",hide_nothing:"Hide when there's nothing to show",
+detect:"What to detect",btn_t:"Button",btn_show:"Show button",btn_d:"A button on your Discord profile. Others see it (Discord doesn't show it to you).",btn_label:"Button text",btn_url:"Link (https://…)",
+act_type:"Activity type",at0:"Playing",at2:"Listening",at3:"Watching",at5:"Competing",
+vars_t:"Variables",
+img_t:"Large image",img_d:"Key of an image in your Discord application, or an https://… link. Used for your own text and when a game or song has no image. If you change it, Claude uses it too.",
+img_large:"Image",img_small_show:"Show small image",mood_hello:"Just opened",mood_subagents:"With subagents",mood_working:"Working",mood_idle:"Idle",mood_open:"Open",mood_web:"Web",
+assets_folder:"Open images folder",
+free_games:"Show the open game (name and icon)",free_covers:"Song cover art",g_music_on:"Show music while playing",g_name_mode:"Activity name while playing",g_name_game:"The game («Playing <game>»)",g_name_app:"FreePresence (game on line 1)",g_show_t:"How it looks",g_show_d:"How your activity looks while you play. See the result in the preview.",g_music_on_d:"The song playing goes with the game (text and small icon).",g_total_on:"Show total game hours",g_total_on_d:"Adds \u00ab120 h total\u00bb (from your history; with Steam connected it counts its hours too) to the status line, and the history shows that total. With your own text, use {total}.",g_txt_t:"Your own text while playing",g_txt_d:"Empty = automatic text. If you type something, your lines are used and the music only shows where you put {song}.",g_txt_ph1:"Empty = automatic (e.g. {game} · {time})",g_txt_ph2:"Empty = automatic (e.g. ♪ {song})",g_vars_d:"Tap a variable to add it. {time} is the time in this session; the music ones stay empty if nothing is playing or music while playing is off.",g_var_add:"Add to the line",g_total:"Total: {t}",g_pv_sample:"Example: how it will look when you open a game.",g_pv_real:"How it looks with the game you have open.",g_pv_off:"Game detection is off: this won't be shown.",g_pv_hidden:"The game is hidden in Connections: it isn't shown right now.",
+mus_t:"Music",mus_d:"Reads what's playing on Windows (Apple Music, Spotify, YouTube…) like Music Presence.",
+mus_show:"Show music",mus_hover:"Show on image hover",mus_state:"Add to line 2",mus_line:"Line format",mus_only:"Only these apps (optional)",mus_only_d:"Separated by ; — e.g. AppleMusic;Spotify",mus_now:"Now playing",mus_plats:"Platforms",mus_plats_d:"Choose which apps can show their music on your profile.",mus_plat_show:"Show the platform (e.g. · Apple Music)",mus_on:"Playing on",mus_none:"Nothing playing",
+adv_t:"Advanced",t_update:"Check activity every",t_live:"Check Claude is still open every",t_idle:"“Idle” after no activity for",secs:"seconds",
+live_d:"Second, faster timer: reacts as soon as you open or close Claude.",
+cid:"Discord Application ID",cid_d:"Empty = the app's own. You don't need your own; only for custom images and name.",cid_open:"Discord portal",
+extra:"Extra transcript folders",extra_d:"Separated by ;",
+set_t:"Settings",lang:"Language",size:"Size",theme:"Theme",motion:"Motion",m_full:"Full",m_red:"Reduced",
+th_gray:"Gray",th_oled:"OLED black",th_slate:"Night blue",th_warm:"Warm",
+sys:"System",autostart:"Start with Windows",min_start:"Start minimized to tray",close_tray:"Keep running in tray on close",chk_upd:"Check for updates",
+tut_again:"Replay tutorial",data_folder:"Open data folder",reset:"Reset settings",reset_q:"Reset all settings? Your Application ID is kept.",
+about:"About",other_t:"Other projects",fl_d:"A log of your Instagram followers: who followed you, who left and who changed their @. Free and open source.",fl_get:"Download",version:"Version",repo:"Code on GitHub",disclaimer:"FreePresence is not affiliated with Anthropic or Discord. “Claude” is a trademark of Anthropic.",
+upd_new:"A new version is available",upd_get:"Download",upd_ok:"You're up to date",upd_fail:"Couldn't check",check:"Check now",
+support_t:"Support the project",support_d:"FreePresence is free and open source. If it helps you, you can buy me a coffee.",support_go:"Support ♥",close:"Close",
+gh_label:"Global Total Minutes",gh_tip:"Minutes the counter adds up from every FreePresence install with Presence turned on. Only numbers are sent, nothing from your account.",gh_people:"installs",gh_off:"Counter off",gh_wait:"Offline",
+gh_set:"Add my minutes to the global counter",gh_set_d:"Sends only minutes with a random number. Nothing from your account or projects.",
+ver_lbl:"Version",ver_tip:"Check for updates",ver_tip_new:"Update available",upd_title:"New version available",upd_now:"Update",upd_later:"Later",upd_dl:"Downloading the new version",upd_of:"of",upd_inst:"Restarting…",upd_inst_d:"Installing the new version. FreePresence will open again in a moment.",
+upd_dev:"This is the development copy: download the installer from GitHub.",upd_hist:"Update history",upd_cur:"Installed",upd_loading:"Loading…",upd_nohist:"Couldn't load the history. Check your connection.",upd_uptodate_d:"You have the latest version",upd_generic:"Improvements and fixes",
+saved:"Saved",done:"Done",copy:"Copy",copied:"Copied",refreshed:"Refreshed",
+tut_next:"Next",tut_prev:"Back",tut_end:"Finish",tut_skip:"Skip",
+tut:[
+["nav","Tabs","Home, Customize, Music, Games, Claude and Advanced. Everything saves itself."],
+["#ghours","Global Total Minutes","Minutes the whole FreePresence community has added up with Presence turned on. You can turn it off in Settings."],
+[".live","Live status","See whether your Discord profile is showing anything right now."],
+["#card","Preview","This is how it looks on Discord. Change anything and watch it update."],
+["#btnRefresh","Refresh now","Not detecting something? Force a check, or open Diagnostics."],
+[".support","Support","If the app helps you, you can help keep it going."],
+["#btnSettings","Settings","Language, theme, size, start with Windows and more."],
+["#otherCard","Other projects","Here you can see other projects by the author, like FollowLog.","adv"]
+]}};
+/* Textos nuevos de la v1.7.0 (Tu llama, fondos, Avanzado, Compartir resumen, No molestar). Se suman a I18N de i18n.js. */
+(()=>{
+const es={
+live_dnd:"No molestar: Discord no muestra nada ahora",hero_dnd:"No molestar está activo",hero_dnd_d:"En este horario tu perfil queda limpio. Tu historial de juegos y música sigue guardándose.",
+pv_dnd:"No molestar: Discord no muestra nada en este horario.",pv_ex_tag:"Ejemplo",pv_ex_hidden_note:"Ocultado en Conexiones: Discord no muestra nada ahora. Estos son ejemplos de lo que podrías mostrar.",pv_ex_note:"Ejemplos con tus juegos y tu música (cambian solos). Cuando abras algo de verdad, saldrá en su lugar.",
+now_ex:"Actividad",now_ex_music:"Música",now_ex_plat:"Plataforma",now_ex_game:"Juego",
+/* Tu llama */
+fl_btn:"Tu llama",fl_menu_d:"Se desbloquea con tus días de racha.",fl_best:"Tu mejor racha: {n} días",fl_colors:"Colores de llama",fl_effects:"Efectos",fl_bgs:"Fondos de tarjeta",fl_hitos:"Hitos",
+fl_next:"Siguiente desbloqueo",fl_all:"¡Lo tienes todo desbloqueado!",fl_use:"Usar",fl_inuse:"En uso",fl_day:"día {n}",fl_free:"gratis",fl_prog:"{a}/{b} días",fl_left:"{n} días",fl_locked:"Se desbloquea con {n} días de racha.",
+fl_flame_of:"Llama {n}",fl_bgall:"Aplicar a toda la app",fl_bgall_d:"El fondo cubre todas las pestañas, con transición suave.",
+fl_c_classic:"Clásica",fl_c_amber:"Ámbar",fl_c_blue:"Azul",fl_c_green:"Verde",fl_c_purple:"Morada",fl_c_pink:"Rosa",fl_c_gold:"Dorada",fl_c_cosmic:"Cósmica",fl_c_galaxy:"Galaxia",
+fl_c_classic_f:"clásica",fl_c_amber_f:"ámbar",fl_c_blue_f:"azul",fl_c_green_f:"verde",fl_c_purple_f:"morada",fl_c_pink_f:"rosa",fl_c_gold_f:"dorada",fl_c_cosmic_f:"cósmica",fl_c_galaxy_f:"galaxia",
+fl_e_sparks:"Chispas",fl_e_sparks_d:"Partículas que suben",fl_e_halo:"Halo",fl_e_halo_d:"Brillo pulsante",fl_e_aura:"Aura",fl_e_aura_d:"Anillos de energía",fl_e_embers:"Lluvia de brasas",fl_e_embers_d:"Cae por la tarjeta",fl_e_glow:"Resplandor",fl_e_glow_d:"Destello suave de luz",
+fl_b_normal:"Normal",fl_b_embers:"Brasas",fl_b_night:"Noche",fl_b_fireflies:"Luciérnagas",fl_b_galaxy:"Galaxia",
+fl_m7:"1 semana",fl_m30:"1 mes",fl_m100:"100 días",fl_m365:"1 año",fl_unlocked_t:"¡Desbloqueaste algo nuevo!",
+/* Avanzado */
+adv_stats_t:"Estadísticas de uso",adv_stats_d:"Todo se calcula en tu PC. Nada se envía a internet.",adv_share:"Compartir resumen",
+us_presence:"Presencia activa",us_games:"Juegos jugados",us_songs:"Canciones",us_streak:"Racha",us_vs_prev:"{p} vs. periodo anterior",us_sessions_n:"{n} juegos distintos",us_plays_lead:"{a} lidera",us_plays_n:"{n} reproducciones",us_streak_d:"mostrando presencia",
+us_chart:"Horas con presencia",us_chart_day:"por día",us_chart_month:"por mes",us_top_games:"Juegos más jugados",us_top_artists:"Artistas más escuchados",us_empty_g:"Aún no hay juegos en este periodo.",us_empty_a:"Aún no hay música en este periodo.",us_empty_chart:"Todavía no hay horas con presencia en este periodo.",
+us_days:"{n} días",us_day1:"1 día",
+sh_t:"Compartir resumen",sh_d:"Se genera en tu PC. Nada se sube a internet.",sh_period:"Periodo",sh_hide_g:"Ocultar nombres de juegos",sh_hide_a:"Ocultar nombres de artistas",sh_streak:"Mostrar racha",sh_copy:"Copiar imagen",sh_save:"Guardar PNG",
+sh_title_today:"Mi día en FreePresence",sh_title_week:"Mi semana en FreePresence",sh_title_month:"Mi mes en FreePresence",sh_title_year:"Mi año en FreePresence",sh_title_total:"Mi tiempo en FreePresence",
+sh_top_games:"TOP JUEGOS",sh_top_artists:"TOP ARTISTAS",sh_made:"Hecho con FreePresence",sh_game_n:"Juego {n}",sh_artist_n:"Artista {n}",sh_copied:"Imagen copiada. Pégala donde quieras.",sh_copy_fail:"No se pudo copiar. Usa «Guardar PNG».",sh_saved:"Imagen guardada.",sh_empty:"Aún no hay datos en este periodo.",
+pr_t:"Privacidad",pr_d:"Qué se muestra y cuándo.",pr_dnd:"No molestar por horario",pr_dnd_d:"En este horario Discord no muestra nada (el historial sigue guardándose).",pr_from:"Desde",pr_to:"Hasta",
+pr_games_t:"Privacidad por juego",pr_games_d:"Elige cómo sale cada juego de tu historial en Discord.",pr_g_normal:"Normal",pr_g_anon:"«Jugando» sin nombre",pr_g_hide:"No mostrar",pr_g_empty:"Cuando juegues algo, aparecerá aquí para elegir su privacidad.",pr_g_add:"Escribe el nombre de un juego y pulsa Enter",
+pf_t:"Rendimiento",pf_d:"Cada cuánto se revisan tus apps (juego, música y Claude).",pf_fast:"Rápido · 2 s",pf_normal:"Normal · 5 s",pf_saver:"Ahorro · 15 s",pf_bat:"Ahorro automático con batería baja",pf_bat_d:"Pasa a «Ahorro» por debajo del 20 % si no está cargando.",
+dt_t:"Datos y diagnóstico",dt_d:"Copia de seguridad y ayuda.",dt_export:"Exportar copia",dt_import:"Importar",dt_report:"Copiar informe",dt_folder:"Abrir carpeta de datos y registros",
+dt_export_ok:"Copia guardada.",dt_export_nodata:"Aún no hay datos para guardar.",dt_export_fail:"No se pudo guardar la copia.",dt_import_q:"Se reemplazarán tu configuración y tus historiales por los de la copia. Antes se guarda lo actual en la carpeta «backups». ¿Importar?",dt_import_ok:"Copia importada.",dt_import_bad:"Ese archivo no es una copia de FreePresence.",dt_import_corrupt:"La copia está dañada.",dt_import_fail:"No se pudo importar.",dt_report_ok:"Informe copiado.",
+};
+const en={
+live_dnd:"Do not disturb: Discord shows nothing now",hero_dnd:"Do not disturb is on",hero_dnd_d:"During this schedule your profile stays clean. Your game and music history keeps being saved.",
+pv_dnd:"Do not disturb: Discord shows nothing during this schedule.",pv_ex_tag:"Example",pv_ex_hidden_note:"Hidden in Connections: Discord shows nothing right now. These are examples of what you could show.",pv_ex_note:"Examples with your games and your music (they change on their own). When you open something for real, it shows instead.",
+now_ex:"Activity",now_ex_music:"Music",now_ex_plat:"Platform",now_ex_game:"Game",
+fl_btn:"Your flame",fl_menu_d:"Unlocks with your streak days.",fl_best:"Your best streak: {n} days",fl_colors:"Flame colors",fl_effects:"Effects",fl_bgs:"Card backgrounds",fl_hitos:"Milestones",
+fl_next:"Next unlock",fl_all:"You have everything unlocked!",fl_use:"Use",fl_inuse:"In use",fl_day:"day {n}",fl_free:"free",fl_prog:"{a}/{b} days",fl_left:"{n} days",fl_locked:"Unlocks with a {n}-day streak.",
+fl_flame_of:"{n} flame",fl_bgall:"Apply to the whole app",fl_bgall_d:"The background covers every tab, with a smooth transition.",
+fl_c_classic:"Classic",fl_c_amber:"Amber",fl_c_blue:"Blue",fl_c_green:"Green",fl_c_purple:"Purple",fl_c_pink:"Pink",fl_c_gold:"Golden",fl_c_cosmic:"Cosmic",fl_c_galaxy:"Galaxy",
+fl_c_classic_f:"Classic",fl_c_amber_f:"Amber",fl_c_blue_f:"Blue",fl_c_green_f:"Green",fl_c_purple_f:"Purple",fl_c_pink_f:"Pink",fl_c_gold_f:"Golden",fl_c_cosmic_f:"Cosmic",fl_c_galaxy_f:"Galaxy",
+fl_e_sparks:"Sparks",fl_e_sparks_d:"Particles that rise",fl_e_halo:"Halo",fl_e_halo_d:"Pulsing glow",fl_e_aura:"Aura",fl_e_aura_d:"Rings of energy",fl_e_embers:"Ember rain",fl_e_embers_d:"Falls across the card",fl_e_glow:"Radiance",fl_e_glow_d:"Soft flash of light",
+fl_b_normal:"Normal",fl_b_embers:"Embers",fl_b_night:"Night",fl_b_fireflies:"Fireflies",fl_b_galaxy:"Galaxy",
+fl_m7:"1 week",fl_m30:"1 month",fl_m100:"100 days",fl_m365:"1 year",fl_unlocked_t:"You unlocked something new!",
+adv_stats_t:"Usage stats",adv_stats_d:"Everything is calculated on your PC. Nothing is sent to the internet.",adv_share:"Share summary",
+us_presence:"Active presence",us_games:"Games played",us_songs:"Songs",us_streak:"Streak",us_vs_prev:"{p} vs. previous period",us_sessions_n:"{n} different games",us_plays_lead:"{a} leads",us_plays_n:"{n} plays",us_streak_d:"showing presence",
+us_chart:"Hours with presence",us_chart_day:"per day",us_chart_month:"per month",us_top_games:"Most played games",us_top_artists:"Most listened artists",us_empty_g:"No games in this period yet.",us_empty_a:"No music in this period yet.",us_empty_chart:"No hours with presence in this period yet.",
+us_days:"{n} days",us_day1:"1 day",
+sh_t:"Share summary",sh_d:"It is made on your PC. Nothing is uploaded to the internet.",sh_period:"Period",sh_hide_g:"Hide game names",sh_hide_a:"Hide artist names",sh_streak:"Show streak",sh_copy:"Copy image",sh_save:"Save PNG",
+sh_title_today:"My day on FreePresence",sh_title_week:"My week on FreePresence",sh_title_month:"My month on FreePresence",sh_title_year:"My year on FreePresence",sh_title_total:"My time on FreePresence",
+sh_top_games:"TOP GAMES",sh_top_artists:"TOP ARTISTS",sh_made:"Made with FreePresence",sh_game_n:"Game {n}",sh_artist_n:"Artist {n}",sh_copied:"Image copied. Paste it anywhere.",sh_copy_fail:"Couldn't copy. Use «Save PNG».",sh_saved:"Image saved.",sh_empty:"No data in this period yet.",
+pr_t:"Privacy",pr_d:"What is shown and when.",pr_dnd:"Do not disturb by schedule",pr_dnd_d:"During this schedule Discord shows nothing (history keeps being saved).",pr_from:"From",pr_to:"To",
+pr_games_t:"Privacy per game",pr_games_d:"Choose how each game from your history shows on Discord.",pr_g_normal:"Normal",pr_g_anon:"«Playing» without a name",pr_g_hide:"Don't show",pr_g_empty:"When you play something, it will appear here so you can choose its privacy.",pr_g_add:"Type a game's name and press Enter",
+pf_t:"Performance",pf_d:"How often your apps are checked (game, music and Claude).",pf_fast:"Fast · 2 s",pf_normal:"Normal · 5 s",pf_saver:"Saver · 15 s",pf_bat:"Automatic saver on low battery",pf_bat_d:"Switches to «Saver» below 20 % when not charging.",
+dt_t:"Data and diagnostics",dt_d:"Backup and help.",dt_export:"Export backup",dt_import:"Import",dt_report:"Copy report",dt_folder:"Open data and logs folder",
+dt_export_ok:"Backup saved.",dt_export_nodata:"There is no data to save yet.",dt_export_fail:"Couldn't save the backup.",dt_import_q:"Your settings and histories will be replaced with the ones in the backup. What you have now is saved first in the «backups» folder. Import?",dt_import_ok:"Backup imported.",dt_import_bad:"That file isn't a FreePresence backup.",dt_import_corrupt:"The backup is damaged.",dt_import_fail:"Couldn't import.",dt_report_ok:"Report copied.",
+};
+Object.assign(I18N.es,es);Object.assign(I18N.en,en);
+})();
+/* «Tu llama»: menú de la tarjeta de Racha (colores, efectos, fondos, hitos) y fondo en toda la app. Se desbloquea con la racha. */
+(()=>{
+const P=()=>window.FP,$=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
+/* [base, medio, punta, interior 1, interior 2, brillo, acento del número] */
+const COLORS=[
+ {id:"classic",d:1,c:["#ff5a1f","#ff9a2e","#ffd23f","#ffb02e","#fff2a8","#ff7a1a","#ffae42"]},
+ {id:"amber",d:3,c:["#e08a00","#ffb92e","#ffe48a","#ffd35c","#fff6cc","#ffb400","#ffc24d"]},
+ {id:"blue",d:7,c:["#1d4ed8","#3b8bff","#a5d4ff","#7fc1ff","#e8f5ff","#3b82f6","#6aa9ff"]},
+ {id:"green",d:14,c:["#15803d","#34d27b","#c2f5d3","#86efac","#f1fff6","#22c55e","#5fe08f"]},
+ {id:"purple",d:30,c:["#6d28d9","#a45cff","#dcc0ff","#cfa8ff","#ffffff","#8b5cf6","#c39bff"]},
+ {id:"pink",d:60,c:["#d6125f","#ff5fa2","#ffc6df","#ff9ec8","#fff2f8","#ff3d8b","#ff7eb6"]},
+ {id:"gold",d:100,c:["#a8740a","#ffc933","#fff3a3","#ffe066","#fffbe3","#ffc800","#ffd54a"]},
+ {id:"cosmic",d:200,c:["#1e3a8a","#7c3aed","#22d3ee","#a5b4fc","#ecfeff","#6366f1","#8fa2ff"]},
+ {id:"galaxy",d:365,c:["#3b1d8f","#9d4edd","#4cc9f0","#c8b6ff","#ffffff","#a855f7","#c58bff"]}];
+const EFFECTS=[{id:"sparks",d:0},{id:"halo",d:0},{id:"aura",d:21},{id:"embers",d:45},{id:"glow",d:100}];
+const BGS=[{id:"normal",d:0},{id:"embers",d:7},{id:"night",d:30},{id:"fireflies",d:90},{id:"galaxy",d:365}];
+const MILES=[7,30,100,365];
+const OUT="M33 2c3 13 17 20 22 36 5 17-4 40-23 44C15 86 5 70 9 54c2-8 8-12 9-21 6 5 8 11 8 16 6-9 3-25 7-47z",
+      INN="M33 38c2 8 12 13 14 24 2 11-6 19-15 19s-16-8-13-18c2-6 7-8 8-14 3 3 4 6 4 9 3-5 2-12 2-20z";
+const STARS=[[8,14],[22,60],[35,25],[48,80],[60,18],[74,52],[88,28],[16,86],[92,76],[54,45],[30,8],[68,90],[4,48],[82,10],[42,62],[96,50],[12,30],[58,70],[25,40],[76,72]];
+let built=false,lastKey="";
+
+function days(){const P_=P();if(!P_)return 0;if(!P_.api()&&location.hash.includes("flame")){const m=location.hash.match(/flame(\d+)/);return m?+m[1]:35}
+  const s=P_.sk()||{};return Math.max(+s.current||0,+s.best||0)}
+const find=(list,id)=>list.find(x=>x.id===id)||list[0];
+function sel(){const c=P().S().config,d=days(),ok=(list,id,def)=>{const x=find(list,id);return x.d<=d?x.id:def};
+  return{color:ok(COLORS,c.flameColor,"classic"),effect:ok(EFFECTS,c.flameEffect,"sparks"),bg:ok(BGS,c.cardBg,"normal"),all:!!c.bgAll}}
+
+/* ---------- dibujos ---------- */
+function flameSVG(col,uid,locked){const c=col.c,g=col.id==="galaxy";
+  const fill=locked?"#3a3a42":g?`url(#a${uid})`:`url(#o${uid})`,inner=locked?"#4a4a54":`url(#i${uid})`;
+  return`<svg viewBox="0 0 64 84" aria-hidden="true"><defs><linearGradient id="o${uid}" x1="0" y1="1" x2="0" y2="0"><stop offset="0" stop-color="${c[0]}"/><stop offset=".55" stop-color="${c[1]}"/><stop offset="1" stop-color="${c[2]}"/></linearGradient>
+  <linearGradient id="i${uid}" x1="0" y1="1" x2="0" y2="0"><stop offset="0" stop-color="${c[3]}"/><stop offset="1" stop-color="${c[4]}"/></linearGradient>
+  <linearGradient id="a${uid}" x1="0" y1="1" x2="1" y2="0"><stop offset="0" stop-color="#2a0f6b"/><stop offset=".4" stop-color="#7c3aed"/><stop offset=".7" stop-color="#ec4899"/><stop offset="1" stop-color="#38bdf8"/></linearGradient>
+  <clipPath id="c${uid}"><path d="${OUT}"/></clipPath></defs>
+  <path d="${OUT}" fill="${fill}"/>${g&&!locked?`<g clip-path="url(#c${uid})" class="gstars">${[[20,20],[40,30],[30,55],[46,64],[22,70],[36,12],[50,46],[16,46]].map((p,i)=>`<circle cx="${p[0]}" cy="${p[1]}" r="${i%3?1:1.5}" fill="#fff" style="animation-delay:${i*.35}s"/>`).join("")}</g>`:""}
+  <path d="${INN}" fill="${inner}"/></svg>`}
+function bgLayer(kind,n){if(kind==="normal")return"";const big=n>20;let h="";
+  if(kind==="night"||kind==="galaxy")h=STARS.slice(0,big?20:9).map((p,i)=>`<b class="st" style="left:${p[0]}%;top:${p[1]}%;animation-delay:${(i*.43)%4}s;${i%4===0?"width:3px;height:3px":""}"></b>`).join("");
+  if(kind==="fireflies")h=Array.from({length:big?14:6},(_,i)=>`<b class="ff" style="left:${(i*37+11)%92}%;top:${(i*53+17)%86}%;animation-delay:${-i*1.3}s;animation-duration:${7+i%5*1.6}s"></b>`).join("");
+  if(kind==="embers")h=Array.from({length:big?12:5},(_,i)=>`<b class="eb" style="left:${(i*29+9)%94}%;animation-delay:${-i*.9}s;animation-duration:${5+i%4*1.5}s"></b>`).join("");
+  return`<div class="bgl bgl-${kind}">${h}</div>`}
+function fxHTML(e){
+  if(e==="sparks")return Array.from({length:9},(_,i)=>`<s style="left:${28+(i*17)%46}%;animation-delay:${-i*.37}s;animation-duration:${2.2+i%3*.6}s"></s>`).join("");
+  if(e==="halo")return'<u class="halo"></u>';
+  if(e==="aura")return'<u class="ring"></u><u class="ring r2"></u><u class="ring r3"></u>';
+  if(e==="glow")return'<u class="glow"></u>';return""}
+function embersHTML(){return Array.from({length:16},(_,i)=>`<b style="left:${(i*23+7)%96}%;animation-delay:${-i*.55}s;animation-duration:${4.5+i%5*1.1}s"></b>`).join("")}
+
+/* ---------- aplicar al Inicio y a toda la app ---------- */
+function setVars(el,col){const c=col.c;["--f0","--f1","--f2","--i0","--i1","--fg","--acc"].forEach((k,i)=>el.style.setProperty(k,c[i]))}
+function ensureAppBg(){if(built)return;const box=$("#appBg");if(!box)return;built=true;box.innerHTML=BGS.filter(b=>b.id!=="normal").map(b=>bgLayer(b.id,40).replace("bgl ","bgl app "))}
+function apply(){const P_=P();if(!P_||!$("#streakCard"))return;const s=sel(),col=find(COLORS,s.color),card=$("#streakCard"),k=JSON.stringify(s)+days();
+  setVars(card,col);card.dataset.flame=col.id;
+  const fl=$("#skFlame");fl.classList.toggle("galaxy",col.id==="galaxy");
+  if(k!==lastKey){lastKey=k;
+    $("#skFx").innerHTML=fxHTML(s.effect==="embers"?"":s.effect);$("#skFx").dataset.fx=s.effect;
+    $("#skFxCard").innerHTML=s.effect==="embers"?embersHTML():"";
+    $("#skBg").innerHTML=bgLayer(s.bg,40);$("#skBg").dataset.bg=s.bg}
+  ensureAppBg();const on=s.all&&s.bg!=="normal";document.documentElement.dataset.bgall=on?"1":"";
+  $$("#appBg .bgl").forEach(l=>l.classList.toggle("on",on&&l.classList.contains("bgl-"+s.bg)));
+  card.classList.toggle("noown",on)}
+
+/* ---------- menú ---------- */
+const T=(k,o)=>{let x=P().t(k);if(o)for(const a in o)x=x.replace("{"+a+"}",o[a]);return x};
+function nextUnlock(d){const all=[...COLORS.map(c=>({n:T("fl_flame_of",{n:T("fl_c_"+c.id+"_f")}),d:c.d,svg:()=>flameSVG(c,"nx",true)})),
+  ...EFFECTS.map(e=>({n:T("fl_e_"+e.id),d:e.d,svg:null})),...BGS.map(b=>({n:T("fl_b_"+b.id),d:b.d,svg:null}))].filter(x=>x.d>d).sort((a,b)=>a.d-b.d);return all[0]}
+function menuHTML(){const s=sel(),d=days(),col=find(COLORS,s.color),best=(P().sk()||{}).best||d;
+  const lock='<span class="lk">🔒</span>';
+  const tiles=COLORS.map(c=>{const lk=c.d>d,on=c.id===s.color,pct=Math.min(100,Math.round(d/c.d*100));
+    return`<button class="ft${on?" on":""}${lk?" lock":""}" data-kind="color" data-id="${c.id}">${lk?lock:""}<i class="fi">${flameSVG(c,"t"+c.id,lk)}</i><b>${T("fl_c_"+c.id)}</b><small>${T("fl_day",{n:c.d})}</small>
+      ${lk?`<div class="pb"><i style="width:${pct}%;background:${c.c[1]}"></i></div><small>${T("fl_prog",{a:d,b:c.d})}</small>`:`<small class="us${on?" ok":""}">${on?T("fl_inuse"):T("fl_use")}</small>`}</button>`}).join("");
+  const fx=EFFECTS.map(e=>{const lk=e.d>d,on=e.id===s.effect;
+    return`<button class="fr${on?" on":""}${lk?" lock":""}" data-kind="effect" data-id="${e.id}"><span class="fe fe-${e.id}"></span><div><b>${T("fl_e_"+e.id)}</b><small>${T("fl_e_"+e.id+"_d")}</small></div>
+      <em>${lk?`🔒 ${T("fl_day",{n:e.d})}`:on?T("fl_inuse"):T("fl_use")}</em></button>`}).join("");
+  const bgs=BGS.map(b=>{const lk=b.d>d,on=b.id===s.bg;
+    return`<button class="fb${on?" on":""}${lk?" lock":""}" data-kind="bg" data-id="${b.id}"><div class="th">${bgLayer(b.id,0)}${lk?lock:""}</div><b>${T("fl_b_"+b.id)}</b>
+      <small>${b.d?T("fl_day",{n:b.d}):T("fl_free")}${on?" · "+T("fl_inuse"):""}</small></button>`}).join("");
+  const nx=nextUnlock(d),next=nx?`<div class="fnext"><small>${T("fl_next")}</small><div class="nrow"><i class="nic">${nx.svg?nx.svg():"✦"}</i><div class="nm"><b>${P().esc(nx.n)}</b><div class="pb"><i style="width:${Math.min(100,Math.round(d/nx.d*100))}%"></i></div></div><span>${T("fl_left",{n:nx.d-d})}</span></div></div>`:`<div class="fnext"><small>${T("fl_next")}</small><b>${T("fl_all")}</b></div>`;
+  const mil=MILES.map(m=>`<div class="mi${d>=m?" on":""}"><i>${d>=m?"🏅":"🔒"}</i><small>${T("fl_m"+m)}</small></div>`).join("");
+  const prevCard=`<div class="fprev" data-bg="${s.bg}" style="${col.c.map((v,i)=>["--f0","--f1","--f2","--i0","--i1","--fg","--acc"][i]+":"+v).join(";")}">${bgLayer(s.bg,40)}<div class="fpl fl-${s.effect}"><div class="fx">${s.effect==="embers"?"":fxHTML(s.effect)}</div>${flameSVG(col,"pv")}</div>${s.effect==="embers"?`<div class="fxcard">${embersHTML()}</div>`:""}
+    <h4>${T("fl_flame_of",{n:T("fl_c_"+col.id+"_f")})}</h4><small>${T("fl_e_"+s.effect)} · ${T("fl_b_"+s.bg)}</small></div>`;
+  return`<div class="fhead"><div><h3>${T("fl_btn")}</h3><p>${T("fl_menu_d")} ${T("fl_best",{n:best})}</p></div><button class="ibtn" data-close aria-label="x">✕</button></div>
+  <div class="fgrid"><div class="fleft">${prevCard}${next}<h5>${T("fl_hitos")}</h5><div class="mils">${mil}</div></div>
+   <div class="fright"><h5>${T("fl_colors")}</h5><div class="ftiles">${tiles}</div>
+    <div class="fbot"><div><h5>${T("fl_effects")}</h5><div class="fxl">${fx}</div></div>
+     <div><h5>${T("fl_bgs")}</h5><div class="fbgs">${bgs}</div>
+      <div class="row fall"><div class="l"><label>${T("fl_bgall")}</label><small>${T("fl_bgall_d")}</small></div><label class="switch"><input type="checkbox" id="flAll"${s.all?" checked":""}><i></i></label></div></div></div></div></div>`}
+function render(){const b=$("#flBox");if(!b)return;const top=b.scrollTop;b.innerHTML=menuHTML();b.scrollTop=top;
+  const x=b.querySelector("[data-close]");if(x)x.onclick=()=>$("#dFlame").classList.remove("on");
+  b.querySelector("#flAll").onchange=async e=>{await save({bgAll:e.target.checked})}}
+async function save(patch){const P_=P();Object.assign(P_.S().config,patch);apply();render();const r=await P_.call("set_config",patch);if(r)P_.S().config=r.config;apply();render()}
+function pick(kind,id){const d=days(),list=kind==="color"?COLORS:kind==="effect"?EFFECTS:BGS,it=find(list,id);
+  if(it.d>d){P().toast(T("fl_locked",{n:it.d}));return}
+  save({[kind==="color"?"flameColor":kind==="effect"?"flameEffect":"cardBg"]:id})}
+function open(){render();P().openD("#dFlame")}
+function init(){const b=$("#skMenu");if(b)b.onclick=open;
+  const box=$("#flBox");if(box)box.addEventListener("click",e=>{const t=e.target.closest("[data-kind]");if(t)pick(t.dataset.kind,t.dataset.id)});
+  apply()}
+window.FLAME={init,apply,open,render:()=>{apply();if($("#dFlame").classList.contains("on"))render()},days};
+})();
+/* Avanzado (v1.7.0): estadísticas de uso, Compartir resumen, privacidad, rendimiento y datos. Todo local. */
+(()=>{
+const P=()=>window.FP,$=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
+const T=(k,o)=>{let x=P().t(k);if(o)for(const a in o)x=x.replace("{"+a+"}",o[a]);return x};
+const RANGES=["today","week","month","year","total"];
+let U=null,PRIV=null,rangeBusy=0;
+const loc=()=>P().lang()==="en"?"en-US":"es-PE";
+const dur=s=>P().fmtDur(s);
+const short=s=>s<=0?"0":s<3600?Math.round(s/60)+"m":(Math.round(s/360)/10)+"h";
+const dayOf=k=>new Date(k+"T12:00:00");
+function label(p,rng,i,n){const d=p.key.length>7?dayOf(p.key):new Date(p.key+"-15T12:00:00");
+  if(rng==="today"||rng==="week")return(P().t("sk_days_l")||[])[(d.getDay()+6)%7]||"";
+  if(rng==="month")return(i%5===4||i===n-1)?String(d.getDate()):"";
+  return d.toLocaleDateString(loc(),{month:"short"}).replace(".","").slice(0,rng==="year"?1:3).toUpperCase()}
+function pointName(p,rng){const d=p.key.length>7?dayOf(p.key):new Date(p.key+"-15T12:00:00");
+  if(p.key.length>7)return rng==="week"||rng==="today"?d.toLocaleDateString(loc(),{weekday:"short"}).replace(".",""):d.toLocaleDateString(loc(),{day:"numeric",month:"short"}).replace(".","");
+  return d.toLocaleDateString(loc(),{month:"short",year:"numeric"}).replace(".","")}
+const cap=x=>x.charAt(0).toUpperCase()+x.slice(1);
+
+/* ---------- estadísticas ---------- */
+function lineChart(u,rng,mx,n){const W=100,H=100,top=14,pts=u.series.map((p,i)=>[n>1?i/(n-1)*W:W/2,H-(p.seconds/mx)*(H-top)]);
+  const d=pts.map((p,i)=>(i?"L":"M")+p[0].toFixed(2)+" "+p[1].toFixed(2)).join(" ");
+  const dots=pts.map((p,i)=>{const s=u.series[i],pk=i===u.peak;return (pk||n<=14)?`<i class="ld${pk?" pk":""}${s.today?" td":""}" style="left:${p[0]}%;top:${p[1]}%" title="${P().esc(cap(pointName(s,rng)))} · ${dur(s.seconds)}"></i>`:""}).join("");
+  const pk=pts[u.peak],ps=u.series[u.peak];
+  const tip=ps&&ps.seconds?`<span class="ltip" style="left:${pk[0]}%;top:${pk[1]}%">${P().esc(cap(pointName(ps,rng)))} · ${dur(ps.seconds)}</span>`:"";
+  const labs=u.series.map((p,i)=>`<small style="left:${pts[i][0]}%">${label(p,rng,i,n)}</small>`).join("");
+  return `<div class="lplot"><svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="none"><defs><linearGradient id="lg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffffff" stop-opacity=".16"/><stop offset="1" stop-color="#ffffff" stop-opacity="0"/></linearGradient></defs><path d="${d} L ${W} ${H} L 0 ${H} Z" fill="url(#lg)"/><path d="${d}" fill="none" stroke="#f4f4f5" stroke-width="2" vector-effect="non-scaling-stroke" stroke-linejoin="round"/></svg>${dots}${tip}</div><div class="llabs">${labs}</div>`}
+function renderStats(){if(!$("#uRange"))return;const u=U,rng=(u&&u.range)||P().S().config.usageRange||"week";
+  $$("#uRange [data-v]").forEach(b=>b.classList.toggle("on",b.dataset.v===rng));
+  if(!u){return}
+  ["#uTiles","#uChart","#uGames","#uArtists"].forEach(x=>window.FPSK&&FPSK.skDone(x));
+  const pct=u.prevSeconds>0?Math.round((u.presenceSeconds-u.prevSeconds)/u.prevSeconds*100):null;
+  const lead=u.artists[0];
+  $("#uTiles").innerHTML=`<div class="ut"><small>${T("us_presence")}</small><b class="g">${u.presenceSeconds?dur(u.presenceSeconds):"0 min"}</b>${pct===null?"":`<em>${T("us_vs_prev",{p:(pct>0?"+":"")+pct+"%"})}</em>`}</div>
+   <div class="ut"><small>${T("us_games")}</small><b>${u.gamesCount}</b><em>${u.gamesCount?dur(u.gamesTotal):""}</em></div>
+   <div class="ut"><small>${T("us_songs")}</small><b class="p">${u.plays}</b><em>${lead?T("us_plays_lead",{a:P().esc(lead.name)}):""}</em></div>
+   <div class="ut"><small>${T("us_streak")}</small><b class="y">${u.streak.current===1?T("us_day1"):T("us_days",{n:u.streak.current})}</b><em>${T("us_streak_d")}</em></div>`;
+  $("#uChartT").textContent=T("us_chart")+" "+T(rng==="year"||rng==="total"?"us_chart_month":"us_chart_day");
+  const mx=Math.max(1,...u.series.map(p=>p.seconds)),n=u.series.length;
+  $("#uChart").className="uchart line";
+  $("#uChart").innerHTML=u.presenceSeconds?lineChart(u,rng,mx,n):`<p class="gempty">${T("us_empty_chart")}</p>`;
+  const gi=(url,name)=>/^(https:\/\/|data:image\/|img\/demo\/)/.test(url||"")?`<img src="${P().esc(url)}" alt="" onerror="this.remove()">`:P().esc((name||"?").trim().charAt(0).toUpperCase());
+  $("#uGames").innerHTML=u.games.length?u.games.slice(0,5).map(g=>`<div class="glist big"><div class="gi">${gi(g.icon,g.name)}</div><div class="gt"><b>${P().esc(g.name)}</b><small>${g.sessions} ${T(g.sessions===1?"g_session":"g_sessions")}</small></div><div class="gr"><span class="gh2">${dur(g.seconds)}</span></div></div>`).join(""):`<p class="gempty">${T("us_empty_g")}</p>`;
+  $("#uArtists").innerHTML=u.artists.length?u.artists.slice(0,5).map(a=>`<div class="glist big"><div class="gi round">${a.img&&/^data:image\//.test(a.img)?`<img src="${P().esc(a.img)}" alt="">`:P().esc((a.name||"?").charAt(0).toUpperCase())}</div><div class="gt"><b>${P().esc(a.name)}</b><small>${a.plays===1?P().t("mus_play"):T("us_plays_n",{n:a.plays})}</small></div><div class="gr"><span class="gh2 pk">${dur(a.seconds)}</span></div></div>`).join(""):`<p class="gempty">${T("us_empty_a")}</p>`;
+  $$("#shRange [data-v]").forEach(b=>b.classList.toggle("on",b.dataset.v===rng))}
+async function load(rng){const k=++rangeBusy,api=P().api(),r=api?await P().call("get_usage",rng):mockUsage(rng||P().S().config.usageRange||"week");
+  if(k!==rangeBusy||!r)return;U=r;P().S().config.usageRange=r.range;renderStats();if($("#dShare").classList.contains("on"))drawShare()}
+function mockUsage(rng){const n=rng==="month"?30:rng==="year"?12:rng==="total"?14:7,now=new Date(),s=[];
+  for(let i=n-1;i>=0;i--){const d=new Date(now);if(n===12||n===14)d.setMonth(d.getMonth()-i,15);else d.setDate(d.getDate()-i);
+    const k=(n===12||n===14)?d.toISOString().slice(0,7):d.toISOString().slice(0,10);s.push({key:k,seconds:Math.round(3600*(1.5+((i*37)%7)*1.1)),today:i===0})}
+  const pk=s.reduce((a,p,i)=>p.seconds>s[a].seconds?i:a,0),tot=s.reduce((a,p)=>a+p.seconds,0);
+  const art=(n,h)=>"data:image/svg+xml;utf8,"+encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><rect width="64" height="64" fill="hsl(${h},65%,52%)"/><text x="32" y="43" text-anchor="middle" font-family="Segoe UI" font-weight="700" font-size="30" fill="#fff">${n}</text></svg>`);
+  return{range:rng,start:s[0].key,end:s[n-1].key,presenceSeconds:tot,prevSeconds:Math.round(tot*.89),series:s,peak:pk,
+   games:[["Counter-Strike 2",11,50700,30],["Hollow Knight: Silksong",5,24000,350],["ROBLOX",2,7800,210]].map(g=>({name:g[0],sessions:g[1],seconds:g[2],icon:art(g[0][0],g[3])})),gamesTotal:82500,gamesCount:6,
+   artists:[["IVE",171,39720,200],["aespa",149,35280,270],["NewJeans",40,9060,160]].map(a=>({name:a[0],plays:a[1],seconds:a[2],img:art(a[0][0],a[3])})),musicTotal:84000,plays:412,streak:{current:9,best:12}}}
+/* ---------- Compartir resumen (imagen dibujada en el PC con canvas) ---------- */
+const loadImg=u=>new Promise(res=>{if(!u||!/^(https:\/\/|data:image\/|img\/)/.test(u))return res(null);const i=new Image();let done=false;const f=v=>{if(!done){done=true;res(v)}};
+  i.crossOrigin="anonymous";i.onload=()=>f(i);i.onerror=()=>f(null);setTimeout(()=>f(null),2500);i.src=u});
+const rr=(c,x,y,w,h,r)=>{c.beginPath();c.moveTo(x+r,y);c.arcTo(x+w,y,x+w,y+h,r);c.arcTo(x+w,y+h,x,y+h,r);c.arcTo(x,y+h,x,y,r);c.arcTo(x,y,x+w,y,r);c.closePath()};
+const hue=s=>{let h=0;for(const ch of String(s))h=(h*31+ch.charCodeAt(0))%360;return h};
+function niceMax(sec){const u=sec<3600*1.5?60:3600,v=sec/u,steps=[1,2,3,4,5,6,8,10,12,15,20,25,30,40,50,60,80,100,150,200,300,500],m=steps.find(x=>x>=v)||Math.ceil(v);return{unit:u,max:m*u}}
+let drawTok=0;
+async function drawShare(){const u=U;if(!u)return;const tok=++drawTok,cfg=P().S().config,hideG=!!cfg.shareHideGames,hideA=!!cfg.shareHideArtists,showSk=cfg.shareStreak!==false;
+  const games=u.games.slice(0,3),arts=u.artists.slice(0,3);
+  const [gi,ai,logo]=await Promise.all([Promise.all(games.map(g=>hideG?null:loadImg(g.icon))),Promise.all(arts.map(a=>hideA?null:loadImg(a.img))),loadImg("img/logo.png")]);
+  if(tok!==drawTok)return;
+  const W=750,M=24,pad=40,row=84,empty=!u.presenceSeconds&&!games.length&&!arts.length;
+  const H=pad+84+26+96+34+200+(games.length?58+games.length*row:0)+(arts.length?58+arts.length*row:0)+70;
+  const cv=$("#shCanvas"),S=2;cv.width=(W+M*2)*S;cv.height=(H+M*2)*S;const c=cv.getContext("2d");c.scale(S,S);
+  const F=(w,sz)=>`${w} ${sz}px "Segoe UI",system-ui,sans-serif`;
+  c.fillStyle="#0f0f11";c.fillRect(0,0,W+M*2,H+M*2);rr(c,M,M,W,H,36);c.fillStyle="#1b1b1e";c.fill();c.lineWidth=1.5;c.strokeStyle="#2d2d32";c.stroke();
+  c.save();c.translate(M,M);let y=pad;
+  /* cabecera */
+  if(logo){c.save();rr(c,pad,y,56,56,13);c.clip();c.drawImage(logo,pad,y,56,56);c.restore()}
+  const rng=u.range,d1=dayOf(u.start),d2=dayOf(u.end),L=loc();
+  const opt={day:"numeric",month:"short"};let sub;
+  if(rng==="today")sub=d2.toLocaleDateString(L,{...opt,year:"numeric"});
+  else if(rng==="total")sub=cap(d1.toLocaleDateString(L,{month:"short",year:"numeric"}))+" – "+cap(d2.toLocaleDateString(L,{month:"short",year:"numeric"}));
+  else sub=d1.toLocaleDateString(L,d1.getFullYear()===d2.getFullYear()&&d1.getMonth()===d2.getMonth()?{day:"numeric"}:opt)+" – "+d2.toLocaleDateString(L,{...opt,year:"numeric"});
+  c.fillStyle="#ececef";c.font=F("700",26);c.textBaseline="alphabetic";c.fillText(T("sh_title_"+rng),pad+72,y+25);c.fillStyle="#8c8c95";c.font=F("400",17);c.fillText(sub.replace(/\./g,""),pad+72,y+52);
+  y+=84+26;
+  /* cifras */
+  c.fillStyle="#8c8c95";c.font=F("400",16);c.fillText(T("us_presence"),pad,y);c.fillStyle="#6fcf97";c.font=F("800",50);c.fillText(u.presenceSeconds?dur(u.presenceSeconds):"0 min",pad,y+54);
+  if(showSk){c.fillStyle="#8c8c95";c.font=F("400",16);c.fillText(T("us_streak"),W*.62,y);c.fillStyle="#e8b35a";c.font=F("800",50);c.fillText(u.streak.current===1?T("us_day1"):T("us_days",{n:u.streak.current}),W*.62,y+54)}
+  y+=96+34;
+  /* gráfica lineal con etiqueta fija en el pico y escala de horas */
+  const gx=pad+38,gw=W-pad*2-38-10,gy=y+34,gh=118,pts=u.series,n=pts.length,{unit,max}=niceMax(Math.max(...pts.map(p=>p.seconds),1));
+  c.font=F("400",14);c.textAlign="left";
+  [0,.5,1].forEach(f=>{const yy=gy+gh-f*gh;c.setLineDash([4,5]);c.strokeStyle="#2d2d32";c.lineWidth=1;c.beginPath();c.moveTo(gx,yy);c.lineTo(gx+gw,yy);c.stroke();c.setLineDash([]);
+    const v=max*f/unit;c.fillStyle="#8c8c95";c.fillText((Number.isInteger(v)?v:Math.round(v*10)/10)+(unit===60?"m":"h"),pad,yy+5)});
+  if(n>0){const px=i=>gx+(n===1?gw/2:i*gw/(n-1)),py=s=>gy+gh-s/max*gh;
+    const g=c.createLinearGradient(0,gy,0,gy+gh);g.addColorStop(0,"rgba(255,255,255,.16)");g.addColorStop(1,"rgba(255,255,255,0)");
+    c.beginPath();c.moveTo(px(0),gy+gh);pts.forEach((p,i)=>c.lineTo(px(i),py(p.seconds)));c.lineTo(px(n-1),gy+gh);c.closePath();c.fillStyle=g;c.fill();
+    c.beginPath();pts.forEach((p,i)=>i?c.lineTo(px(i),py(p.seconds)):c.moveTo(px(i),py(p.seconds)));c.strokeStyle="#f4f4f5";c.lineWidth=3;c.lineJoin="round";c.stroke();
+    if(n<=14)pts.forEach((p,i)=>{if(i===u.peak)return;c.beginPath();c.arc(px(i),py(p.seconds),5,0,7);c.fillStyle="#1b1b1e";c.fill();c.lineWidth=2.5;c.strokeStyle="#f4f4f5";c.stroke()});
+    c.textAlign="center";c.fillStyle="#8c8c95";c.font=F("400",14);pts.forEach((p,i)=>{const t=label(p,rng,i,n);if(t)c.fillText(t,px(i),gy+gh+26)});
+    if(u.peak>=0){const p=pts[u.peak],x=px(u.peak),yy=py(p.seconds);c.strokeStyle="#9a9aa3";c.lineWidth=1.5;c.beginPath();c.moveTo(x,yy);c.lineTo(x,gy+gh);c.stroke();
+      c.beginPath();c.arc(x,yy,8,0,7);c.fillStyle="#e4e4e7";c.fill();
+      const tx=cap(pointName(p,rng))+" · "+dur(p.seconds);c.font=F("600",16);const tw=c.measureText(tx).width+26;let bx=Math.max(gx-4,Math.min(gx+gw-tw+4,x-tw/2));
+      rr(c,bx,yy-50,tw,32,16);c.fillStyle="#f4f4f5";c.fill();c.fillStyle="#18181b";c.textAlign="left";c.fillText(tx,bx+13,yy-28)}}
+  c.textAlign="left";y+=200;
+  const list=(title,items,imgs,hide,kind)=>{if(!items.length)return;c.fillStyle="#8c8c95";c.font=F("500",15);c.save();c.letterSpacing="2px";c.fillText(title,pad,y);c.restore();y+=22;
+    items.forEach((it,i)=>{const cy=y+i*row,nm=hide?T(kind==="g"?"sh_game_n":"sh_artist_n",{n:i+1}):it.name,img=imgs[i],ax=pad,s=60;
+      c.save();kind==="g"?rr(c,ax,cy,s,s,14):(c.beginPath(),c.arc(ax+s/2,cy+s/2,s/2,0,7));c.clip();
+      if(img)c.drawImage(img,ax,cy,s,s);else{const gr=c.createLinearGradient(ax,cy,ax+s,cy+s),h=hue(nm);gr.addColorStop(0,`hsl(${h},68%,58%)`);gr.addColorStop(1,`hsl(${(h+50)%360},62%,36%)`);c.fillStyle=gr;c.fillRect(ax,cy,s,s);
+        c.fillStyle="rgba(255,255,255,.92)";c.font=F("700",28);c.textAlign="center";c.fillText((hide?String(i+1):nm.trim().charAt(0).toUpperCase()),ax+s/2,cy+s/2+10)}c.restore();c.textAlign="left";
+      c.fillStyle="#ececef";c.font=F("700",22);c.fillText(nm,pad+76,cy+26);c.fillStyle="#8c8c95";c.font=F("400",17);
+      c.fillText(kind==="g"?`${it.sessions} ${P().t(it.sessions===1?"g_session":"g_sessions")}`:(it.plays===1?P().t("mus_play"):T("us_plays_n",{n:it.plays})),pad+76,cy+52);
+      c.textAlign="right";c.fillStyle=kind==="g"?"#8fb4ff":"#ff7b93";c.font=F("700",22);c.fillText(dur(it.seconds),W-pad,cy+38);c.textAlign="left"});
+    y+=items.length*row+36};
+  list(T("sh_top_games"),games,gi,hideG,"g");list(T("sh_top_artists"),arts,ai,hideA,"a");
+  if(empty){c.fillStyle="#8c8c95";c.font=F("400",18);c.textAlign="center";c.fillText(T("sh_empty"),W/2,y-10);c.textAlign="left"}
+  c.textAlign="center";c.fillStyle="#8c8c95";c.font=F("400",16);c.fillText(T("sh_made"),W/2,H-30);c.restore()}
+function openShare(){P().openD("#dShare");drawShare()}
+const dataUrl=()=>$("#shCanvas").toDataURL("image/png");
+function fileName(){const u=U||{};return`FreePresence-${u.range||"resumen"}-${(u.end||"").replace(/-/g,"")}.png`}
+async function shCopy(){const api=P().api();if(!api){try{const b=await new Promise(r=>$("#shCanvas").toBlob(r));await navigator.clipboard.write([new ClipboardItem({"image/png":b})]);P().toast(T("sh_copied"))}catch(e){P().toast(T("sh_copy_fail"))}return}
+  const r=await P().call("copy_png",dataUrl());P().toast(r&&r.ok?T("sh_copied"):T("sh_copy_fail"))}
+async function shSave(){if(!P().api()){const a=document.createElement("a");a.href=dataUrl();a.download=fileName();a.click();return}
+  const r=await P().call("save_png",dataUrl(),fileName());if(r&&r.ok)P().toast(T("sh_saved"));else if(r&&!r.cancelled)P().toast(T("sh_copy_fail"))}
+
+/* ---------- privacidad por juego ---------- */
+async function loadPriv(){const api=P().api(),r=api?await P().call("get_game_names"):[{name:"Counter-Strike 2",icon:""},{name:"Hollow Knight: Silksong",icon:""},{name:"ROBLOX",icon:""}];if(r){PRIV=r;renderPriv()}}
+function renderPriv(){const box=$("#prGames");if(!box)return;const map=P().S().config.gamePrivacy||{},seen=new Set(),names=[];
+  (PRIV||[]).forEach(g=>{const k=g.name.toLowerCase();if(!seen.has(k)){seen.add(k);names.push(g)}});
+  Object.keys(map).forEach(k=>{if(!seen.has(k)){seen.add(k);names.push({name:k,icon:""})}});
+  names.sort((a,b)=>(map[b.name.toLowerCase()]?1:0)-(map[a.name.toLowerCase()]?1:0));
+  box.innerHTML=names.length?names.map(g=>{const v=map[g.name.toLowerCase()]||"",ic=/^https:\/\//.test(g.icon||"")?`<img src="${P().esc(g.icon)}" alt="" onerror="this.remove()">`:P().esc(g.name.trim().charAt(0).toUpperCase());
+    return`<div class="prow"><div class="gi">${ic}</div><b>${P().esc(g.name)}</b><select data-pg="${P().esc(g.name)}"><option value=""${v?"":" selected"}>${T("pr_g_normal")}</option><option value="anon"${v==="anon"?" selected":""}>${T("pr_g_anon")}</option><option value="hide"${v==="hide"?" selected":""}>${T("pr_g_hide")}</option></select></div>`}).join(""):`<p class="gempty">${T("pr_g_empty")}</p>`}
+async function setPriv(name,v){const cfg=P().S().config,map={...(cfg.gamePrivacy||{})},k=name.toLowerCase();if(v)map[k]=v;else delete map[k];cfg.gamePrivacy=map;renderPriv();
+  const r=await P().call("set_config",{gamePrivacy:map});if(r)P().S().config=r.config;P().schedulePreview()}
+
+/* ---------- rendimiento y datos ---------- */
+function renderPerf(){const sec=+P().S().config.updateSeconds||5;$$("#pfOpts [data-sec]").forEach(b=>b.classList.toggle("on",+b.dataset.sec===sec))}
+async function dataAction(kind){const api=P().api();if(!api){P().toast(T("dt_export_ok"));return}
+  if(kind==="export"){const r=await P().call("export_backup");if(!r||r.cancelled)return;P().toast(r.ok?T("dt_export_ok"):r.error==="nodata"?T("dt_export_nodata"):T("dt_export_fail"))}
+  if(kind==="import")P().confirmBox(T("dt_import_q"),async()=>{const r=await P().call("import_backup");if(!r||r.cancelled)return;
+    if(r.ok){P().S().config=r.config;P().applyAll();P().toast(T("dt_import_ok"));load();loadPriv()}
+    else P().toast(r.error==="corrupt"?T("dt_import_corrupt"):r.error==="notbackup"||r.error==="notzip"?T("dt_import_bad"):T("dt_import_fail"))});
+  if(kind==="report"){const t=await P().call("diagnostics");try{await navigator.clipboard.writeText(t||"");P().toast(T("dt_report_ok"))}catch(e){P().toast(T("sh_copy_fail"))}}
+  if(kind==="folder")P().call("open_logs_folder")}
+
+function wire(){
+  $("#uRange").onclick=e=>{const b=e.target.closest("[data-v]");if(b){P().S().config.usageRange=b.dataset.v;load(b.dataset.v)}};
+  $("#shRange").onclick=e=>{const b=e.target.closest("[data-v]");if(b){P().S().config.usageRange=b.dataset.v;load(b.dataset.v)}};
+  $("#btnShare").onclick=openShare;$("#shCopy").onclick=shCopy;$("#shSave").onclick=shSave;
+  ["shareHideGames","shareHideArtists","shareStreak"].forEach(k=>$(`[data-k="${k}"]`).addEventListener("change",()=>setTimeout(drawShare,420)));
+  $("#prGames")&&$("#prGames").addEventListener("change",e=>{const s=e.target.closest("[data-pg]");if(s)setPriv(s.dataset.pg,s.value)});
+  $("#prAdd")&&$("#prAdd").addEventListener("keydown",e=>{if(e.key==="Enter"){const v=e.target.value.trim();if(v){e.target.value="";setPriv(v,"anon")}}});
+  $("#pfOpts").onclick=async e=>{const b=e.target.closest("[data-sec]");if(!b)return;P().S().config.updateSeconds=+b.dataset.sec;renderPerf();const r=await P().call("set_config",{updateSeconds:+b.dataset.sec});if(r)P().S().config=r.config;renderPerf()};
+  $$("[data-act]").forEach(b=>b.onclick=()=>dataAction(b.dataset.act))}
+let wired=false;
+function show(){if(!wired){wired=true;wire()}renderPerf();load(P().S().config.usageRange);loadPriv()}
+window.ADV={show,render:()=>{renderStats();renderPriv();renderPerf();if($("#dShare")&&$("#dShare").classList.contains("on"))drawShare()}};
+})();
+(()=>{
+const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
+let S={config:{ui:{}},runtime:{}},lang="es",api=null,pvTimer=null,saveTimer=null,booted=false;
+const t=k=>(I18N[lang]||I18N.es)[k]??k;
+/* skeletons: se pintan al abrir y se funden (200 ms) cuando llega el primer dato real */
+const SKR=n=>Array(n).fill('<div class="skr"><i class="sk-b c"></i><div><i class="sk-b l"></i><i class="sk-b s"></i></div><i class="sk-b r"></i></div>').join("");
+function skFill(sel,h){const e=$(sel);if(e&&!e.children.length){e.dataset.sk="1";e.innerHTML=h}}
+function skDone(sel){const e=typeof sel==="string"?$(sel):sel;if(!e)return;e.classList.remove("skt");if(!e.dataset.sk)return;delete e.dataset.sk;e.classList.remove("rv");void e.offsetWidth;e.classList.add("rv")}
+function skInit(){skFill("#kv",'<div class="sk-kv">'+Array(8).fill('<i class="sk-b"></i>').join("")+'</div>');skFill("#mArtists",SKR(5));skFill("#mRecent",SKR(5));skFill("#gHist",SKR(5));
+  skFill("#uTiles",'<div class="sk-tiles">'+Array(4).fill('<i class="sk-b"></i>').join("")+'</div>');skFill("#uChart",'<i class="sk-b sk-chart"></i>');skFill("#uGames",SKR(3));skFill("#uArtists",SKR(3));
+  const dc=$("#card .dc");if(dc&&!dc.querySelector(".skpv"))dc.insertAdjacentHTML("beforeend",'<div class="skpv"><i class="sk-b a"></i><div><i class="sk-b l"></i><i class="sk-b m"></i><i class="sk-b s"></i></div></div>')}
+function pvDone(){const c=$("#card");if(!c||!c.classList.contains("skl"))return;c.classList.remove("skl");const p=c.querySelector(".skpv");if(p)p.remove();const dc=c.querySelector(".dc");if(dc){dc.classList.remove("rv");void dc.offsetWidth;dc.classList.add("rv")}}
+window.FPSK={skDone,skInit};
+const MOOD_IMG={hello:"clawd_feliz",subagents:"clawd_estrellas",working:"clawd_programacion",idle:"clawd_durmiendo",open:"clawd_vebien",web:"clawd_conlentes"};
+const esc=x=>String(x??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const LOC=()=>lang==="en"?"en-US":"es-PE";
+const call=async(n,...a)=>{try{return api?await api[n](...a):null}catch(e){return null}};
+function toast(m){const e=$("#toast");e.textContent=m;e.classList.add("on");clearTimeout(e._t);e._t=setTimeout(()=>e.classList.remove("on"),1800)}
+const httpsUrl=u=>/^(https:\/\/|data:image\/)/.test(u||"");
+const gIcon=(url,name)=>httpsUrl(url)||/^data:image\//.test(url||"")?`<img src="${esc(url)}" alt="" onerror="this.remove()">`:esc((name||"?").trim().charAt(0).toUpperCase());
+/* solo copia de desarrollo (capturas): imágenes de ejemplo dibujadas en SVG */
+const mockArt=(ch,h)=>"data:image/svg+xml;utf8,"+encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="hsl(${h},70%,58%)"/><stop offset="1" stop-color="hsl(${(h+50)%360},65%,34%)"/></linearGradient></defs><rect width="64" height="64" fill="url(#g)"/><text x="32" y="43" text-anchor="middle" font-family="Segoe UI,Arial" font-weight="700" font-size="32" fill="#fff" fill-opacity=".92">${ch}</text></svg>`);
+function fmtDur(sec){sec=Math.floor(sec||0);if(sec<60)return t("g_less_min");const h=Math.floor(sec/3600),m=Math.floor(sec%3600/60);return h?`${h} ${t("g_h")}${m?" "+m+" "+t("g_m"):""}`:`${m} ${t("g_m")}`}
+function fmtAgo(ts){const d=Date.now()/1000-ts;if(d<90)return t("g_just_now");if(d<3600)return t("g_ago_min").replace("{n}",Math.round(d/60));if(d<86400)return t("g_ago_h").replace("{n}",Math.round(d/3600));return t("g_ago_d").replace("{n}",Math.round(d/86400))}
+function applyI18n(){document.documentElement.lang=lang;
+  $$("[data-t]").forEach(e=>e.textContent=t(e.dataset.t));$$("[data-ph]").forEach(e=>e.placeholder=t(e.dataset.ph));
+  $("#vars").innerHTML=(VARS_L[lang]||VARS_L.es).map(v=>`<tr><td>${v[0]}</td><td>${v[1]}</td></tr>`).join("");
+  $("#gVars").innerHTML=(VARS_G[lang]||VARS_G.es).map(v=>`<tr data-var="${v[0]}" title="${esc(t("g_var_add"))}"><td>${v[0]}</td><td>${esc(v[1])}</td></tr>`).join("");
+  $("#btnSettings").title=t("settings");$("#btnHelp").title=t("help");$("#ghours").title=t("gh_tip");setVersionLabel();if($("#plats")&&S.config)renderPlats();renderGameStats();renderMusicStats();renderStreak();fitHeader();movePill(false);renderState();renderHours();if(window.ADV)ADV.render();if(window.FLAME)FLAME.render()}
+function applyUi(){const u=S.config.ui||{};lang=u.lang||"es";
+  document.documentElement.dataset.theme=u.theme||"gray";document.documentElement.dataset.motion=u.motion||"full";
+  document.documentElement.style.setProperty("--z",u.scale||"1");fitHeader();
+  const mark=(id,v)=>$$(id+" [data-v]").forEach(b=>b.classList.toggle("on",b.dataset.v==String(v)));
+  mark("#oLang",lang);mark("#oScale",u.scale||"1");mark("#oTheme",u.theme||"gray");mark("#oMotion",u.motion||"full")}
+function bindFields(){$$("[data-k]").forEach(el=>{const k=el.dataset.k,v=S.config[k];if(document.activeElement===el)return;
+  if(el.type==="checkbox")el.checked=!!v;else el.value=v??""});}
+function formValues(){const o={};$$("[data-k]").forEach(el=>{const k=el.dataset.k;
+  o[k]=el.type==="checkbox"?el.checked:(el.dataset.num?Number(el.value):el.value)});return o}
+function onEdit(e){const k0=e&&e.target&&e.target.dataset.k,hk=k0==="onlineCounter",gt=k0==="showGameTotal";clearTimeout(saveTimer);saveTimer=setTimeout(async()=>{const r=await call("set_config",formValues());if(r)S.config=r.config;schedulePreview();if(hk)loadHours();if(gt)loadGameStats(true)},350);schedulePreview()}
+function schedulePreview(){clearTimeout(pvTimer);pvTimer=setTimeout(renderPreview,120)}
+function assetUrl(){return null}
+/* Vista previa viva: con nada que mostrar, alterna (con desvanecido) ejemplos reales: tus juegos con logo y horas, tu última canción */
+let EXS=[],EXI=0,exTimer=null,EXMETA=null;
+function paintAct(a,r,empty){
+  $("#card").querySelector(".dc").style.display=empty?"none":"";
+  $("#dcT").textContent=empty?"":a.activity_type==2?t("at2"):t("playing");$("#dcN").textContent=empty?"":a.name||"FreePresence";$("#dcD").textContent=a.details||"";$("#dcS").textContent=a.state||"";const bt=$("#dcB"),b0=(a.buttons||[])[0];bt.hidden=!b0||empty;bt.textContent=b0?b0.label:"";
+  const el=$("#dcE");el.textContent=a.start&&!a.end?"00:"+String(Math.max(0,Math.floor((Date.now()/1000-a.start)%3600/60))).padStart(2,"0")+" min":"";
+  /* la imagen por defecto de la app se dibuja con la copia local (se ve aunque no haya internet) */
+  const web=u=>u==="https://claude-presence.willig.workers.dev/img/freepresence.png"?"img/logo.png":/^img\/demo\/[\w.]+$/.test(u||"")?u:/^(https:\/\/|data:image\/)/.test(u||"")?u.replace(/[()"'\\]/g,encodeURIComponent):"";
+  const big=$("#dcBig"),bu=web(a.large_image);big.style.cssText=empty?"display:none":bu?`background:#1f1a17 url("${bu}") center/cover no-repeat`:a.large_image==="claude"?"background:#1f1a17 url(img/claude_logo.png) center/62% no-repeat;image-rendering:pixelated":"background:#1f1a17 url(img/logo.png) center/cover no-repeat";big.title=a.large_text||"";
+  const sm=$("#dcSm"),su=web(a.small_image);sm.style.cssText=su?`background:#1f1a17 url("${su}") center/cover no-repeat`:a.small_image?`background:#1f1a17 url(img/${MOOD_IMG[r.mood]||"clawd_vebien"}.png) center/80% no-repeat`:"display:none"}
+function stopExamples(){clearInterval(exTimer);exTimer=null;EXS=[];if(EXMETA){EXMETA=null;renderKv()}$("#card").querySelector(".dc").classList.remove("fade")}
+function startExamples(list){const same=EXS.length===list.length&&exTimer;EXS=list;if(!same)EXI=0;const cur=EXS[EXI%EXS.length];paintAct(cur.activity,cur,false);EXMETA=cur.meta||null;renderKv();
+  if(EXS.length>1&&!exTimer)exTimer=setInterval(()=>{if(document.hidden||!EXS.length)return;const dc=$("#card").querySelector(".dc");dc.classList.add("fade");
+    setTimeout(()=>{if(!EXS.length)return;EXI=(EXI+1)%EXS.length;const c=EXS[EXI];paintAct(c.activity,c,false);EXMETA=c.meta||null;renderKv();dc.classList.remove("fade")},380)},4500)}
+async function renderPreview(){try{await renderPreview0()}finally{pvDone()}}
+async function renderPreview0(){const r=await call("preview",formValues())||mockPreview();
+  const where=$("#card").parentNode.id,custom=where==="pvCustom",games=where==="pvGames",gp=r.gamePreview||{};
+  /* Inicio: si Discord no muestra nada se alternan ejemplos reales (o, sin historial, la tarjeta queda vacía con el aviso). Personalizar: se ve cómo quedaría tu texto propio.
+     Juegos: el juego abierto (o uno de ejemplo) con tus ajustes de juego. */
+  const ex=!games&&!custom&&!r.activity&&r.examples&&r.examples.length?r.examples:null;
+  if(ex){startExamples(ex);$("#dcNote").textContent=t(r.empty==="hidden"?"pv_ex_hidden_note":"pv_ex_note");return}
+  stopExamples();
+  const empty=games?!gp.activity:!r.activity&&!(custom&&r.ownPreview);
+  const a=games?(gp.activity||{}):(r.activity||(custom&&r.ownPreview)||{});
+  paintAct(a,r,empty);
+  const why=r.empty||(r.hidden?"hidden":"");
+  if(games){$("#dcNote").textContent=r.empty==="paused"?t("pv_paused"):$('[data-k="freeGames"]').checked===false?t("g_pv_off"):gp.hidden?t("g_pv_hidden"):gp.sample?t("g_pv_sample"):t("g_pv_real");return}
+  $("#dcNote").textContent=why==="paused"?t("pv_paused"):why==="dnd"?t("pv_dnd"):why==="hidden"?t("conn_pv_hidden"):why==="nothing"?t(custom?"own_off":"pv_none"):r.ownOff?t("own_off"):r.own?t("own_note"):""}
+let DEMO=false;
+function mockPreview(){const f=formValues(),a={activity_type:f.activityType||0,name:f.ownName||"",details:f.ownDetails||"",state:f.ownState||"",large_text:f.largeText||"",large_image:f.largeImage||""};
+  if(f.showElapsed)a.start=Date.now()/1000-60;const gp={activity:mockGame(f),sample:!S.runtime.gameNow};
+  if(DEMO)return{activity:mockGame({...f,showGameTotal:true,gameDetails:"",gameState:""}),mood:"game",gamePreview:gp};
+  return f.enabled===false?{activity:null,empty:"paused",ownPreview:a,gamePreview:gp}:f.hideWhenNothing?{activity:null,empty:"nothing",ownPreview:a,gamePreview:gp}:{activity:a,mood:"own",own:true,gamePreview:gp}}
+/* solo copia de desarrollo: imita build_free_activity (core/presence.py) para la vista previa de Juegos */
+function mockGame(f){const g=S.runtime.gameNow,np=f.showMusic!==false&&f.musicWhileGaming!==false?S.runtime.music:null,name=g?g.name:"Minecraft",pl=(lang==="en"?"Playing ":"Jugando ")+name;
+  const song=np?np.title+(np.artist?" - "+np.artist:""):"",app=f.gameActivityName==="app",TOT=lang==="en"?"120 h total":"120 h en total";
+  const a={activity_type:0,name:app?"FreePresence":name,start:Date.now()/1000-1500,large_image:(g&&g.icon)||f.largeImage,large_text:name};
+  const d=(f.gameDetails||"").trim(),s=(f.gameState||"").trim();
+  if(d||s){const v={game:name,time:"25 min",song,title:np?np.title:"",artist:np?np.artist||"":"",album:np?np.album||"":"",platform:np?platName(np.platform):"",total:TOT};
+    const ex=x=>x.replace(/\{(\w+)\}/g,(m,k)=>v[k]||"").replace(/\s{2,}/g," ").replace(/\s·(\s·)+/g," ·").trim().replace(/^[\s·\-|]+|[\s·\-|]+$/g,"");
+    a.details=ex(d);a.state=ex(s);if(app&&!a.details&&!a.state)a.details=pl}
+  else if(app){a.details=pl;if(np)a.state="♪ "+song}
+  else if(np){a.details="♪ "+song;if(np.album)a.state=np.album}
+  if(!d&&!s&&f.showGameTotal)a.state=a.state?a.state+" · "+TOT:TOT;
+  return a}
+/* plataformas de música con su logo (dibujado en SVG) */
+const PLATS=[["apple","Apple Music",'<img src="img/apple-music.png" alt="" style="width:100%;height:100%">'],
+ ["spotify","Spotify",'<svg viewBox="0 0 32 32"><circle cx="16" cy="16" r="16" fill="#1ed760"/><path d="M8.5 12.2c5-1.5 10.6-1 15 1.6M9.3 16.3c4.1-1.2 8.6-.8 12.2 1.3M10 20.1c3.3-.9 6.8-.6 9.6 1" stroke="#000" stroke-width="2.1" stroke-linecap="round" fill="none"/></svg>'],
+ ["youtube","YouTube Music",'<svg viewBox="0 0 32 32"><circle cx="16" cy="16" r="16" fill="#ff0033"/><circle cx="16" cy="16" r="8.5" fill="none" stroke="#fff" stroke-width="1.6"/><path d="M13.6 12.3v7.4l6.3-3.7z" fill="#fff"/></svg>'],
+ ["deezer","Deezer",'<svg viewBox="0 0 32 32"><rect width="32" height="32" rx="8" fill="#a238ff"/><g fill="#fff"><rect x="6" y="20" width="4" height="3" rx="1"/><rect x="11" y="17" width="4" height="6" rx="1"/><rect x="16" y="13" width="4" height="10" rx="1"/><rect x="21" y="9" width="4" height="14" rx="1"/></g></svg>'],
+ ["tidal","TIDAL",'<svg viewBox="0 0 32 32"><rect width="32" height="32" rx="8" fill="#000"/><g fill="#fff"><path d="M8 12l3.2-3.2 3.2 3.2-3.2 3.2zM14.4 12l3.2-3.2 3.2 3.2-3.2 3.2zM20.8 12l3.2-3.2 3.2 3.2-3.2 3.2zM14.4 18.4l3.2-3.2 3.2 3.2-3.2 3.2z" transform="translate(-1.6 1)"/></g></svg>'],
+ ["amazon","Amazon Music",'<svg viewBox="0 0 32 32"><rect width="32" height="32" rx="8" fill="#0f1a2c"/><path d="M8 18.5c4.8 3 11.2 3 16 0" stroke="#25d1da" stroke-width="2" fill="none" stroke-linecap="round"/><path d="M21.5 17.3l2.6 1.1-.9 2.7" stroke="#25d1da" stroke-width="1.8" fill="none" stroke-linecap="round" stroke-linejoin="round"/><text x="16" y="15" text-anchor="middle" font-family="Segoe UI,Arial" font-weight="700" font-size="9" fill="#fff">music</text></svg>'],
+ ["browser","",'<svg viewBox="0 0 32 32"><circle cx="16" cy="16" r="15" fill="#3a3a40"/><g fill="none" stroke="#d4d4d8" stroke-width="1.5"><circle cx="16" cy="16" r="9"/><ellipse cx="16" cy="16" rx="4" ry="9"/><path d="M7 16h18M8.5 11.5h15M8.5 20.5h15"/></g></svg>'],
+ ["other","",'<svg viewBox="0 0 32 32"><rect width="32" height="32" rx="8" fill="#3a3a40"/><path d="M19.5 8v11a3 3 0 1 1-1.8-2.7V11l-6 1.5" stroke="#d4d4d8" stroke-width="1.8" fill="none" stroke-linecap="round"/></svg>']];
+const platName=k=>{const p=PLATS.find(x=>x[0]===k);if(!p)return k;return p[1]||(k==="browser"?(lang==="en"?"Browser (YouTube, SoundCloud…)":"Navegador (YouTube, SoundCloud…)"):(lang==="en"?"Other apps":"Otras apps"))};
+const platLogo=k=>(PLATS.find(x=>x[0]===k)||PLATS[PLATS.length-1])[2];
+function renderPlats(){const apps=S.config.musicApps||{};
+  $("#plats").innerHTML=PLATS.map(([k])=>`<div class="plat${apps[k]===false?" off":""}"><span class="plogo">${platLogo(k)}</span><label>${esc(platName(k))}</label><label class="switch"><input type="checkbox" data-mk="${k}"${apps[k]===false?"":" checked"}><i></i></label></div>`).join("");
+  $$("#plats [data-mk]").forEach(e=>e.addEventListener("change",async()=>{const patch={[e.dataset.mk]:e.checked};S.config.musicApps={...(S.config.musicApps||{}),...patch};
+    e.closest(".plat").classList.toggle("off",!e.checked);const r=await call("set_config",{musicApps:patch});if(r)S.config=r.config;schedulePreview()}))}
+/* Minutos Totales Globales (contador online en Cloudflare) */
+let GH=null;
+function renderHours(){const box=$("#ghours"),n=$("#ghN");if(!box)return;
+  if(!GH||!GH.enabled){box.classList.add("off");n.textContent=GH&&GH.enabled===false?t("gh_off"):"—";return}
+  if(!GH.online){box.classList.add("off");n.textContent=t("gh_wait");return}
+  box.classList.remove("off");const m=Number(GH.minutes||0),txt=String(Math.round(m));
+  if(n.textContent!==txt){n.textContent=txt;n.classList.remove("bump");void n.offsetWidth;n.classList.add("bump");fitHeader()}
+  box.title=t("gh_tip")+(GH.people?` (${Number(GH.people).toLocaleString(LOC())} ${t("gh_people")})`:"")}
+async function loadHours(){if(document.hidden)return;const r=await call("get_global_hours");if(r){GH=r;renderHours();fitHeader()}}
+/* actualizaciones (como FollowLog): aviso con novedades, descarga con progreso e instalación silenciosa */
+let UPD=null,UPD_CHECKED=false;
+const notesOf=v=>{const l=lang==="en"&&v.notesEn&&v.notesEn.length?v.notesEn:v.notes;return l&&l.length?l:[t("upd_generic")]};
+function updBox(html,cls){const b=$("#updBox");b.className="box"+(cls?" "+cls:"");b.innerHTML=html;openD("#dUpd");return b}
+function setVersionLabel(){const b=$("#vbtn");if(!b)return;$("#vbtnT").textContent=t("ver_lbl")+" "+(S.version||"—");$("#vbtnDot").hidden=!UPD;
+  b.title=UPD?t("ver_tip_new")+" · v"+UPD.latest:t("ver_tip");requestAnimationFrame(()=>document.documentElement.style.setProperty("--helpx",(b.offsetLeft+b.offsetWidth+10)+"px"))}
+async function versionClick(){if(UPD){showUpdate(UPD);return}if(UPD_CHECKED||!api){showUpToDate();return}const r=await call("check_update");if(!r||!r.ok){if(!api)showUpToDate();else toast(t("upd_fail"));return}
+  if(r.newer){UPD=r;setVersionLabel();showUpdate(r)}else showUpToDate()}
+function showUpdate(info){UPD=info;setVersionLabel();
+  const b=updBox(`<h3>${t("upd_title")} · v${esc(info.latest)}</h3><p>${t("version")} ${esc(S.version||"")} → ${esc(info.latest)}${info.sizeMB?" · "+info.sizeMB+" MB":""}</p>
+    <ul class="notes">${notesOf(info).map(n=>`<li>${esc(n)}</li>`).join("")}</ul>
+    <div class="btns"><button class="btn" id="uGo">${t("upd_now")}</button><button class="btn ghost" id="uLater">${t("upd_later")}</button></div>`);
+  b.querySelector("#uLater").onclick=()=>$("#dUpd").classList.remove("on");
+  b.querySelector("#uGo").onclick=async()=>{
+    if(info.canInstall===false){call("open_url",info.url);toast(t("upd_dev"));return}
+    const d=updBox(`<h3>v${esc(info.latest)}</h3><p>${t("upd_dl")}</p><div class="bar"><i></i></div><div class="mb">0 ${t("upd_of")} ${info.sizeMB||"?"} MB</div>`);
+    const bar=d.querySelector(".bar i"),mb=d.querySelector(".mb"),f=x=>(x/1e6).toFixed(1);
+    window.onUpdateEvent=(k,p)=>{
+      if(k==="progress"&&p.total){bar.style.width=(p.got/p.total*100).toFixed(1)+"%";mb.textContent=`${f(p.got)} ${t("upd_of")} ${f(p.total)} MB`}
+      if(k==="installing")updBox(`<h3>${t("upd_inst")}</h3><p>${t("upd_inst_d")}</p>`);
+      if(k==="error"){$("#dUpd").classList.remove("on");toast(p.error)}};
+    const r=await call("start_update");if(!r||!r.ok){$("#dUpd").classList.remove("on");toast((r&&r.error)||t("upd_fail"))}}}
+async function showUpToDate(){
+  const b=updBox(`<h3>${t("upd_ok")}</h3><p>${t("upd_uptodate_d")} (${esc(S.version||"")}).</p><h5>${t("upd_hist")}</h5><div class="vhist"><p>${t("upd_loading")}</p></div><div class="btns"><button class="btn" data-x>${t("close")}</button></div>`,"hist");
+  b.querySelector("[data-x]").onclick=()=>$("#dUpd").classList.remove("on");
+  const box0=b.querySelector(".vhist");box0.addEventListener("wheel",e=>{const ul=e.target.closest("ul");if(ul&&ul.scrollHeight>ul.clientHeight+1)return;if(box0.scrollWidth<=box0.clientWidth+1)return;if(Math.abs(e.deltaY)>Math.abs(e.deltaX)){e.preventDefault();box0.scrollBy({left:e.deltaY>0?240:-240,behavior:"smooth"})}},{passive:false});
+  const r=api?await call("get_release_history"):window.__mockHist,list=(r&&r.releases)||[],box=b.querySelector(".vhist");
+  if(!list.length){box.innerHTML=`<p>${t("upd_nohist")}</p>`;return}
+  const fecha=iso=>{const d=new Date(iso);return isNaN(d)?"":d.toLocaleDateString(LOC(),{day:"numeric",month:"short",year:"numeric"})};
+  box.classList.toggle("multi",list.length>1);box.innerHTML=list.map(v=>`<div class="hcard${v.version===S.version?" cur":""}"><div class="hv">v${esc(v.version)}${v.version===S.version?" · "+t("upd_cur"):""}</div><div class="hd">${esc(fecha(v.date))}</div><ul>${notesOf(v).map(n=>`<li>${esc(n)}</li>`).join("")}</ul></div>`).join("")}
+const MOODS=[["smallHello","mood_hello","clawd_feliz"],["smallSubagents","mood_subagents","clawd_estrellas"],["smallWorking","mood_working","clawd_programacion"],["smallIdle","mood_idle","clawd_durmiendo"],["smallOpen","mood_open","clawd_vebien"],["smallWeb","mood_web","clawd_conlentes"]];
+function renderSprites(){$("#sprites").innerHTML=MOODS.map(([k,lab,img])=>`<div class="sprite"><img src="img/${img}.png" alt=""><small>${t(lab)}</small><input data-k="${k}" value="${(S.config[k]||"").replace(/"/g,"&quot;")}"></div>`).join("");
+  $$("#sprites [data-k]").forEach(e=>e.addEventListener("input",onEdit))}
+const VARS_L={es:[["{app}","Claude Code"],["{model}","Opus 5.5"],["{project}","MiProyecto"],["{status}","Trabajando"],["{subagents}","+2 subagentes"],["{sessions}","1"],["{music}","♪ Canción - Artista"],["{title}","Canción"],["{artist}","Artista"],["{album}","Álbum"],["{platform}","Apple Music"],["{total}","120 h en total"]],
+  en:[["{app}","Claude Code"],["{model}","Opus 5.5"],["{project}","MyProject"],["{status}","Working"],["{subagents}","+2 subagents"],["{sessions}","1"],["{music}","♪ Song - Artist"],["{title}","Song"],["{artist}","Artist"],["{album}","Album"],["{platform}","Apple Music"],["{total}","120 h total"]]};
+const VARS_G={es:[["{game}","Counter-Strike 2"],["{time}","1 h 20 min"],["{song}","Canción - Artista"],["{title}","Canción"],["{artist}","Artista"],["{platform}","Apple Music"]],
+  en:[["{game}","Counter-Strike 2"],["{time}","1 h 20 min"],["{song}","Song - Artist"],["{title}","Song"],["{artist}","Artist"],["{platform}","Apple Music"]]};
+function renderState(){const rt=S.runtime||{},code=rt.code||"starting";
+  const live=$("#live"),lt={active:"live_on",paused:"live_paused",nothing:"live_none",discord_off:"live_dc",starting:"live_start",dnd:"live_dnd"}[code]||"live_start";
+  live.className="live "+(code==="active"?"ok":code==="paused"||code==="starting"||code==="dnd"?"":"warn");$("#liveT").textContent=t("conn_n");
+  const shownL=code==="active"?(rt.layersShown||[]):[];$("#liveN").textContent=shownL.length;fitHeader();live.title=t(lt);$("#connSt").textContent=t(lt);renderConn();
+  const hk={active:"on",paused:"paused",nothing:"none",discord_off:"dc",starting:"none",dnd:"dnd"}[code]||"none";
+  $("#heroT").textContent=t("hero_"+hk);$("#heroD").textContent=t("hero_"+hk+"_d");
+  $("#heroImg").src="img/"+({active:MOOD_IMG[rt.mood]||"clawd_vebien",paused:"clawd_haro",nothing:"clawd_quinandoojo",discord_off:"clawd_miradaabajo",dnd:"clawd_durmiendo"}[code]||"clawd_vebien")+".png";
+  renderGameNow();renderKv();renderNow()}
+function renderKv(){const rt=S.runtime||{},d=rt.detected,ly=rt.layers||{},cOn=S.config.claudeEnabled!==false;
+  if(EXMETA&&$("#card").parentNode.id==="pvStatus"){const m=EXMETA,rows=[[t("now_ex"),esc(m.name||"—")+` <span class="chip">${t("pv_ex_tag")}</span>`]];
+    if(m.game)rows.push([t("now_ex_game"),esc(m.game)]);if(m.music)rows.push([t("now_ex_music"),esc(m.music)]);if(m.platform)rows.push([t("now_ex_plat"),esc(platName(m.platform))]);
+    $("#kv").innerHTML=rows.map(r=>`<span>${r[0]}</span><span>${r[1]}</span>`).join("");skDone("#kv");return}
+  const rows=[[t("discord"),`<span class="dot ${rt.discord?"ok":"bad"}"></span>${rt.discord?t("yes")+(rt.discordUser?" · "+rt.discordUser:""):t("no")}`],
+    [t("conn_game"),esc(ly.game||"—")],[t("conn_music"),esc(ly.music||"—")],[t("conn_claude"),cOn?esc(ly.claude||"—"):t("claude_off")]];
+  if(cOn&&d)rows.push([t("model"),esc(d.model||"—")],[t("project"),esc(d.project||"—")],[t("status"),esc(d.status)],[t("subs"),d.subagents||0]);
+  $("#kv").innerHTML=rows.map(r=>`<span>${r[0]}</span><span>${r[1]}</span>`).join("");skDone("#kv")}
+function renderNow(){const rt=S.runtime||{};
+  const np=rt.music;$("#npT").textContent=np?np.title:t("mus_none");$("#npA").textContent=np?[np.artist,np.album].filter(Boolean).join(" · "):"";
+  const pk=np&&np.platform;$("#npLogo").innerHTML=pk?platLogo(pk):"";$("#npP").textContent=pk?t("mus_on")+" "+platName(pk):"";skDone("#npT");skDone("#npA")}
+function renderGameNow(){const g=(S.runtime||{}).gameNow,off=S.config.freeGames===false;if(!$("#gNow"))return;
+  $("#gNowIc").className="ic"+(g&&httpsUrl(g.icon)?" pic":"");$("#gNowIc").innerHTML=g&&httpsUrl(g.icon)?`<img src="${esc(g.icon)}" alt="" onerror="const p=this.parentNode;p.classList.remove('pic');p.innerHTML=window.__LIC.game">`:LAYER_IC.game;
+  $("#gNow").classList.toggle("shown",!!g&&!off);$("#gNow").classList.toggle("off",!g);
+  $("#gNowN").textContent=g?g.name:t("g_none");$("#gNowS").textContent=off?t("g_now_off"):g?t("g_now_on")+(g.exe?" · "+g.exe:""):"";
+  skDone("#gNowN");const gk=g?g.name+"|"+g.icon:"";if(gk!==renderGameNow.k){renderGameNow.k=gk;if($("#card").parentNode.id==="pvGames")schedulePreview()}}
+/* pestaña Juegos: detectado ahora e historial (con Steam) */
+let GST=null,gstAt=0;
+const MOCK_STATS={top:[{name:"Counter-Strike 2",icon:mockArt("C",30),totalSeconds:41520,lastPlayed:Date.now()/1000-600,sessions:23,steamMinutes:0},{name:"ROBLOX",icon:mockArt("R",350),totalSeconds:9300,lastPlayed:Date.now()/1000-86400*2,sessions:7},{name:"Hollow Knight: Silksong",icon:mockArt("H",200),totalSeconds:240,lastPlayed:Date.now()/1000-86400*5,sessions:2,steamMinutes:1260}],total:51060,count:3,steam:false};
+MOCK_STATS.recent=[...MOCK_STATS.top].sort((a,b)=>b.lastPlayed-a.lastPlayed);
+let GTAB="top";
+const RNG=()=>(GST&&GST.range)||S.config.gameRange||"total";
+function renderGameStats(){if(!$("#gHist")||!GST)return;const g=GST||{top:[],recent:[]},rng=RNG(),list=(GTAB==="recent"?g.recent:g.top).slice(0,6),tot=rng==="total",comb=!!g.withSteam&&tot;
+  const sh=m=>{const h=m/60;return h>=10?Math.round(h):Math.round(h*10)/10},per=x=>x.periodSeconds??x.totalSeconds,
+  row=(x,sub)=>`<div class="glist big"><div class="gi">${gIcon(x.icon,x.name)}</div><div class="gt"><b>${esc(x.name)}</b><small>${sub}</small></div><div class="gr">${tot&&x.steamMinutes?`<span class="gst">${t("g_steam_h").replace("{n}",sh(x.steamMinutes))}</span>`:""}<span class="gh2">${t(comb?"g_with_steam":"g_with_fp").replace("{t}",fmtDur(per(x)))}</span></div></div>`;
+  const n=x=>`${x.sessions} ${t(x.sessions===1?"g_session":"g_sessions")}`;
+  skDone("#gHist");$("#gHist").innerHTML=list.length?list.map(x=>row(x,GTAB==="recent"?fmtAgo(x.lastPlayed):n(x))).join(""):`<p class="gempty">${t(tot?"g_hist_empty":"g_range_empty")}</p>`;
+  $$("#gTabs [data-v]").forEach(b=>b.classList.toggle("on",b.dataset.v===GTAB));$("#gTabs").hidden=!g.top.length;
+  $$("#gRange [data-v]").forEach(b=>b.classList.toggle("on",b.dataset.v===rng));
+  $("#gTotal").hidden=!g.total;$("#gTotal").textContent=t("g_total_r").replace("{r}",t("r_"+rng)).replace("{t}",fmtDur(g.total));
+  $("#gClear").hidden=!g.top.length&&tot;
+  const on=!!g.steam;$("#gSteamT").textContent=t(on?"g_steam_on":"g_steam");$("#gSteam").classList.toggle("on",on);$("#gSteamOff").hidden=!on}
+const RNG_F={today:.02,"3d":.06,week:.15,month:.4,year:.9,total:1};
+function mockRange(r){const f=RNG_F[r]||1,o={...MOCK_STATS,range:r,top:MOCK_STATS.top.map(x=>({...x,periodSeconds:Math.round(x.totalSeconds*f)})).filter(x=>x.periodSeconds>0)};o.recent=[...o.top].sort((a,b)=>b.lastPlayed-a.lastPlayed);o.total=o.top.reduce((a,x)=>a+x.periodSeconds,0);return o}
+async function loadGameStats(force,rng){if(!force&&Date.now()-gstAt<8000)return;gstAt=Date.now();const r=api?await call("get_game_stats",rng):mockRange(rng||(GST&&GST.range)||"total");GST=r||GST||{top:[],recent:[]};renderGameStats()}
+/* con la app real se llama a Api; en la copia de desarrollo (sin Api) se simula en memoria */
+async function gcall(n,...a){if(api)return call(n,...a);
+  if(n==="connect_steam"){MOCK_STATS.steam=a[0]!==false;MOCK_STATS.top.forEach(x=>{if(MOCK_STATS.steam&&/counter/i.test(x.name))x.steamMinutes=34200});return{ok:true,error:"",matched:2,stats:MOCK_STATS}}
+  if(n==="clear_game_stats"){MOCK_STATS.top=[];MOCK_STATS.recent=[];return MOCK_STATS}return null}
+function wireGames(){
+  const steamDo=async on=>{const r=await gcall("connect_steam",on);if(!r)return;if(r.config)S.config=r.config;if(r.stats)GST=r.stats;renderGameStats();
+    toast(!on?t("g_steam_off_ok"):r.error==="nosteam"?t("g_steam_nosteam"):r.error==="nodata"?t("g_steam_nodata"):r.skipped?t("g_steam_uptodate"):r.matched?t("g_steam_ok").replace("{n}",r.matched):t("g_steam_none"))};
+  $("#gSteam").onclick=()=>steamDo(true);$("#gSteamOff").onclick=()=>steamDo(false);
+  $("#gTabs").onclick=e=>{const b=e.target.closest("[data-v]");if(b){GTAB=b.dataset.v;renderGameStats()}};
+  $("#gRange").onclick=e=>{const b=e.target.closest("[data-v]");if(b){S.config.gameRange=b.dataset.v;if(GST)GST.range=b.dataset.v;renderGameStats();loadGameStats(true,b.dataset.v)}};
+  /* tocar una variable la escribe en la última línea usada (o en la línea 1) */
+  let lastG=null;$$('[data-k="gameDetails"],[data-k="gameState"]').forEach(i=>i.addEventListener("focus",()=>lastG=i));
+  $("#gVars").addEventListener("mousedown",e=>e.preventDefault());
+  $("#gVars").onclick=e=>{const tr=e.target.closest("[data-var]");if(!tr)return;const el=lastG||$('[data-k="gameDetails"]'),v=tr.dataset.var;
+    const p=el.selectionStart??el.value.length,q=el.selectionEnd??p;el.setRangeText(v,p,q,"end");el.focus();el.dispatchEvent(new Event("input"))};
+  $("#gClear").onclick=()=>confirmBox(t("g_hist_clear_q"),async()=>{const r=await gcall("clear_game_stats");GST=r||{top:[],recent:[]};renderGameStats();toast(t("done"))})}
+/* pestaña Música: artistas más escuchados y últimas canciones (se guardan solo en tu PC) */
+let MST=null,mstAt=0;
+const MOCK_MUSIC={range:"week",artists:[["IVE",34,6120,320],["Bad Bunny",28,5400,45],["Taylor Swift",21,4300,200],["The Weeknd",14,2900,0],["Karol G",9,1800,280]].map(a=>({name:a[0],plays:a[1],seconds:a[2],img:mockArt(a[0][0],a[3])})),
+  recent:[["LOVE DIVE","IVE",120,320],["Monaco","Bad Bunny",900,45],["Cruel Summer","Taylor Swift",4000,200],["Blinding Lights","The Weeknd",9000,0],["TQG","Karol G",20000,280]].map(a=>({title:a[0],artist:a[1],cover:mockArt(a[0][0],a[3]),t:Date.now()/1000-a[2]}))};
+function renderMusicStats(){if(!$("#mArtists")||!MST)return;const m=MST||{artists:[],recent:[]},rng=m.range||S.config.musicRange||"week";
+  $$("#mRange [data-v]").forEach(b=>b.classList.toggle("on",b.dataset.v===rng));
+  const plays=n=>n===1?t("mus_play"):t("mus_plays").replace("{n}",n);
+  skDone("#mArtists");skDone("#mRecent");$("#mArtists").innerHTML=m.artists.length?m.artists.slice(0,6).map((a,i)=>`<div class="glist big mart"><span class="rk">${i+1}</span><div class="gi round">${a.img&&/^data:image\//.test(a.img)?`<img src="${esc(a.img)}" alt="">`:esc((a.name||"?").trim().charAt(0).toUpperCase())}</div><div class="gt"><b>${esc(a.name)}</b><small>${plays(a.plays)}</small></div><div class="gr"><span class="gh2">${fmtDur(a.seconds)}</span></div></div>`).join(""):`<p class="gempty">${t("mus_empty_a")}</p>`;
+  $("#mRecent").innerHTML=m.recent.length?m.recent.slice(0,6).map(x=>`<div class="glist big"><div class="gi cov">${httpsUrl(x.cover)?`<img src="${esc(x.cover)}" alt="" onerror="this.remove()">`:LAYER_IC.music}</div><div class="gt"><b>${esc(x.title)}</b><small>${esc(x.artist||"")}</small></div><div class="gr"><span class="gh2">${fmtAgo(x.t)}</span></div></div>`).join(""):`<p class="gempty">${t("mus_empty_r")}</p>`;
+  $("#mClear").hidden=!(m.artists.length||m.recent.length)}
+async function loadMusicStats(force,rng){if(!force&&Date.now()-mstAt<8000)return;mstAt=Date.now();const r=api?await call("get_music_stats",rng):MOCK_MUSIC;MST=r||MST||{artists:[],recent:[]};renderMusicStats()}
+function wireMusic(){
+  $("#mRange").onclick=e=>{const b=e.target.closest("[data-v]");if(b){S.config.musicRange=b.dataset.v;if(MST)MST.range=b.dataset.v;renderMusicStats();loadMusicStats(true,b.dataset.v)}};
+  $("#mClear").onclick=()=>confirmBox(t("mus_clear_q"),async()=>{const r=api?await call("clear_music_stats"):{artists:[],recent:[]};MST=r||{artists:[],recent:[]};renderMusicStats();toast(t("done"))})}
+/* racha estilo Duolingo (Inicio): un día cuenta tras un tiempo mínimo con presencia */
+let SK=null,skAt=0;
+const FLAME_MINI='<svg viewBox="0 0 64 84" aria-hidden="true"><path d="M33 2c3 13 17 20 22 36 5 17-4 40-23 44C15 86 5 70 9 54c2-8 8-12 9-21 6 5 8 11 8 16 6-9 3-25 7-47z"/></svg>';
+function renderStreak(){const c=$("#streakCard");if(!c)return;const s=SK||{current:0,best:0,week:[],minSeconds:900,todaySeconds:0,todayDone:false};
+  const n=s.current,unit=(n===1?t("sk_day"):t("sk_days").replace("{n}",n)).replace(String(n),"").trim();
+  $("#skN").textContent=n;$("#skD").textContent=unit;$("#skB").textContent=s.best>0?(s.best===1?t("sk_best1"):t("sk_best").replace("{n}",s.best)):"";
+  $("#skFlame").className="flame "+(s.todayDone?"lit":n>0?"dim":"off");
+  const L=t("sk_days_l");$("#skWeek").innerHTML=(s.week||[]).map(d=>`<div class="sk-d${d.on?" on":""}${d.today?" today":""}${d.future?" fut":""}"><i>${FLAME_MINI}</i><small>${L[d.day]||""}</small></div>`).join("");
+  const left=Math.max(1,Math.ceil((s.minSeconds-s.todaySeconds)/60)),min=Math.round(s.minSeconds/60);
+  $("#skNote").textContent=s.todayDone?t("sk_done"):n>0?t("sk_left").replace("{m}",left):t("sk_start").replace("{m}",min);
+  if(window.FLAME)FLAME.render()}
+async function loadStreak(force){if(!force&&Date.now()-skAt<10000)return;skAt=Date.now();
+  let r=api?await call("get_streak"):null;
+  if(!api){const wd=(new Date().getDay()+6)%7;r={current:Math.max(wd+1,location.hash.includes("demo")?12:0),best:12,todayDone:true,todaySeconds:2400,minSeconds:900,week:[0,1,2,3,4,5,6].map(i=>({day:i,on:i<=wd,today:i===wd,future:i>wd}))}}
+  if(r){SK=r;renderStreak()}}
+async function poll(){if(document.hidden)return;const s=await call("get_state");if(s){S.runtime=s.runtime;S.version=s.version;renderState();if($('#v-games').classList.contains('on'))loadGameStats();if($('#v-music').classList.contains('on'))loadMusicStats();if($('#v-status').classList.contains('on'))loadStreak();
+  /* la comprobación se hace una vez al abrir la app; aquí solo se enciende la luz naranja junto a la versión (sin ventana emergente) */
+  UPD=s.update&&s.update.newer?s.update:null;UPD_CHECKED=!!s.updateChecked;setVersionLabel()}}
+/* panel «Conexiones»: cada fuente como una capa de editor de vídeo, con su ojo */
+const EYE_ON='<svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg>';
+const EYE_OFF='<svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 10c2.2 3 5.4 5 9 5s6.8-2 9-5"/><path d="M6.2 13.6 4.5 16M12 15v3M17.8 13.6l1.7 2.4"/></svg>';
+const LAYER_IC={claude:'<img src="img/claude_logo.png" alt="">',
+  game:'<svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M7 8h10a5 5 0 0 1 4.6 7l-.4 1a2.6 2.6 0 0 1-4.4.6L15 15H9l-1.8 1.6a2.6 2.6 0 0 1-4.4-.6l-.4-1A5 5 0 0 1 7 8z"/><path d="M7.5 10.5v3M6 12h3"/><circle cx="15.5" cy="11" r=".6" fill="currentColor"/><circle cx="17" cy="13" r=".6" fill="currentColor"/></svg>',
+  music:'<svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18V5l11-2v13"/><circle cx="6.5" cy="18" r="2.5"/><circle cx="17.5" cy="16" r="2.5"/></svg>'};
+window.__LIC=LAYER_IC;   /* si la foto no carga, vuelve el icono */
+function hiddenL(){return{claude:false,game:false,music:false,...(S.config.hiddenLayers||{})}}
+function renderConn(){const rt=S.runtime||{},hid=hiddenL(),det=rt.layers||{},active=rt.code==="active",shown=active?(rt.layersShown||[]):[];
+  const html=["claude","game","music"].map(k=>{const off=!!hid[k],on=shown.includes(k),d=det[k];
+    const cOff=k==="claude"&&S.config.claudeEnabled===false;
+    let st=cOff?t("claude_off"):off?t("conn_hidden"):on?t("conn_shown"):d?t("conn_notnow"):t("conn_none");
+    const sub=d&&!cOff?esc(d)+" · "+st:st;
+    const im=(rt.layerImg||{})[k],ok=d&&/^https:\/\//.test(im||"");
+    return `<div class="layer${off?" off":""}${on&&!off?" shown":""}"><div class="ic${ok?" pic":""}">${ok?`<img src="${esc(im)}" alt="" onerror="const p=this.parentNode;p.classList.remove('pic');p.innerHTML=window.__LIC['${k}']">`:LAYER_IC[k]}</div><div class="tx"><b>${t("conn_"+k)}</b><small><i class="dot"></i><span>${sub}</span></small></div>
+      <button class="eye" data-layer="${k}" title="${t(off?"conn_eye_show":"conn_eye_hide")}" aria-pressed="${!off}">${off?EYE_OFF:EYE_ON}</button></div>`}).join("");
+  const box=$("#connList");if(box._h!==html){box._h=html;box.innerHTML=html}   /* sin cambios no se redibuja (no se pierden clics) */
+  if(hid.claude&&hid.game&&hid.music)$("#connSt").textContent=t("conn_all_hidden")}
+async function setHidden(h){S.config.hiddenLayers=h;renderConn();const r=await call("set_config",{hiddenLayers:h});if(r)S.config=r.config;renderConn();schedulePreview();setTimeout(poll,700)}
+function connOpen(on){$("#conn").classList.toggle("on",on);$("#live").setAttribute("aria-expanded",on);if(on)renderConn()}
+/* la cabecera se compacta por pasos (hdr1…hdr5) hasta que cabe; se repite si cambia su contenido (contador, idioma, tamaño) */
+function fitHeader(){const r=document.documentElement,h=$(".app>header"),L=[1,2,3,4,5];if(!h)return;const before=r.className;L.forEach(i=>r.classList.remove("hdr"+i));
+  for(const i of L){if(h.scrollWidth<=h.clientWidth)break;r.classList.add("hdr"+i)}if(r.className!==before)movePill(false)}
+let pillPos=null;function movePill(anim=true){const on=$("#nav button.on"),p=$("#pill");if(!on)return;
+  p.style.left=on.offsetLeft+"px";p.style.width=on.offsetWidth+"px";if(anim){p.classList.remove("sq");void p.offsetWidth;p.classList.add("sq")}}
+function go(v){$$("#nav button").forEach(b=>b.classList.toggle("on",b.dataset.v===v));$$(".view").forEach(x=>x.classList.toggle("on",x.id==="v-"+v));movePill();
+  /* la misma Vista previa se ve en Inicio, en Personalizar (tu texto propio) y en Juegos (cómo se ve al jugar) */
+  const pv=$(v==="custom"?"#pvCustom":v==="games"?"#pvGames":"#pvStatus"),card=$("#card");if(pv&&card.parentNode!==pv)pv.appendChild(card);
+  if(v==="status"||v==="custom"||v==="games")schedulePreview();if(v==="games"){renderGameNow();loadGameStats(true)}if(v==="music")loadMusicStats(true);if(v==="status")loadStreak(true);if(v==="adv"&&window.ADV)ADV.show()}
+async function setUi(patch){S.config.ui={...S.config.ui,...patch};applyUi();applyI18n();renderSprites();const r=await call("set_ui",patch);
+  if(r&&r.config){S.config=r.config;bindFields()}schedulePreview()}
+function openD(id){$(id).classList.add("on")}
+function confirmBox(q,fn){$("#cfQ").textContent=q;openD("#dConfirm");$("#cfOk").onclick=()=>{$("#dConfirm").classList.remove("on");fn()}}
+function drawer(on){$("#drawer").classList.toggle("on",on);$("#scrim").classList.toggle("on",on)}
+/* tutorial */
+/* todos los pasos señalan la cabecera o cosas de Inicio: desde otra pestaña se vuelve a Inicio
+   y se espera a que acabe la animación de entrada de la vista antes de medir dónde está cada cosa */
+let ti=0;function tutShow(){const v=t("tut")[ti][3]||"status";if(!$("#v-"+v).classList.contains("on")){go(v);setTimeout(tutPlace,380);return}tutPlace()}
+function tutPlace(){const steps=t("tut"),[sel,h,p]=steps[ti];
+  const el=$(sel)||$("#nav");el.scrollIntoView({block:"nearest",behavior:"instant"});const r=el.getBoundingClientRect(),z=parseFloat(getComputedStyle(document.documentElement).getPropertyValue("--z"))||1,pad=8,sp=$("#tutSpot");
+  sp.style.cssText=`left:${r.left*z-pad}px;top:${r.top*z-pad}px;width:${r.width*z+pad*2}px;height:${r.height*z+pad*2}px`;
+  const c=$("#tutCard");let x=r.left*z,y=r.bottom*z+18;if(y+190>innerHeight)y=r.top*z-200;x=Math.max(14,Math.min(innerWidth-344,x));c.style.left=x+"px";c.style.top=Math.max(14,y)+"px";
+  $("#tutH").textContent=h;const pe=$("#tutP");pe.textContent=p;pe.style.animation="none";void pe.offsetWidth;pe.style.animation="";
+  $("#tutN").textContent=`${ti+1}/${steps.length}`;$("#tutPrev").textContent=t("tut_prev");$("#tutPrev").style.visibility=ti?"visible":"hidden";
+  $("#tutNext").textContent=ti===steps.length-1?t("tut_end"):t("tut_next");$("#tutSkip").textContent=t("tut_skip")}
+function tutStart(){ti=0;drawer(false);connOpen(false);$("#tut").classList.add("on");tutShow()}
+async function tutEnd(){$("#tut").classList.remove("on");go("status");await call("set_config",{tutorialDone:true})}
+/* rueda del mouse fluida: el desplazamiento se acerca poco a poco al destino (sin saltos de una vez) */
+function smoothScroll(el){if(!el)return;let target=el.scrollTop,raf=0,ext=false;
+  const max=()=>el.scrollHeight-el.clientHeight;
+  el.addEventListener("scroll",()=>{if(!raf)target=el.scrollTop});
+  el.addEventListener("wheel",e=>{if(e.ctrlKey||e.shiftKey||e.altKey||document.documentElement.dataset.motion==="reduced")return;
+    const inner=e.target.closest("pre,textarea,.hcard ul,.conn-list,select");if(inner&&inner!==el&&inner.scrollHeight>inner.clientHeight+1)return;
+    if(max()<=0)return;e.preventDefault();const dy=e.deltaMode===1?e.deltaY*40:e.deltaMode===2?e.deltaY*el.clientHeight:e.deltaY;
+    target=Math.max(0,Math.min(max(),(raf?target:el.scrollTop)+dy));if(!raf)raf=requestAnimationFrame(step)},{passive:false});
+  function step(){const d=target-el.scrollTop;if(Math.abs(d)<.6){el.scrollTop=target;raf=0;return}el.scrollTop+=d*.2;raf=requestAnimationFrame(step)}}
+function wire(){wireGames();
+  $$("#nav button").forEach(b=>b.onclick=()=>go(b.dataset.v));
+  $$("[data-k]").forEach(e=>e.addEventListener(e.type==="checkbox"||e.tagName==="SELECT"?"change":"input",onEdit));
+  $("#btnSettings").onclick=()=>drawer(true);$("#btnCloseDrawer").onclick=()=>drawer(false);$("#scrim").onclick=()=>drawer(false);
+  $("#btnSupport").onclick=()=>openD("#dSupport");$("#supGo").onclick=()=>call("open_url",S.supportUrl);
+  $$("[data-close]").forEach(b=>b.onclick=()=>b.closest(".dialog").classList.remove("on"));
+  $$(".dialog").forEach(d=>d.addEventListener("mousedown",e=>{if(e.target===d)d.classList.remove("on")}));
+  $("#btnRefresh").onclick=async()=>{await call("refresh");toast(t("refreshed"));setTimeout(poll,900)};
+  $("#btnDiag").onclick=async()=>{$("#diagTxt").textContent="…";openD("#dDiag");$("#diagTxt").textContent=(await call("diagnostics"))||"—"};
+  $("#diagCopy").onclick=async()=>{try{await navigator.clipboard.writeText($("#diagTxt").textContent);toast(t("copied"))}catch(e){}};
+  $("#oLang").onclick=e=>e.target.dataset.v&&setUi({lang:e.target.dataset.v});
+  $("#oScale").onclick=e=>e.target.dataset.v&&setUi({scale:e.target.dataset.v});
+  $("#oTheme").onclick=e=>{const b=e.target.closest("[data-v]");b&&setUi({theme:b.dataset.v})};
+  $("#oMotion").onclick=e=>e.target.dataset.v&&setUi({motion:e.target.dataset.v});
+  $("#btnHelp").onclick=tutStart;$("#btnTut").onclick=tutStart;
+  $("#tutNext").onclick=()=>{if(ti>=t("tut").length-1)tutEnd();else{ti++;tutShow()}};$("#tutPrev").onclick=()=>{ti=Math.max(0,ti-1);tutShow()};$("#tutSkip").onclick=tutEnd;
+  $("#btnPortal").onclick=()=>call("open_url","https://discord.com/developers/applications");
+  $("#btnRepo").onclick=()=>call("open_url",S.repoUrl);
+  $("#btnFlGet").onclick=()=>call("open_url","https://followlog.willig.workers.dev");$("#btnFlRepo").onclick=()=>call("open_url","https://github.com/xaowikuku-dev/followlog");$("#btnData").onclick=()=>call("open_data_folder");
+  $("#btnCheck").onclick=async()=>{const r=await call("check_update");if(!r||!r.ok){toast(t("upd_fail"));return}if(r.newer){showUpdate(r)}else showUpToDate();poll()};
+  $("#ver").style.cursor="pointer";$("#ver").onclick=versionClick;$("#vbtn").onclick=versionClick;
+  $("#btnReset").onclick=()=>confirmBox(t("reset_q"),async()=>{const r=await call("reset_config");if(r){S.config=r.config;applyUi();applyI18n();bindFields();renderSprites();if(window.FLAME)FLAME.apply();toast(t("done"))}});
+  $("#live").onclick=e=>{e.stopPropagation();connOpen(!$("#conn").classList.contains("on"))};
+  $("#conn").addEventListener("click",e=>{e.stopPropagation();const b=e.target.closest("[data-layer]");if(b){const h=hiddenL();h[b.dataset.layer]=!h[b.dataset.layer];setHidden(h)}});
+  $("#connReset").onclick=()=>{setHidden({claude:false,game:false,music:false});toast(t("done"))};
+  document.addEventListener("click",()=>connOpen(false));
+  addEventListener("resize",()=>{fitHeader();movePill(false)});
+  addEventListener("keydown",e=>{if(e.key==="Escape"){drawer(false);connOpen(false);$$(".dialog.on").forEach(d=>d.classList.remove("on"))}});
+}
+function applyAll(){applyUi();applyI18n();renderSprites();renderPlats();bindFields();schedulePreview();loadStreak(true)}
+window.FP={t:k=>t(k),call,esc,toast,openD,confirmBox,fmtDur,schedulePreview,applyAll,S:()=>S,sk:()=>SK,api:()=>api,lang:()=>lang};
+async function boot(){if(booted)return;booted=true;api=window.pywebview&&window.pywebview.api;
+  const s=api?await call("get_state"):null;
+  if(s){S={...S,...s}}else{GH={enabled:true,online:true,minutes:2162,hours:36,people:10};S.config={...Object.fromEntries([["enabled",true],["showButton",true],["buttonLabel","Descargar Presence"],["buttonUrl","https://claude-presence.willig.workers.dev"],["musicPlatform",true],["musicInHover",true],["musicLine","♪ {title} - {artist}"],["showProject",true],["showModel",true],["showSmall",true],["hideWhenNothing",true],["detectCode",true],["detectWork",true],["detectDesktop",true],["detectWeb",true],["autostart",true],["startMinimized",true],["closeToTray",true],["checkUpdates",true],["onlineCounter",true],["activityType",0],["largeImage","https://claude-presence.willig.workers.dev/img/freepresence.png"],["nameCode","Claude Code"],["nameWork","Claude Work"],["nameDesktop","Claude Desktop"],["nameWeb","Claude Web"],["statusWorking","Trabajando"],["statusIdle","En espera"],["statusOpen","Abierto"],["smallHello","clawd_hello"],["smallSubagents","claude_work"],["smallWorking","claude_code"],["smallIdle","clawd_idle"],["smallOpen","claude_desktop"],["smallWeb","claude_web"],["updateSeconds",5],["livenessSeconds",3],["idleSeconds",45],["details","{app} · {model}"],["state","{status} · {project} {subagents}"],["ownName",""],["ownDetails","Pasando el rato"],["ownState",""],["largeText","FreePresence"],["showElapsed",true],["showMusic",true],["claudeEnabled",true],["freeMode",true],["freeGames",true],["musicWhileGaming",true],["gameActivityName","game"],["gameDetails",""],["gameState",""],["freeCovers",true],["steamConnected",false]]),ui:{lang:"es",theme:"gray",scale:"1",motion:"full"},tutorialDone:true};S.version=((document.querySelector('link[href*="?v="]')||{}).href||"").split("?v=")[1]||"1.0.0";const en0=location.hash.includes("en");S.runtime={code:"nothing",gameNow:{name:"Counter-Strike 2",icon:"",exe:"cs2.exe",custom:false},music:en0?{title:"Song",artist:"Artist",album:"Album",platform:"apple"}:{title:"Canción",artist:"Artista",album:"Álbum",platform:"apple"}}}
+  $("#ver").textContent="v"+(S.version||"");$("#aboutV").textContent=S.version||"";
+  applyUi();wire();wireMusic();applyI18n();renderSprites();renderPlats();bindFields();skInit();renderState();renderPreview();loadStreak(true);if(window.FLAME)FLAME.init();
+  requestAnimationFrame(()=>{movePill(false);setTimeout(()=>{$("#pill").style.opacity=1},50)});
+  setInterval(poll,2000);loadHours();setInterval(loadHours,30000);setInterval(()=>{if(!document.hidden&&$("#card").offsetParent)renderPreview()},30000);
+  /* solo al minimizar (o ir a la bandeja) se pausan animaciones y refrescos; abierta sin foco sigue igual */
+  document.addEventListener("visibilitychange",()=>{document.documentElement.classList.toggle("paused",document.hidden);if(!document.hidden){poll();loadHours();schedulePreview()}});
+  smoothScroll($("main"));smoothScroll($(".drawer .body"));
+  if(!S.config.tutorialDone)setTimeout(tutStart,700);
+  if(!api&&location.hash){const h=location.hash.slice(1).split(",");   /* solo copia de desarrollo: capturas para el README */
+    if(h.includes("demo")){DEMO=true;S.runtime={...S.runtime,code:"active",mood:"game",layersShown:["game","music"],layers:{game:"Minecraft",music:"LOVE DIVE - IVE"},gameNow:{name:"Minecraft",icon:mockArt("M",110),exe:"javaw.exe"}};S.config.showGameTotal=true;renderState();renderPreview()}
+    if(h.includes("en"))setUi({lang:"en"});const v=h.find(x=>["custom","music","games","claude","adv"].includes(x));if(v)setTimeout(()=>go(v),100);
+    if(h.includes("settings"))drawer(true);if(h.includes("support"))openD("#dSupport")}}
+window.addEventListener("pywebviewready",boot);
+window.addEventListener("DOMContentLoaded",()=>setTimeout(()=>{if(!window.pywebview)boot()},400));
+})();

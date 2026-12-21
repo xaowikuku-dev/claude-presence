@@ -1,0 +1,20 @@
+function applyAll(){applyUi();applyI18n();renderSprites();renderPlats();bindFields();schedulePreview();loadStreak(true)}
+window.FP={t:k=>t(k),call,esc,toast,openD,confirmBox,fmtDur,schedulePreview,applyAll,S:()=>S,sk:()=>SK,api:()=>api,lang:()=>lang};
+async function boot(){if(booted)return;booted=true;api=window.pywebview&&window.pywebview.api;
+  const s=api?await call("get_state"):null;
+  if(s){S={...S,...s}}else{GH={enabled:true,online:true,minutes:2162,hours:36,people:10};S.config={...Object.fromEntries([["enabled",true],["showButton",true],["buttonLabel","Descargar Presence"],["buttonUrl","https://claude-presence.willig.workers.dev"],["musicPlatform",true],["musicInHover",true],["musicLine","♪ {title} - {artist}"],["showProject",true],["showModel",true],["showSmall",true],["hideWhenNothing",true],["detectCode",true],["detectWork",true],["detectDesktop",true],["detectWeb",true],["autostart",true],["startMinimized",true],["closeToTray",true],["checkUpdates",true],["onlineCounter",true],["activityType",0],["largeImage","https://claude-presence.willig.workers.dev/img/freepresence.png"],["nameCode","Claude Code"],["nameWork","Claude Work"],["nameDesktop","Claude Desktop"],["nameWeb","Claude Web"],["statusWorking","Trabajando"],["statusIdle","En espera"],["statusOpen","Abierto"],["smallHello","clawd_hello"],["smallSubagents","claude_work"],["smallWorking","claude_code"],["smallIdle","clawd_idle"],["smallOpen","claude_desktop"],["smallWeb","claude_web"],["updateSeconds",5],["livenessSeconds",3],["idleSeconds",45],["details","{app} · {model}"],["state","{status} · {project} {subagents}"],["ownName",""],["ownDetails","Pasando el rato"],["ownState",""],["largeText","FreePresence"],["showElapsed",true],["showMusic",true],["claudeEnabled",true],["freeMode",true],["freeGames",true],["musicWhileGaming",true],["gameActivityName","game"],["gameDetails",""],["gameState",""],["freeCovers",true],["steamConnected",false]]),ui:{lang:"es",theme:"gray",scale:"1",motion:"full"},tutorialDone:true};S.version=((document.querySelector('link[href*="?v="]')||{}).href||"").split("?v=")[1]||"1.0.0";const en0=location.hash.includes("en");S.runtime={code:"nothing",gameNow:{name:"Counter-Strike 2",icon:"",exe:"cs2.exe",custom:false},music:en0?{title:"Song",artist:"Artist",album:"Album",platform:"apple"}:{title:"Canción",artist:"Artista",album:"Álbum",platform:"apple"}}}
+  $("#ver").textContent="v"+(S.version||"");$("#aboutV").textContent=S.version||"";
+  applyUi();wire();wireMusic();applyI18n();renderSprites();renderPlats();bindFields();skInit();renderState();renderPreview();loadStreak(true);if(window.FLAME)FLAME.init();
+  requestAnimationFrame(()=>{movePill(false);setTimeout(()=>{$("#pill").style.opacity=1},50)});
+  setInterval(poll,2000);loadHours();setInterval(loadHours,30000);setInterval(()=>{if(!document.hidden&&$("#card").offsetParent)renderPreview()},30000);
+  /* solo al minimizar (o ir a la bandeja) se pausan animaciones y refrescos; abierta sin foco sigue igual */
+  document.addEventListener("visibilitychange",()=>{document.documentElement.classList.toggle("paused",document.hidden);if(!document.hidden){poll();loadHours();schedulePreview()}});
+  smoothScroll($("main"));smoothScroll($(".drawer .body"));
+  if(!S.config.tutorialDone)setTimeout(tutStart,700);
+  if(!api&&location.hash){const h=location.hash.slice(1).split(",");   /* solo copia de desarrollo: capturas para el README */
+    if(h.includes("demo")){DEMO=true;S.runtime={...S.runtime,code:"active",mood:"game",layersShown:["game","music"],layers:{game:"Minecraft",music:"LOVE DIVE - IVE"},gameNow:{name:"Minecraft",icon:mockArt("M",110),exe:"javaw.exe"}};S.config.showGameTotal=true;renderState();renderPreview()}
+    if(h.includes("en"))setUi({lang:"en"});const v=h.find(x=>["custom","music","games","claude","adv"].includes(x));if(v)setTimeout(()=>go(v),100);
+    if(h.includes("settings"))drawer(true);if(h.includes("support"))openD("#dSupport")}}
+window.addEventListener("pywebviewready",boot);
+window.addEventListener("DOMContentLoaded",()=>setTimeout(()=>{if(!window.pywebview)boot()},400));
+})();

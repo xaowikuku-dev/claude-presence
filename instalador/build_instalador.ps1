@@ -12,6 +12,10 @@ if (-not $m) { throw 'No encuentro APP_VERSION en app.py' }
 $ver = $m.Matches[0].Groups[1].Value
 Write-Host "Versión: $ver"
 
+# Interfaz: se reconstruye el paquete (ui/index.html + app.bundle.*) desde ui/shared y ui/tabs (ver ui/MAPA.md)
+python tools\build_ui.py
+if ($LASTEXITCODE -ne 0) { throw 'No se pudo armar la interfaz (tools\build_ui.py)' }
+
 # Versión en los enlaces de la interfaz: así WebView2 no usa el CSS/JS viejo de su caché tras actualizar
 $idx = "$root\ui\index.html"
 $html = [IO.File]::ReadAllText($idx)
@@ -28,7 +32,8 @@ Remove-Item "$root\build" -Recurse -Force -ErrorAction SilentlyContinue
 Write-Host 'PyInstaller...'
 python -m PyInstaller --noconfirm --clean --windowed --name FreePresence `
   --icon "$root\icono\icono.ico" `
-  --add-data "$root\ui;ui" --add-data "$root\icono;icono" `
+  --add-data "$root\ui\index.html;ui" --add-data "$root\ui\app.bundle.css;ui" --add-data "$root\ui\app.bundle.js;ui" `
+  --add-data "$root\ui\blank.html;ui" --add-data "$root\ui\img;ui\img" --add-data "$root\icono;icono" `
   --distpath "$root\build\dist" --workpath "$root\build\work" --specpath "$root\build" `
   --hidden-import pystray._win32 --collect-submodules winsdk `
   --exclude-module tkinter --exclude-module matplotlib --exclude-module numpy `

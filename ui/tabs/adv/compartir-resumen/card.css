@@ -1,0 +1,4 @@
+/* Compartir resumen */
+.share-box{width:min(1000px,96vw)!important;max-height:92vh!important;display:grid;grid-template-columns:minmax(0,1fr) 300px;gap:22px;padding:18px!important;overflow:hidden!important}
+.sh-prev{overflow:auto;max-height:calc(92vh - 40px);border-radius:14px}.sh-prev canvas{display:block;width:100%;height:auto;border-radius:12px}
+.sh-side .opts{margin-bottom:10px}.sh-side .ghead .ibtn:hover{transform:none}

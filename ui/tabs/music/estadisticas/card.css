@@ -1,0 +1,4 @@
+/* pestaña Música */
+.mart .rk{width:18px;flex:none;text-align:center;color:var(--mut);font-size:12px;font-weight:700;font-variant-numeric:tabular-nums}
+.mart:nth-child(1) .rk{color:#f5c542}.mart:nth-child(2) .rk{color:#c5ccd6}.mart:nth-child(3) .rk{color:#d49a6a}
+#mRange{margin-bottom:6px}

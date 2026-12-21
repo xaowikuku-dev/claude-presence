@@ -1,0 +1,24 @@
+/* pestaña Juegos */
+.gadd{display:flex;gap:8px;margin-top:10px}.gadd input{flex:1;min-width:0}
+.glist{display:flex;align-items:center;gap:10px;padding:7px 0;border-top:1px solid var(--line)}.glist:first-child{border-top:0}
+.glist .gi{width:26px;height:26px;border-radius:7px;background:var(--panel2);border:1px solid var(--line);flex:none;overflow:hidden;display:grid;place-items:center;color:var(--mut)}.glist .gi img{width:100%;height:100%;object-fit:cover}
+.glist .gt{flex:1;min-width:0}.glist .gt b{display:block;font-size:12.5px;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.glist .gt small{display:block;color:var(--mut);font-size:11px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.glist .gx{background:transparent;border:1px solid var(--line2);color:var(--mut);border-radius:8px;width:26px;height:26px;flex:none;line-height:1}.glist .gx:hover{color:var(--bad);border-color:#eb7a7a55}
+.glist .gh2{font-size:12px;color:var(--mut);flex:none}
+.gempty{color:var(--mut);font-size:12px;padding:4px 0}
+h5.gh{font-size:11.5px;color:var(--mut);font-weight:600;margin:12px 0 4px;text-transform:uppercase;letter-spacing:.04em}
+[hidden]{display:none!important}
+.btn.sm{padding:6px 12px;font-size:12.5px}
+details.fold>summary{display:flex;align-items:center;gap:10px;list-style:none;cursor:pointer;user-select:none}
+details.fold>summary::-webkit-details-marker{display:none}
+details.fold>summary h3{margin:0;flex:1}
+details.fold .chev{width:8px;height:8px;border-right:1.6px solid var(--mut);border-bottom:1.6px solid var(--mut);transform:rotate(45deg);margin:0 4px 4px 2px;transition:transform .2s var(--ease)}
+details.fold[open] .chev{transform:rotate(225deg);margin-bottom:-2px}
+details.fold[open]>summary{margin-bottom:8px}
+details.fold>summary:hover h3{color:var(--main-hi)}
+.ghead{display:flex;align-items:center;gap:10px}.ghead h3{flex:1;margin:0}
+.gtabs{margin-bottom:6px}.gtabs .opt{padding:5px 12px;font-size:12.5px}
+.glist.big .gi{width:36px;height:36px;border-radius:9px;font-size:15px;font-weight:700}
+.glist .gr{display:flex;flex-direction:column;align-items:flex-end;gap:1px;flex:none;text-align:right}
+.glist .gst{font-size:12.5px;font-weight:700;color:#9fc6ff}
+.glist .gi.round{border-radius:50%}.glist.big .gi.cov{border-radius:8px}.glist .gi.cov svg{width:18px;height:18px}

@@ -1,0 +1,4 @@
+.sprites{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:12px}
+.sprite{border:1px solid var(--line);border-radius:12px;padding:12px;background:var(--panel2);text-align:center;transition:.2s}
+.sprite:hover{transform:translateY(-3px);border-color:var(--line2)}
+.sprite img{width:56px;height:56px;image-rendering:pixelated}.sprite small{display:block;color:var(--mut);margin:6px 0 7px;font-size:11.5px}.sprite input{font-size:12px;padding:5px 8px}

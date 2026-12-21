@@ -1,0 +1,4 @@
+.steam{margin-top:14px;display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.btn.steam-b{display:inline-flex;align-items:center;gap:8px;background:linear-gradient(180deg,#2a5b94,#1b3f6b);color:#e3f0ff;border:1px solid #3d79b8}
+.btn.steam-b:hover{background:linear-gradient(180deg,#336ba9,#214b7f);color:#fff}
+.btn.steam-b.on{border-color:#9fc6ff88}
