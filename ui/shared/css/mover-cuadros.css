@@ -26,3 +26,6 @@
 .mv-note{display:block;margin:14px auto 4px;background:transparent;border:1px dashed var(--line2);color:var(--mut);border-radius:10px;padding:6px 14px;font-size:12.5px;cursor:pointer}
 .mv-note:hover{color:var(--txt);border-color:var(--main)}
 .mv-edit .mv-note{display:none}
+/* Cuadros con reglas propias tipo .streak>*{position:relative} (Racha) no deben sacar el borde ni el ojo de su sitio */
+.card.mv>.mv-ring{position:absolute;z-index:2}
+.card.mv>.mv-eye{position:absolute;z-index:3}

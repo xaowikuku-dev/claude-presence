@@ -229,6 +229,9 @@ html[data-bgall="1"] .prlist,html[data-bgall="1"] .sk-week{background:color-mix(
 .mv-note{display:block;margin:14px auto 4px;background:transparent;border:1px dashed var(--line2);color:var(--mut);border-radius:10px;padding:6px 14px;font-size:12.5px;cursor:pointer}
 .mv-note:hover{color:var(--txt);border-color:var(--main)}
 .mv-edit .mv-note{display:none}
+/* Cuadros con reglas propias tipo .streak>*{position:relative} (Racha) no deben sacar el borde ni el ojo de su sitio */
+.card.mv>.mv-ring{position:absolute;z-index:2}
+.card.mv>.mv-eye{position:absolute;z-index:3}
 /* tarjeta estilo Discord */
 .dc{background:#1e1f22;border-radius:12px;padding:14px;border:1px solid #2b2d31;font-family:"gg sans","Segoe UI",sans-serif}
 .dc h4{font-size:12px;color:#b5bac1;text-transform:uppercase;letter-spacing:.4px;margin-bottom:10px;font-weight:700}
