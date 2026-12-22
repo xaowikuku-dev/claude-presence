@@ -18,7 +18,7 @@ const BGS=[{id:"normal",d:0},{id:"embers",d:3},{id:"night",d:7},{id:"fireflies",
 const MILES=[7,30,100,365];
 const OUT="M33 2c3 13 17 20 22 36 5 17-4 40-23 44C15 86 5 70 9 54c2-8 8-12 9-21 6 5 8 11 8 16 6-9 3-25 7-47z",
       INN="M33 38c2 8 12 13 14 24 2 11-6 19-15 19s-16-8-13-18c2-6 7-8 8-14 3 3 4 6 4 9 3-5 2-12 2-20z";
-let built=false,lastKey="";
+let built="",lastKey="";
 
 function days(){const P_=P();if(!P_)return 0;if(!P_.api()&&location.hash.includes("flame")){const m=location.hash.match(/flame(\d+)/);return m?+m[1]:35}
   const s=P_.sk()||{};return Math.max(+s.current||0,+s.best||0)}
@@ -64,7 +64,12 @@ function embersHTML(){return Array.from({length:16},(_,i)=>`<b style="left:${(i*
 
 /* ---------- aplicar al Inicio y a toda la app ---------- */
 function setVars(el,col){const c=col.c;["--f0","--f1","--f2","--i0","--i1","--fg","--acc"].forEach((k,i)=>el.style.setProperty(k,c[i]))}
-function ensureAppBg(){if(built)return;const box=$("#appBg");if(!box)return;built=true;box.innerHTML=BGS.filter(b=>b.id!=="normal").map(b=>bgLayer(b.id,40).replace("bgl ","bgl app "))}
+/* Fondo de toda la app: solo existe la capa elegida (antes se creaban las 8 a la vez, cientos de partículas
+   ocultas ocupando memoria de la tarjeta gráfica, y la ventana se podía congelar). Al cambiar, la vieja se desvanece y se quita. */
+function setAppBg(id){const box=$("#appBg");if(!box||built===id)return;built=id;
+  box.querySelectorAll(".bgl").forEach(l=>{l.classList.remove("on");setTimeout(()=>l.parentNode&&l.parentNode.removeChild(l),1200)});
+  if(!id)return;box.insertAdjacentHTML("beforeend",bgLayer(id,40).replace("bgl ","bgl app "));const l=box.lastElementChild;
+  requestAnimationFrame(()=>requestAnimationFrame(()=>l.classList.add("on")))}
 function apply(){const P_=P();if(!P_||!$("#streakCard"))return;const s=sel(),col=find(COLORS,s.color),card=$("#streakCard"),k=JSON.stringify(s)+days();
   setVars(card,col);card.dataset.flame=col.id;
   const fl=$("#skFlame");Object.keys(SPECIAL).forEach(k=>fl.classList.toggle(k,col.id===k));if(fl.dataset.sp!==col.id){fl.querySelectorAll(".gwarp,.gorbit,.gburst").forEach(x=>x.remove());if(SPECIAL[col.id])fl.insertAdjacentHTML("afterbegin",SPECIAL[col.id]());fl.dataset.sp=col.id}
@@ -72,8 +77,7 @@ function apply(){const P_=P();if(!P_||!$("#streakCard"))return;const s=sel(),col
     $("#skFx").innerHTML=fxHTML(s.effect==="embers"?"":s.effect);$("#skFx").dataset.fx=s.effect;
     $("#skFxCard").innerHTML=s.effect==="embers"?embersHTML():"";
     $("#skBg").innerHTML=bgLayer(s.bg,40);$("#skBg").dataset.bg=s.bg}
-  ensureAppBg();const on=s.all&&s.bg!=="normal";document.documentElement.dataset.bgall=on?"1":"";
-  $$("#appBg .bgl").forEach(l=>l.classList.toggle("on",on&&l.classList.contains("bgl-"+s.bg)));
+  const on=s.all&&s.bg!=="normal";document.documentElement.dataset.bgall=on?"1":"";setAppBg(on?s.bg:"");
   card.classList.toggle("noown",on)}
 
 /* ---------- menú ---------- */
