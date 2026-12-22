@@ -91,6 +91,7 @@ DEFAULTS = {
     "dndFrom": "00:00",
     "dndTo": "07:00",
     "gamePrivacy": {},              # privacidad por juego: {nombre en minúsculas: "anon" (Jugando sin nombre) | "hide" (no mostrar)}
+    "autoPerformance": True,        # si la app gasta mucha CPU, pasa sola a «Rendimiento»: revisa mucho más espaciado
     "batterySaver": True,           # con batería baja y sin cargador, el escaneo pasa a «Ahorro» (15 s)
     "usageRange": "week",           # periodo de «Estadísticas de uso»: today | week | month | year | total
     "shareHideGames": False,        # «Compartir resumen»: ocultar nombres de juegos / artistas, mostrar racha

@@ -24,6 +24,9 @@ class Service:
         self.battery_fn = battery_fn or system_mod.battery_status
         self._bat = (-1e9, None)            # (cuándo se leyó la batería, resultado): se lee cada 30 s
         self._rng = rng or random.Random()
+        self._perf = False                  # modo Rendimiento (la app mide su propia CPU y se frena sola)
+        self._cpu_last = None
+        self._cpu_hi = self._cpu_lo = 0
         self._idle_ticks = 0                # revisiones seguidas sin nada que mostrar (para espaciar el escaneo)
         self.detector = detector or Detector()
         self.rpc = rpc or Rpc()
@@ -94,6 +97,8 @@ class Service:
         """Segundos hasta la próxima revisión: lo normal (Avanzado) y, tras un rato sin nada que mostrar, 3 veces más
         (máximo 15 s) para gastar menos CPU en reposo. «Actualizar ahora» y los cambios de Claude despiertan al instante."""
         base = self.cfg.get("updateSeconds")
+        if self._perf:
+            base = max(base, 20)                       # Rendimiento: pocas revisiones, sin ráfagas
         if self.cfg.get("batterySaver") and self._low_battery():
             base = max(base, 15)                       # Ahorro automático con batería baja
         return min(max(base, base * 3), max(base, 15)) if self._idle_ticks >= 6 else base
@@ -141,11 +146,37 @@ class Service:
 
     def _liveness_loop(self):
         """Segundo reloj, más rápido: comprueba que Claude sigue abierto y limpia Discord al cerrarlo."""
-        while not self._stop.wait(self.cfg.get("livenessSeconds")):
+        while not self._stop.wait(max(self.cfg.get("livenessSeconds"), 15) if self._perf else self.cfg.get("livenessSeconds")):
             try:
+                self._watch_cpu()
                 self.liveness_tick()
             except Exception:
                 pass
+
+    def _watch_cpu(self):
+        """Mide la CPU de la propia app. Más de ~8 % de un núcleo durante 3 medidas seguidas → modo Rendimiento;
+        por debajo de ~2 % durante 6 medidas (con margen para no oscilar) → vuelve a lo normal."""
+        try:
+            import psutil
+            t = psutil.Process().cpu_times()
+            now, cpu = time.time(), t.user + t.system
+            last, self._cpu_last = self._cpu_last, (now, cpu)
+            if not last or now - last[0] < 1:
+                return
+            pct = (cpu - last[1]) / (now - last[0]) * 100
+            if not self.cfg.get("autoPerformance", True):
+                self._perf = False
+                return
+            self._cpu_hi = self._cpu_hi + 1 if pct > 8 else 0
+            self._cpu_lo = self._cpu_lo + 1 if pct < 2 else 0
+            if not self._perf and self._cpu_hi >= 3:
+                self._perf, self._cpu_lo = True, 0
+            elif self._perf and self._cpu_lo >= 6:
+                self._perf, self._cpu_hi = False, 0
+            with self._rt_lock:
+                self.rt["perfMode"] = self._perf
+        except Exception:
+            pass
 
     # ---------- lógica ----------
     def _set(self, **kw):
