@@ -120,7 +120,7 @@ ENUMS = {"gameRange": ("today", "3d", "week", "month", "year", "total"),
          "usageRange": ("today", "week", "month", "year", "total"),
          "flameColor": ("classic", "amber", "blue", "green", "purple", "pink", "gold", "cosmic", "galaxy"),
          "flameEffect": ("sparks", "halo", "aura", "embers", "glow"),
-         "cardBg": ("normal", "embers", "night", "fireflies", "galaxy")}
+         "cardBg": ("normal", "embers", "night", "fireflies", "nebula", "petals", "golddust", "aurora", "galaxy")}
 _HHMM = re.compile(r"^([01]\d|2[0-3]):[0-5]\d$")
 
 LIMITS = {"updateSeconds": (2, 120), "livenessSeconds": (1, 60), "idleSeconds": (5, 900)}
