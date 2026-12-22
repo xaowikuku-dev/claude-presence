@@ -11,13 +11,13 @@ const COLORS=[
  {id:"pink",d:60,c:["#d6125f","#ff5fa2","#ffc6df","#ff9ec8","#fff2f8","#ff3d8b","#ff7eb6"]},
  {id:"gold",d:100,c:["#a8740a","#ffc933","#fff3a3","#ffe066","#fffbe3","#ffc800","#ffd54a"]},
  {id:"cosmic",d:200,c:["#1e3a8a","#7c3aed","#22d3ee","#a5b4fc","#ecfeff","#6366f1","#8fa2ff"]},
- {id:"galaxy",d:365,c:["#3b1d8f","#9d4edd","#4cc9f0","#c8b6ff","#ffffff","#a855f7","#c58bff"]}];
+ {id:"galaxy",d:365,c:["#3b0a6b","#a855f7","#5eead4","#f0abfc","#ffffff","#c084fc","#f472b6"]}];
 const EFFECTS=[{id:"sparks",d:0},{id:"halo",d:0},{id:"aura",d:21},{id:"embers",d:45},{id:"glow",d:100}];
-const BGS=[{id:"normal",d:0},{id:"embers",d:7},{id:"night",d:30},{id:"fireflies",d:90},{id:"galaxy",d:365}];
+/* Cada fondo sale el mismo día que la llama de su color (pareja llama + fondo). */
+const BGS=[{id:"normal",d:0},{id:"embers",d:3},{id:"night",d:7},{id:"fireflies",d:14},{id:"nebula",d:30},{id:"petals",d:60},{id:"golddust",d:100},{id:"aurora",d:200},{id:"galaxy",d:365}];
 const MILES=[7,30,100,365];
 const OUT="M33 2c3 13 17 20 22 36 5 17-4 40-23 44C15 86 5 70 9 54c2-8 8-12 9-21 6 5 8 11 8 16 6-9 3-25 7-47z",
       INN="M33 38c2 8 12 13 14 24 2 11-6 19-15 19s-16-8-13-18c2-6 7-8 8-14 3 3 4 6 4 9 3-5 2-12 2-20z";
-const STARS=[[8,14],[22,60],[35,25],[48,80],[60,18],[74,52],[88,28],[16,86],[92,76],[54,45],[30,8],[68,90],[4,48],[82,10],[42,62],[96,50],[12,30],[58,70],[25,40],[76,72]];
 let built=false,lastKey="";
 
 function days(){const P_=P();if(!P_)return 0;if(!P_.api()&&location.hash.includes("flame")){const m=location.hash.match(/flame(\d+)/);return m?+m[1]:35}
@@ -31,15 +31,30 @@ function flameSVG(col,uid,locked){const c=col.c,g=col.id==="galaxy";
   const fill=locked?"#3a3a42":g?`url(#a${uid})`:`url(#o${uid})`,inner=locked?"#4a4a54":`url(#i${uid})`;
   return`<svg viewBox="0 0 64 84" aria-hidden="true"><defs><linearGradient id="o${uid}" x1="0" y1="1" x2="0" y2="0"><stop offset="0" stop-color="${c[0]}"/><stop offset=".55" stop-color="${c[1]}"/><stop offset="1" stop-color="${c[2]}"/></linearGradient>
   <linearGradient id="i${uid}" x1="0" y1="1" x2="0" y2="0"><stop offset="0" stop-color="${c[3]}"/><stop offset="1" stop-color="${c[4]}"/></linearGradient>
-  <linearGradient id="a${uid}" x1="0" y1="1" x2="1" y2="0"><stop offset="0" stop-color="#2a0f6b"/><stop offset=".4" stop-color="#7c3aed"/><stop offset=".7" stop-color="#ec4899"/><stop offset="1" stop-color="#38bdf8"/></linearGradient>
+  <linearGradient id="a${uid}" class="gg" x1="0" y1="1" x2="1" y2="0"><stop offset="0" stop-color="#3b0a6b"/><stop offset=".4" stop-color="#a855f7"/><stop offset=".7" stop-color="#f472b6"/><stop offset="1" stop-color="#5eead4"/></linearGradient>
   <clipPath id="c${uid}"><path d="${OUT}"/></clipPath></defs>
   <path d="${OUT}" fill="${fill}"/>${g&&!locked?`<g clip-path="url(#c${uid})" class="gstars">${[[20,20],[40,30],[30,55],[46,64],[22,70],[36,12],[50,46],[16,46]].map((p,i)=>`<circle cx="${p[0]}" cy="${p[1]}" r="${i%3?1:1.5}" fill="#fff" style="animation-delay:${i*.35}s"/>`).join("")}</g>`:""}
   <path d="${INN}" fill="${inner}"/></svg>`}
-function bgLayer(kind,n){if(kind==="normal")return"";const big=n>20;let h="";
-  if(kind==="night"||kind==="galaxy")h=STARS.slice(0,big?20:9).map((p,i)=>`<b class="st" style="left:${p[0]}%;top:${p[1]}%;animation-delay:${(i*.43)%4}s;${i%4===0?"width:3px;height:3px":""}"></b>`).join("");
-  if(kind==="fireflies")h=Array.from({length:big?14:6},(_,i)=>`<b class="ff" style="left:${(i*37+11)%92}%;top:${(i*53+17)%86}%;animation-delay:${-i*1.3}s;animation-duration:${7+i%5*1.6}s"></b>`).join("");
-  if(kind==="embers")h=Array.from({length:big?12:5},(_,i)=>`<b class="eb" style="left:${(i*29+9)%94}%;animation-delay:${-i*.9}s;animation-duration:${5+i%4*1.5}s"></b>`).join("");
+/* Fondos: muchas partículas (más en la app entera) y ritmo vivo. Posiciones repartidas con la proporción áurea. */
+const gx=i=>(i*61.803+7)%97,gy=i=>(i*38.197+11)%95;
+const stars=(n,cls)=>Array.from({length:n},(_,i)=>`<b class="st${cls||""}" style="left:${gx(i)}%;top:${gy(i)}%;animation-delay:${-(i*.37)%3}s;animation-duration:${1.8+i%4*.5}s;${i%5===0?"width:3px;height:3px":""}"></b>`).join("");
+function bgLayer(kind,n){if(kind==="normal")return"";const big=n>20,N=k=>big?k*3:k;let h="";
+  if(kind==="night")h=stars(N(16));
+  /* Galaxia: salto a alta velocidad por el espacio. Estrellas que salen del centro y se estiran en rayos (morado, rosa, verde). */
+  if(kind==="galaxy")h=stars(N(8))+'<u class="hs-glow"></u>'+Array.from({length:N(22)},(_,i)=>`<b class="wp" style="--a:${Math.round(i*137.5)%360}deg;animation-delay:${-(i*.11)%1.6}s;animation-duration:${.9+i%5*.22}s;--c:${["#fff","#c084fc","#f472b6","#5eead4"][i%4]}"></b>`).join("");
+  if(kind==="fireflies")h=Array.from({length:N(10)},(_,i)=>`<b class="ff" style="left:${gx(i)}%;top:${gy(i)}%;animation-delay:${-i*.7}s;animation-duration:${4+i%5*.9}s"></b>`).join("");
+  if(kind==="nebula")h=stars(N(12))+'<u class="neb"></u><u class="neb n2"></u>';
+  if(kind==="petals")h=Array.from({length:N(10)},(_,i)=>`<b class="pt" style="left:${gx(i)}%;animation-delay:${-i*.45}s;animation-duration:${4.5+i%4*1}s"></b>`).join("");
+  if(kind==="golddust")h='<u class="gd-glow"></u>'+Array.from({length:N(22)},(_,i)=>`<b class="gd${i%4?"":" big"}" style="left:${gx(i)}%;animation-delay:${-i*.17}s;animation-duration:${1.4+i%5*.35}s"></b>`).join("")+Array.from({length:N(6)},(_,i)=>`<b class="glint" style="left:${gx(i+40)}%;top:${gy(i+40)}%;animation-delay:${-i*.4}s"></b>`).join("");
+  if(kind==="aurora")h='<u class="au"></u><u class="au a2"></u><u class="au a3"></u><u class="au a4"></u>'+Array.from({length:N(7)},(_,i)=>`<b class="cur" style="left:${gx(i)}%;animation-delay:${-i*.31}s;animation-duration:${1.2+i%3*.4}s"></b>`).join("")+stars(N(8));
+  if(kind==="embers")h=Array.from({length:N(10)},(_,i)=>`<b class="eb" style="left:${gx(i)}%;animation-delay:${-i*.35}s;animation-duration:${2.8+i%4*.8}s"></b>`).join("");
   return`<div class="bgl bgl-${kind}">${h}</div>`}
+/* Llama 365 (galaxia): rayos que salen disparados desde la llama, como el fondo de hiperespacio. */
+function warpHTML(){return`<div class="gwarp">${Array.from({length:18},(_,i)=>`<b style="--a:${Math.round(i*137.5)%360}deg;animation-delay:${-(i*.09)%1.2}s;animation-duration:${.8+i%4*.18}s;--c:${["#fff","#c084fc","#f472b6","#5eead4"][i%4]}"></b>`).join("")}</div>`}
+/* Llama 200 (cósmica): anillos de aurora que giran y chispas en órbita. Llama 100 (dorada): estallido de destellos de oro. */
+function orbitHTML(){return`<div class="gorbit"><u></u><u class="o2"></u><u class="o3"></u>${Array.from({length:10},(_,i)=>`<b style="--a:${i*36}deg;animation-delay:${-i*.13}s;--c:${["#22d3ee","#818cf8","#2dd4bf","#e0f2fe"][i%4]}"></b>`).join("")}</div>`}
+function burstHTML(){return`<div class="gburst">${Array.from({length:18},(_,i)=>`<b class="${i%3?"":"sx"}" style="--a:${-80+(i*47)%160}deg;animation-delay:${-(i*.083)%1.5}s;animation-duration:${.9+i%4*.2}s"></b>`).join("")}</div>`}
+const SPECIAL={galaxy:warpHTML,cosmic:orbitHTML,gold:burstHTML};
 function fxHTML(e){
   if(e==="sparks")return Array.from({length:9},(_,i)=>`<s style="left:${28+(i*17)%46}%;animation-delay:${-i*.37}s;animation-duration:${2.2+i%3*.6}s"></s>`).join("");
   if(e==="halo")return'<u class="halo"></u>';
@@ -52,7 +67,7 @@ function setVars(el,col){const c=col.c;["--f0","--f1","--f2","--i0","--i1","--fg
 function ensureAppBg(){if(built)return;const box=$("#appBg");if(!box)return;built=true;box.innerHTML=BGS.filter(b=>b.id!=="normal").map(b=>bgLayer(b.id,40).replace("bgl ","bgl app "))}
 function apply(){const P_=P();if(!P_||!$("#streakCard"))return;const s=sel(),col=find(COLORS,s.color),card=$("#streakCard"),k=JSON.stringify(s)+days();
   setVars(card,col);card.dataset.flame=col.id;
-  const fl=$("#skFlame");fl.classList.toggle("galaxy",col.id==="galaxy");
+  const fl=$("#skFlame");Object.keys(SPECIAL).forEach(k=>fl.classList.toggle(k,col.id===k));if(fl.dataset.sp!==col.id){fl.querySelectorAll(".gwarp,.gorbit,.gburst").forEach(x=>x.remove());if(SPECIAL[col.id])fl.insertAdjacentHTML("afterbegin",SPECIAL[col.id]());fl.dataset.sp=col.id}
   if(k!==lastKey){lastKey=k;
     $("#skFx").innerHTML=fxHTML(s.effect==="embers"?"":s.effect);$("#skFx").dataset.fx=s.effect;
     $("#skFxCard").innerHTML=s.effect==="embers"?embersHTML():"";
@@ -63,8 +78,10 @@ function apply(){const P_=P();if(!P_||!$("#streakCard"))return;const s=sel(),col
 
 /* ---------- menú ---------- */
 const T=(k,o)=>{let x=P().t(k);if(o)for(const a in o)x=x.replace("{"+a+"}",o[a]);return x};
-function nextUnlock(d){const all=[...COLORS.map(c=>({n:T("fl_flame_of",{n:T("fl_c_"+c.id+"_f")}),d:c.d,svg:()=>flameSVG(c,"nx",true)})),
-  ...EFFECTS.map(e=>({n:T("fl_e_"+e.id),d:e.d,svg:null})),...BGS.map(b=>({n:T("fl_b_"+b.id),d:b.d,svg:null}))].filter(x=>x.d>d).sort((a,b)=>a.d-b.d);return all[0]}
+function nextUnlock(d){const ds=[...COLORS,...EFFECTS,...BGS].map(x=>x.d).filter(x=>x>d).sort((a,b)=>a-b);if(!ds.length)return null;const n=ds[0];
+  const c=COLORS.find(x=>x.d===n),b=BGS.find(x=>x.d===n),e=EFFECTS.find(x=>x.d===n);
+  const parts=[c&&T("fl_flame_of",{n:T("fl_c_"+c.id+"_f")}),b&&T("fl_bg_of",{n:T("fl_b_"+b.id)}),e&&T("fl_e_"+e.id)].filter(Boolean);
+  return{n:parts.join(" + "),d:n,svg:c?()=>flameSVG(c,"nx",true):null}}
 function menuHTML(){const s=sel(),d=days(),col=find(COLORS,s.color),best=(P().sk()||{}).best||d;
   const lock='<span class="lk">🔒</span>';
   const tiles=COLORS.map(c=>{const lk=c.d>d,on=c.id===s.color,pct=Math.min(100,Math.round(d/c.d*100));
@@ -78,7 +95,7 @@ function menuHTML(){const s=sel(),d=days(),col=find(COLORS,s.color),best=(P().sk
       <small>${b.d?T("fl_day",{n:b.d}):T("fl_free")}${on?" · "+T("fl_inuse"):""}</small></button>`}).join("");
   const nx=nextUnlock(d),next=nx?`<div class="fnext"><small>${T("fl_next")}</small><div class="nrow"><i class="nic">${nx.svg?nx.svg():"✦"}</i><div class="nm"><b>${P().esc(nx.n)}</b><div class="pb"><i style="width:${Math.min(100,Math.round(d/nx.d*100))}%"></i></div></div><span>${T("fl_left",{n:nx.d-d})}</span></div></div>`:`<div class="fnext"><small>${T("fl_next")}</small><b>${T("fl_all")}</b></div>`;
   const mil=MILES.map(m=>`<div class="mi${d>=m?" on":""}"><i>${d>=m?"🏅":"🔒"}</i><small>${T("fl_m"+m)}</small></div>`).join("");
-  const prevCard=`<div class="fprev" data-bg="${s.bg}" style="${col.c.map((v,i)=>["--f0","--f1","--f2","--i0","--i1","--fg","--acc"][i]+":"+v).join(";")}">${bgLayer(s.bg,40)}<div class="fpl fl-${s.effect}"><div class="fx">${s.effect==="embers"?"":fxHTML(s.effect)}</div>${flameSVG(col,"pv")}</div>${s.effect==="embers"?`<div class="fxcard">${embersHTML()}</div>`:""}
+  const prevCard=`<div class="fprev" data-bg="${s.bg}" style="${col.c.map((v,i)=>["--f0","--f1","--f2","--i0","--i1","--fg","--acc"][i]+":"+v).join(";")}">${bgLayer(s.bg,40)}<div class="fpl fl-${s.effect}${SPECIAL[col.id]?" "+col.id:""}">${SPECIAL[col.id]?SPECIAL[col.id]():""}<div class="fx">${s.effect==="embers"?"":fxHTML(s.effect)}</div>${flameSVG(col,"pv")}</div>${s.effect==="embers"?`<div class="fxcard">${embersHTML()}</div>`:""}
     <h4>${T("fl_flame_of",{n:T("fl_c_"+col.id+"_f")})}</h4><small>${T("fl_e_"+s.effect)} · ${T("fl_b_"+s.bg)}</small></div>`;
   return`<div class="fhead"><div><h3>${T("fl_btn")}</h3><p>${T("fl_menu_d")} ${T("fl_best",{n:best})}</p></div><button class="ibtn" data-close aria-label="x">✕</button></div>
   <div class="fgrid"><div class="fleft">${prevCard}${next}<h5>${T("fl_hitos")}</h5><div class="mils">${mil}</div></div>

@@ -177,17 +177,49 @@ details.fold>summary:hover h3{color:var(--main-hi)}
 .app{position:relative;z-index:1}
 #appBg{position:fixed;inset:0;z-index:0;pointer-events:none;overflow:hidden}
 #appBg .bgl{opacity:0;transition:opacity 1.1s ease}#appBg .bgl.on{opacity:1}
+#appBg .bgl:not(.on),#appBg .bgl:not(.on) *{animation-play-state:paused}
 .bgl{position:absolute;inset:0;overflow:hidden}
 .bgl-embers{background:radial-gradient(120% 90% at 50% 130%,#a2431799,transparent 62%),linear-gradient(180deg,#26160f,#1b1513)}
 .bgl-night{background:linear-gradient(180deg,#0a0f2e,#14275f)}
 .bgl-fireflies{background:radial-gradient(90% 70% at 50% 110%,#1d4a2a88,transparent 65%),linear-gradient(180deg,#0a171c,#0f2420)}
-.bgl-galaxy{background:radial-gradient(60% 70% at 18% 18%,#6d28d9b0,transparent 62%),radial-gradient(70% 70% at 88% 82%,#2563eb99,transparent 62%),radial-gradient(50% 50% at 58% 42%,#ec489955,transparent 66%),#0b0820}
 .bgl .st{position:absolute;width:2px;height:2px;border-radius:50%;background:#fff;animation:twk 3.6s ease-in-out infinite}
 .bgl .ff{position:absolute;width:5px;height:5px;border-radius:50%;background:#e8ff7a;box-shadow:0 0 10px 3px #c6ff5a77;animation:ffl 8s ease-in-out infinite}
 .bgl .eb{position:absolute;bottom:-8px;width:4px;height:4px;border-radius:50%;background:#ff8a3d;box-shadow:0 0 7px #ff6a1a;opacity:0;animation:ebup 6s linear infinite}
+.bgl-nebula{background:radial-gradient(70% 60% at 25% 30%,#7c3aed88,transparent 65%),radial-gradient(60% 60% at 80% 75%,#c026d366,transparent 65%),linear-gradient(180deg,#120a26,#1d0f3a)}
+.bgl-petals{background:radial-gradient(90% 70% at 50% 115%,#db277766,transparent 65%),linear-gradient(180deg,#1f0d18,#2a1222)}
+.bgl-golddust{background:radial-gradient(100% 80% at 50% 120%,#b4830f88,transparent 62%),linear-gradient(180deg,#1a150a,#241c0c)}
+.bgl-aurora{background:linear-gradient(180deg,#05101f,#0c1838)}
+.bgl .neb{position:absolute;inset:-20%;background:radial-gradient(40% 35% at 40% 45%,#a855f744,transparent 70%);animation:nebd 7s ease-in-out infinite alternate}.bgl .neb.n2{background:radial-gradient(35% 30% at 62% 58%,#ec489933,transparent 70%);animation-duration:9s;animation-direction:alternate-reverse}
+.bgl .pt{position:absolute;top:-10px;width:7px;height:5px;border-radius:70% 0 70% 0;background:#ff9ec8;box-shadow:0 0 5px #ff5fa255;opacity:0;animation:ptfall 9s linear infinite}
+.bgl .gd{position:absolute;bottom:-6px;width:3px;height:3px;border-radius:50%;background:#ffe066;box-shadow:0 0 6px 1px #ffc800aa;opacity:0;animation:gdup 5s ease-in infinite}
+.bgl .au{position:absolute;left:-30%;right:-30%;top:8%;height:38%;border-radius:50%;background:linear-gradient(90deg,transparent,#22d3ee55,#6366f166,#22d3ee44,transparent);filter:blur(14px);animation:auw 2.2s ease-in-out infinite alternate}.bgl .au.a2{top:22%;height:30%;background:linear-gradient(90deg,transparent,#818cf855,#2dd4bf44,transparent);animation-duration:2.8s;animation-direction:alternate-reverse}.bgl .au.a3{top:36%;height:22%;opacity:.6;animation-duration:3.6s}
+@keyframes nebd{0%{transform:translate(0,0) scale(1)}100%{transform:translate(6%,-4%) scale(1.12)}}
+@keyframes ptfall{0%{transform:translate(0,0) rotate(0);opacity:0}8%{opacity:.95}100%{transform:translate(-50px,min(320px,85vh)) rotate(420deg);opacity:0}}
+@keyframes gdup{0%{transform:translateY(0);opacity:0}15%{opacity:1}100%{transform:translate(-10px,max(-260px,-70vh));opacity:0}}
+@keyframes auw{0%{transform:translateX(-6%) skewY(-4deg)}100%{transform:translateX(6%) skewY(4deg)}}
+/* Galaxia = salto a alta velocidad (solo morado, rosa y verde) */
+.bgl-galaxy{container-type:size;background:radial-gradient(40% 40% at 50% 50%,#7c3aed55,transparent 70%),radial-gradient(70% 60% at 20% 80%,#db277733,transparent 65%),radial-gradient(70% 60% at 85% 20%,#14b8a633,transparent 65%),#07040f;animation:hsfl 2.6s steps(1,end) infinite}
+.bgl .hs-glow{position:absolute;left:50%;top:50%;width:40cqmin;height:40cqmin;translate:-50% -50%;border-radius:50%;background:radial-gradient(circle,#ffffffaa,#c084fc66 25%,#f472b633 50%,transparent 72%);filter:blur(8px);animation:hsglow 1.3s ease-in-out infinite}
+.bgl .wp{position:absolute;left:50%;top:50%;width:22px;height:2px;margin-top:-1px;border-radius:2px;background:linear-gradient(90deg,transparent,var(--c));box-shadow:0 0 4px var(--c);transform-origin:0 50%;opacity:0;animation:hsout 1.2s cubic-bezier(.7,0,1,.6) infinite}
+@keyframes hsout{0%{transform:rotate(var(--a)) translateX(3cqmin) scaleX(.15);opacity:0}20%{opacity:1}100%{transform:rotate(var(--a)) translateX(78cqmax) scaleX(7);opacity:.9}}
+@keyframes hsglow{0%,100%{scale:1;background:radial-gradient(circle,#ffffffaa,#c084fc66 25%,#f472b633 50%,transparent 72%)}33%{scale:1.25;background:radial-gradient(circle,#ffffffcc,#f472b677 25%,#c084fc33 50%,transparent 72%)}66%{scale:1.1;background:radial-gradient(circle,#ffffffaa,#5eead466 25%,#c084fc33 50%,transparent 72%)}}
+@keyframes hsfl{0%{filter:brightness(1)}40%{filter:brightness(1.45)}44%{filter:brightness(.9)}70%{filter:brightness(1.25)}74%{filter:brightness(1)}}
+/* Polvo de oro y Aurora: versión agresiva */
+.bgl-golddust{animation:gdfl 2.2s steps(1,end) infinite}
+.bgl .gd.big{width:5px;height:5px;box-shadow:0 0 10px 3px #ffc800cc}
+.bgl .gd-glow{position:absolute;left:-10%;right:-10%;bottom:-30%;height:70%;border-radius:50%;background:radial-gradient(closest-side,#ffc80077,#ff9f1a33,transparent);filter:blur(10px);animation:gdg 1.3s ease-in-out infinite}
+.bgl .glint{position:absolute;width:10px;height:10px;background:#fff8d6;clip-path:polygon(50% 0,60% 40%,100% 50%,60% 60%,50% 100%,40% 60%,0 50%,40% 40%);filter:drop-shadow(0 0 4px #ffc800);opacity:0;animation:glnt 2.4s ease-in-out infinite}
+@keyframes gdg{0%,100%{opacity:.6;scale:1}50%{opacity:1;scale:1.12}}
+@keyframes glnt{0%,70%,100%{opacity:0;transform:scale(.2) rotate(0)}80%{opacity:1;transform:scale(1.3) rotate(45deg)}90%{opacity:.3;transform:scale(.6) rotate(90deg)}}
+@keyframes gdfl{0%{filter:brightness(1)}35%{filter:brightness(1.4)}39%{filter:brightness(.95)}70%{filter:brightness(1.25)}73%{filter:brightness(1)}}
+.bgl-aurora{animation:aufl 2.4s steps(1,end) infinite}
+.bgl .au.a4{top:0;height:46%;opacity:.8;background:linear-gradient(90deg,transparent,#2dd4bf66,#a5b4fc55,#22d3ee66,transparent);animation-duration:3s}
+.bgl .cur{position:absolute;top:-5%;width:3%;height:60%;background:linear-gradient(180deg,#22d3ee00,#22d3ee88,#818cf855,transparent);filter:blur(3px);opacity:0;animation:curf 1.6s ease-in-out infinite}
+@keyframes curf{0%,100%{opacity:0;transform:scaleY(.6) translateX(0)}40%{opacity:1;transform:scaleY(1.1) translateX(8px)}60%{opacity:.4;transform:scaleY(.9) translateX(-6px)}}
+@keyframes aufl{0%{filter:brightness(1) hue-rotate(0)}30%{filter:brightness(1.45) hue-rotate(-15deg)}33%{filter:brightness(.95) hue-rotate(0)}65%{filter:brightness(1.3) hue-rotate(15deg)}68%{filter:brightness(1)}}
 @keyframes twk{0%,100%{opacity:.25}50%{opacity:1}}
-@keyframes ffl{0%,100%{transform:translate(0,0);opacity:.2}25%{opacity:1}50%{transform:translate(28px,-22px);opacity:.35}75%{transform:translate(-18px,-34px);opacity:1}}
-@keyframes ebup{0%{transform:translateY(0);opacity:0}12%{opacity:.85}100%{transform:translate(14px,-300px);opacity:0}}
+@keyframes ffl{0%,100%{transform:translate(0,0);opacity:.2}25%{opacity:1}50%{transform:translate(40px,-30px);opacity:.35}75%{transform:translate(-26px,-46px);opacity:1}}
+@keyframes ebup{0%{transform:translateY(0);opacity:0}10%{opacity:.9}100%{transform:translate(18px,max(-300px,-75vh));opacity:0}}
 html[data-bgall="1"] .card,html[data-bgall="1"] .conn,html[data-bgall="1"] .drawer{background:color-mix(in srgb,var(--panel) 56%,transparent);backdrop-filter:blur(3px)}
 html[data-bgall="1"] header{background:color-mix(in srgb,var(--bg) 35%,transparent);backdrop-filter:blur(8px)}
 html[data-bgall="1"] .prlist,html[data-bgall="1"] .sk-week{background:color-mix(in srgb,var(--panel2) 55%,transparent)}
@@ -294,9 +326,43 @@ html[data-bgall="1"] .prlist,html[data-bgall="1"] .sk-week{background:color-mix(
 @keyframes ring{0%{opacity:.9;transform:scale(.55)}100%{opacity:0;transform:scale(1.5)}}
 .fx .glow{position:absolute;inset:-8%;border-radius:50%;background:radial-gradient(closest-side,color-mix(in srgb,var(--f2,#ffd23f) 38%,transparent),transparent 70%);opacity:.3;animation:glw 3.8s ease-in-out infinite}
 @keyframes glw{0%,100%{opacity:.18}50%{opacity:.42}}
-/* Animaciones de llamas y fondos desactivadas (la ventana se congelaba). Se ven quietos, con sus colores.
-   Para reactivarlas: borrar esta regla. */
-#streakCard *,#streakCard *::before,#streakCard *::after,#appBg *,#appBg *::before,#appBg *::after,#dFlame .fprev *,#dFlame .ft *,#dFlame .fb *,#dFlame .fnext *{animation:none!important}
+/* Llama 365 (galaxia): más grande, colores que cambian (morado/rosa/verde), brillo que late y rayos de hiperespacio */
+.gg stop:nth-child(1){animation:gg1 2.4s linear infinite}.gg stop:nth-child(2){animation:gg2 2.4s linear infinite}.gg stop:nth-child(3){animation:gg3 2.4s linear infinite}.gg stop:nth-child(4){animation:gg4 2.4s linear infinite}
+@keyframes gg1{0%,100%{stop-color:#3b0a6b}50%{stop-color:#0f3b3a}}
+@keyframes gg2{0%,100%{stop-color:#a855f7}33%{stop-color:#f472b6}66%{stop-color:#2dd4bf}}
+@keyframes gg3{0%,100%{stop-color:#f472b6}33%{stop-color:#2dd4bf}66%{stop-color:#a855f7}}
+@keyframes gg4{0%,100%{stop-color:#5eead4}33%{stop-color:#c084fc}66%{stop-color:#f9a8d4}}
+.flame.galaxy svg{scale:1.32}.flame.galaxy:not(.dim):not(.off) svg,.fpl.galaxy svg{scale:1.32;animation:flick .7s ease-in-out infinite,gpulse 1.6s ease-in-out infinite}
+.flame.galaxy .fi,.fpl.galaxy .fi{animation:flick2 .55s ease-in-out infinite}
+@keyframes gpulse{0%,100%{filter:drop-shadow(0 0 10px #a855f7) drop-shadow(0 0 22px #a855f799) brightness(1)}33%{filter:drop-shadow(0 0 14px #f472b6) drop-shadow(0 0 30px #f472b6aa) brightness(1.35)}36%{filter:drop-shadow(0 0 10px #f472b6) drop-shadow(0 0 20px #f472b688) brightness(1)}66%{filter:drop-shadow(0 0 14px #2dd4bf) drop-shadow(0 0 30px #2dd4bfaa) brightness(1.3)}69%{filter:drop-shadow(0 0 10px #2dd4bf) brightness(1)}}
+.gwarp{position:absolute;left:50%;top:50%;width:170px;height:170px;margin:-85px 0 0 -85px;pointer-events:none;z-index:0}
+.gwarp b{position:absolute;left:50%;top:55%;width:12px;height:2px;margin-top:-1px;border-radius:2px;background:linear-gradient(90deg,transparent,var(--c));box-shadow:0 0 4px var(--c);transform-origin:0 50%;opacity:0;animation:gwout 1s cubic-bezier(.7,0,1,.6) infinite}
+@keyframes gwout{0%{transform:rotate(var(--a)) translateX(18px) scaleX(.2);opacity:0}25%{opacity:1}100%{transform:rotate(var(--a)) translateX(82px) scaleX(4);opacity:0}}
+/* Llama 200 (cósmica) y 100 (dorada): versión agresiva */
+.flame.cosmic svg,.flame.gold svg{scale:1.22}
+.flame.cosmic:not(.dim):not(.off) svg,.fpl.cosmic svg{scale:1.22;animation:flick .8s ease-in-out infinite,cpulse 1.4s ease-in-out infinite}
+.flame.gold:not(.dim):not(.off) svg,.fpl.gold svg{scale:1.22;animation:flick .75s ease-in-out infinite,opulse 1.2s ease-in-out infinite}
+.flame.cosmic .fi,.fpl.cosmic .fi,.flame.gold .fi,.fpl.gold .fi{animation:flick2 .6s ease-in-out infinite}
+.flame.cosmic #fg1 stop:nth-child(2),.fpl.cosmic linearGradient[id^=o] stop:nth-child(2){animation:cg2 1.8s linear infinite}
+.flame.cosmic #fg1 stop:nth-child(3),.fpl.cosmic linearGradient[id^=o] stop:nth-child(3){animation:cg3 1.8s linear infinite}
+.flame.gold #fg1 stop:nth-child(2),.fpl.gold linearGradient[id^=o] stop:nth-child(2){animation:og2 1.1s ease-in-out infinite}
+.flame.gold #fg1 stop:nth-child(3),.fpl.gold linearGradient[id^=o] stop:nth-child(3){animation:og3 1.1s ease-in-out infinite}
+@keyframes cg2{0%,100%{stop-color:#7c3aed}33%{stop-color:#22d3ee}66%{stop-color:#6366f1}}
+@keyframes cg3{0%,100%{stop-color:#22d3ee}33%{stop-color:#a5b4fc}66%{stop-color:#2dd4bf}}
+@keyframes og2{0%,100%{stop-color:#ffc933}50%{stop-color:#ff9f1a}}
+@keyframes og3{0%,100%{stop-color:#fff3a3}50%{stop-color:#ffffff}}
+@keyframes cpulse{0%,100%{filter:drop-shadow(0 0 10px #22d3ee) drop-shadow(0 0 22px #6366f199) brightness(1)}40%{filter:drop-shadow(0 0 14px #818cf8) drop-shadow(0 0 30px #22d3eeaa) brightness(1.35)}43%{filter:drop-shadow(0 0 10px #2dd4bf) brightness(1)}75%{filter:drop-shadow(0 0 14px #2dd4bf) drop-shadow(0 0 28px #6366f1aa) brightness(1.25)}}
+@keyframes opulse{0%,100%{filter:drop-shadow(0 0 10px #ffc800) drop-shadow(0 0 22px #ff9f1a99) brightness(1)}30%{filter:drop-shadow(0 0 16px #ffe066) drop-shadow(0 0 34px #ffc800cc) brightness(1.45)}33%{filter:drop-shadow(0 0 10px #ffc800) brightness(1)}70%{filter:drop-shadow(0 0 14px #fff3a3) drop-shadow(0 0 28px #ffc800aa) brightness(1.3)}}
+.gorbit,.gburst{position:absolute;left:50%;top:50%;width:160px;height:160px;margin:-80px 0 0 -80px;pointer-events:none;z-index:0}
+.gorbit u{position:absolute;inset:38px 14px;border-radius:50%;border:2px solid transparent;border-top-color:#22d3ee;border-bottom-color:#818cf8aa;filter:drop-shadow(0 0 5px #22d3ee);animation:orb 1.3s linear infinite}
+.gorbit u.o2{inset:30px 24px;rotate:60deg;border-top-color:#2dd4bf;border-bottom-color:#a5b4fcaa;animation-duration:.95s;animation-direction:reverse}
+.gorbit u.o3{inset:46px 8px;rotate:-55deg;border-top-color:#a5b4fc;border-bottom-color:#22d3ee88;animation-duration:1.7s}
+.gorbit b{position:absolute;left:50%;top:50%;width:4px;height:4px;margin:-2px;border-radius:50%;background:var(--c);box-shadow:0 0 8px 2px var(--c);animation:orbd 1.1s linear infinite}
+@keyframes orb{to{transform:rotate(360deg)}}
+@keyframes orbd{0%{transform:rotate(var(--a)) translateX(62px) scale(.6);opacity:.4}50%{transform:rotate(calc(var(--a) + 180deg)) translateX(48px) scale(1.3);opacity:1}100%{transform:rotate(calc(var(--a) + 360deg)) translateX(62px) scale(.6);opacity:.4}}
+.gburst b{position:absolute;left:50%;top:62%;width:4px;height:4px;margin:-2px;border-radius:50%;background:#ffe066;box-shadow:0 0 7px 2px #ffc800;opacity:0;animation:obur 1s cubic-bezier(.2,.7,.4,1) infinite}
+.gburst b.sx{width:9px;height:9px;margin:-4.5px;border-radius:0;background:#fff8d6;clip-path:polygon(50% 0,62% 38%,100% 50%,62% 62%,50% 100%,38% 62%,0 50%,38% 38%);box-shadow:none}
+@keyframes obur{0%{transform:rotate(var(--a)) translateY(-14px) scale(.4);opacity:0}15%{opacity:1}100%{transform:rotate(var(--a)) translateY(-78px) scale(1.1) rotate(90deg);opacity:0}}
 /* menú «Tu llama» */
 .flame-box{width:min(1040px,96vw)!important;max-height:90vh!important;padding:22px 26px!important}
 .fhead{display:flex;align-items:flex-start;gap:14px;margin-bottom:14px}.fhead>div{flex:1}.fhead h3{margin-bottom:2px}.fhead p{margin:0!important;font-size:13px}.fhead .ibtn:hover{transform:none}
