@@ -39,3 +39,7 @@
 .ft .lk,.fb .lk{z-index:2}
 .ft:not(:hover) .gg stop{animation:none}
 .fb .th .bgl::after{display:none}
+/* CPU: en el menú, cada llama y cada miniatura de fondo se anima al pasar el ratón (bloqueadas incluidas);
+   el resto queda quieto. La vista previa grande sí se anima siempre. */
+.ft:not(:hover) *,.fb:not(:hover) .th *,.fb:not(:hover) .th .bgl{animation-play-state:paused!important}
+.fb .th b,.fb .th u{will-change:auto}

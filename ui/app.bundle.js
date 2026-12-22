@@ -289,7 +289,8 @@ function menuHTML(){const s=sel(),d=days(),col=find(COLORS,s.color),best=(P().sk
     <div class="fbot"><div><h5>${T("fl_effects")}</h5><div class="fxl">${fx}</div></div>
      <div><h5>${T("fl_bgs")}</h5><div class="fbgs">${bgs}</div>
       <div class="row fall"><div class="l"><label>${T("fl_bgall")}</label><small>${T("fl_bgall_d")}</small></div><label class="switch"><input type="checkbox" id="flAll"${s.all?" checked":""}><i></i></label></div></div></div></div></div>`}
-function render(){const b=$("#flBox");if(!b)return;const top=b.scrollTop;b.innerHTML=menuHTML();b.scrollTop=top;
+/* Solo se reconstruye si algo cambió: rehacerlo reinicia todas las animaciones y la GPU repinta todo (CPU). */
+function render(){const b=$("#flBox");if(!b)return;const h=menuHTML();if(h===b._h&&b.firstChild)return;b._h=h;const top=b.scrollTop;b.innerHTML=h;b.scrollTop=top;
   const x=b.querySelector("[data-close]");if(x)x.onclick=()=>$("#dFlame").classList.remove("on");
   b.querySelector("#flAll").onchange=async e=>{await save({bgAll:e.target.checked})}}
 async function save(patch){const P_=P();Object.assign(P_.S().config,patch);apply();render();const r=await P_.call("set_config",patch);if(r)P_.S().config=r.config;apply();render()}
