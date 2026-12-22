@@ -11,7 +11,7 @@ fl_flame_of:"Llama {n}",fl_bgall:"Aplicar a toda la app",fl_bgall_d:"El fondo cu
 fl_c_classic:"Clásica",fl_c_amber:"Ámbar",fl_c_blue:"Azul",fl_c_green:"Verde",fl_c_purple:"Morada",fl_c_pink:"Rosa",fl_c_gold:"Dorada",fl_c_cosmic:"Cósmica",fl_c_galaxy:"Galaxia",
 fl_c_classic_f:"clásica",fl_c_amber_f:"ámbar",fl_c_blue_f:"azul",fl_c_green_f:"verde",fl_c_purple_f:"morada",fl_c_pink_f:"rosa",fl_c_gold_f:"dorada",fl_c_cosmic_f:"cósmica",fl_c_galaxy_f:"galaxia",
 fl_e_sparks:"Chispas",fl_e_sparks_d:"Partículas que suben",fl_e_halo:"Halo",fl_e_halo_d:"Brillo pulsante",fl_e_aura:"Aura",fl_e_aura_d:"Anillos de energía",fl_e_embers:"Lluvia de brasas",fl_e_embers_d:"Cae por la tarjeta",fl_e_glow:"Resplandor",fl_e_glow_d:"Destello suave de luz",
-fl_b_normal:"Normal",fl_b_embers:"Brasas",fl_b_night:"Noche",fl_b_fireflies:"Luciérnagas",fl_b_galaxy:"Galaxia",fl_b_nebula:"Nebulosa",fl_b_petals:"Pétalos",fl_b_golddust:"Polvo de oro",fl_b_aurora:"Aurora",fl_bg_of:"fondo {n}",
+fl_b_normal:"Normal",fl_b_embers:"Brasas",fl_b_night:"Noche",fl_b_fireflies:"Luciérnagas",fl_b_galaxy:"Galaxia",
 fl_m7:"1 semana",fl_m30:"1 mes",fl_m100:"100 días",fl_m365:"1 año",fl_unlocked_t:"¡Desbloqueaste algo nuevo!",
 /* Avanzado */
 adv_stats_t:"Estadísticas de uso",adv_stats_d:"Todo se calcula en tu PC. Nada se envía a internet.",adv_share:"Compartir resumen",
@@ -38,7 +38,7 @@ fl_flame_of:"{n} flame",fl_bgall:"Apply to the whole app",fl_bgall_d:"The backgr
 fl_c_classic:"Classic",fl_c_amber:"Amber",fl_c_blue:"Blue",fl_c_green:"Green",fl_c_purple:"Purple",fl_c_pink:"Pink",fl_c_gold:"Golden",fl_c_cosmic:"Cosmic",fl_c_galaxy:"Galaxy",
 fl_c_classic_f:"Classic",fl_c_amber_f:"Amber",fl_c_blue_f:"Blue",fl_c_green_f:"Green",fl_c_purple_f:"Purple",fl_c_pink_f:"Pink",fl_c_gold_f:"Golden",fl_c_cosmic_f:"Cosmic",fl_c_galaxy_f:"Galaxy",
 fl_e_sparks:"Sparks",fl_e_sparks_d:"Particles that rise",fl_e_halo:"Halo",fl_e_halo_d:"Pulsing glow",fl_e_aura:"Aura",fl_e_aura_d:"Rings of energy",fl_e_embers:"Ember rain",fl_e_embers_d:"Falls across the card",fl_e_glow:"Radiance",fl_e_glow_d:"Soft flash of light",
-fl_b_normal:"Normal",fl_b_embers:"Embers",fl_b_night:"Night",fl_b_fireflies:"Fireflies",fl_b_galaxy:"Galaxy",fl_b_nebula:"Nebula",fl_b_petals:"Petals",fl_b_golddust:"Gold dust",fl_b_aurora:"Aurora",fl_bg_of:"{n} background",
+fl_b_normal:"Normal",fl_b_embers:"Embers",fl_b_night:"Night",fl_b_fireflies:"Fireflies",fl_b_galaxy:"Galaxy",
 fl_m7:"1 week",fl_m30:"1 month",fl_m100:"100 days",fl_m365:"1 year",fl_unlocked_t:"You unlocked something new!",
 adv_stats_t:"Usage stats",adv_stats_d:"Everything is calculated on your PC. Nothing is sent to the internet.",adv_share:"Share summary",
 us_presence:"Active presence",us_games:"Games played",us_songs:"Songs",us_streak:"Streak",us_vs_prev:"{p} vs. previous period",us_sessions_n:"{n} different games",us_plays_lead:"{a} leads",us_plays_n:"{n} plays",us_streak_d:"showing presence",
