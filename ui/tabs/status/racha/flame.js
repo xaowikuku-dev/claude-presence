@@ -38,7 +38,7 @@ function flameSVG(col,uid,locked){const c=col.c,g=col.id==="galaxy";
 /* Fondos: muchas partículas (más en la app entera) y ritmo vivo. Posiciones repartidas con la proporción áurea. */
 const gx=i=>(i*61.803+7)%97,gy=i=>(i*38.197+11)%95;
 const stars=(n,cls)=>Array.from({length:n},(_,i)=>`<b class="st${cls||""}" style="left:${gx(i)}%;top:${gy(i)}%;animation-delay:${-(i*.37)%3}s;animation-duration:${1.8+i%4*.5}s;${i%5===0?"width:3px;height:3px":""}"></b>`).join("");
-function bgLayer(kind,n){if(kind==="normal")return"";const big=n>20,N=k=>big?k*3:k;let h="";
+function bgLayer(kind,n){if(kind==="normal")return"";const big=n>20,N=k=>big?k*2:Math.ceil(k/2);  /* toda la app ×2; miniaturas del menú, la mitad (CPU) */let h="";
   if(kind==="night")h=stars(N(16));
   /* Galaxia: salto a alta velocidad por el espacio. Estrellas que salen del centro y se estiran en rayos (morado, rosa, verde). */
   if(kind==="galaxy")h=stars(N(8))+'<u class="hs-glow"></u>'+Array.from({length:N(22)},(_,i)=>`<b class="wp" style="--a:${Math.round(i*137.5)%360}deg;animation-delay:${-(i*.11)%1.6}s;animation-duration:${.9+i%5*.22}s;--c:${["#fff","#c084fc","#f472b6","#5eead4"][i%4]}"></b>`).join("");

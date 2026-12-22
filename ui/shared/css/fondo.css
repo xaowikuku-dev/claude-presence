@@ -2,46 +2,43 @@
 .app{position:relative;z-index:1}
 #appBg{position:fixed;inset:0;z-index:0;pointer-events:none;overflow:hidden}
 #appBg .bgl{opacity:0;transition:opacity 1.1s ease}#appBg .bgl.on{opacity:1}
-#appBg .bgl:not(.on),#appBg .bgl:not(.on) *{animation-play-state:paused}
+#appBg .bgl:not(.on),#appBg .bgl:not(.on) *{animation-play-state:paused}#appBg .bgl:not(.on)::after{display:none}
 .bgl{position:absolute;inset:0;overflow:hidden}
 .bgl-embers{background:radial-gradient(120% 90% at 50% 130%,#a2431799,transparent 62%),linear-gradient(180deg,#26160f,#1b1513)}
 .bgl-night{background:linear-gradient(180deg,#0a0f2e,#14275f)}
 .bgl-fireflies{background:radial-gradient(90% 70% at 50% 110%,#1d4a2a88,transparent 65%),linear-gradient(180deg,#0a171c,#0f2420)}
 .bgl .st{position:absolute;width:2px;height:2px;border-radius:50%;background:#fff;animation:twk 3.6s ease-in-out infinite}
-.bgl .ff{position:absolute;width:5px;height:5px;border-radius:50%;background:#e8ff7a;box-shadow:0 0 10px 3px #c6ff5a77;animation:ffl 8s ease-in-out infinite}
-.bgl .eb{position:absolute;bottom:-8px;width:4px;height:4px;border-radius:50%;background:#ff8a3d;box-shadow:0 0 7px #ff6a1a;opacity:0;animation:ebup 6s linear infinite}
+.bgl .ff{position:absolute;width:14px;height:14px;border-radius:50%;background:radial-gradient(circle,#f4ffb0 0 2px,#c6ff5a88 3px,transparent 7px);animation:ffl 8s ease-in-out infinite}
+.bgl .eb{position:absolute;bottom:-8px;width:12px;height:12px;border-radius:50%;background:radial-gradient(circle,#ffb27a 0 1.5px,#ff6a1acc 2.5px,transparent 6px);opacity:0;animation:ebup 6s linear infinite}
 .bgl-nebula{background:radial-gradient(70% 60% at 25% 30%,#7c3aed88,transparent 65%),radial-gradient(60% 60% at 80% 75%,#c026d366,transparent 65%),linear-gradient(180deg,#120a26,#1d0f3a)}
 .bgl-petals{background:radial-gradient(90% 70% at 50% 115%,#db277766,transparent 65%),linear-gradient(180deg,#1f0d18,#2a1222)}
 .bgl-golddust{background:radial-gradient(100% 80% at 50% 120%,#b4830f88,transparent 62%),linear-gradient(180deg,#1a150a,#241c0c)}
 .bgl-aurora{background:linear-gradient(180deg,#05101f,#0c1838)}
 .bgl .neb{position:absolute;inset:-20%;background:radial-gradient(40% 35% at 40% 45%,#a855f744,transparent 70%);animation:nebd 7s ease-in-out infinite alternate}.bgl .neb.n2{background:radial-gradient(35% 30% at 62% 58%,#ec489933,transparent 70%);animation-duration:9s;animation-direction:alternate-reverse}
-.bgl .pt{position:absolute;top:-10px;width:7px;height:5px;border-radius:70% 0 70% 0;background:#ff9ec8;box-shadow:0 0 5px #ff5fa255;opacity:0;animation:ptfall 9s linear infinite}
-.bgl .gd{position:absolute;bottom:-6px;width:3px;height:3px;border-radius:50%;background:#ffe066;box-shadow:0 0 6px 1px #ffc800aa;opacity:0;animation:gdup 5s ease-in infinite}
+.bgl .pt{position:absolute;top:-10px;width:7px;height:5px;border-radius:70% 0 70% 0;background:#ff9ec8;opacity:0;animation:ptfall 9s linear infinite}
+.bgl .gd{position:absolute;bottom:-6px;width:10px;height:10px;border-radius:50%;background:radial-gradient(circle,#fff3a3 0 1.5px,#ffc800aa 2.5px,transparent 5px);opacity:0;animation:gdup 5s ease-in infinite}
 .bgl .au{position:absolute;left:-30%;right:-30%;top:8%;height:38%;border-radius:50%;background:linear-gradient(90deg,transparent,#22d3ee55,#6366f166,#22d3ee44,transparent);filter:blur(14px);animation:auw 2.2s ease-in-out infinite alternate}.bgl .au.a2{top:22%;height:30%;background:linear-gradient(90deg,transparent,#818cf855,#2dd4bf44,transparent);animation-duration:2.8s;animation-direction:alternate-reverse}.bgl .au.a3{top:36%;height:22%;opacity:.6;animation-duration:3.6s}
 @keyframes nebd{0%{transform:translate(0,0) scale(1)}100%{transform:translate(6%,-4%) scale(1.12)}}
 @keyframes ptfall{0%{transform:translate(0,0) rotate(0);opacity:0}8%{opacity:.95}100%{transform:translate(-50px,min(320px,85vh)) rotate(420deg);opacity:0}}
 @keyframes gdup{0%{transform:translateY(0);opacity:0}15%{opacity:1}100%{transform:translate(-10px,max(-260px,-70vh));opacity:0}}
 @keyframes auw{0%{transform:translateX(-6%) skewY(-4deg)}100%{transform:translateX(6%) skewY(4deg)}}
 /* Galaxia = salto a alta velocidad (solo morado, rosa y verde) */
-.bgl-galaxy{container-type:size;background:radial-gradient(40% 40% at 50% 50%,#7c3aed55,transparent 70%),radial-gradient(70% 60% at 20% 80%,#db277733,transparent 65%),radial-gradient(70% 60% at 85% 20%,#14b8a633,transparent 65%),#07040f;animation:hsfl 2.6s steps(1,end) infinite}
+.bgl-galaxy{container-type:size;background:radial-gradient(40% 40% at 50% 50%,#7c3aed55,transparent 70%),radial-gradient(70% 60% at 20% 80%,#db277733,transparent 65%),radial-gradient(70% 60% at 85% 20%,#14b8a633,transparent 65%),#07040f;}
 .bgl .hs-glow{position:absolute;left:50%;top:50%;width:40cqmin;height:40cqmin;translate:-50% -50%;border-radius:50%;background:radial-gradient(circle,#ffffffaa,#c084fc66 25%,#f472b633 50%,transparent 72%);filter:blur(8px);animation:hsglow 1.3s ease-in-out infinite}
 .bgl .wp{position:absolute;left:50%;top:50%;width:22px;height:2px;margin-top:-1px;border-radius:2px;background:linear-gradient(90deg,transparent,var(--c));box-shadow:0 0 4px var(--c);transform-origin:0 50%;opacity:0;animation:hsout 1.2s cubic-bezier(.7,0,1,.6) infinite}
 @keyframes hsout{0%{transform:rotate(var(--a)) translateX(3cqmin) scaleX(.15);opacity:0}20%{opacity:1}100%{transform:rotate(var(--a)) translateX(78cqmax) scaleX(7);opacity:.9}}
 @keyframes hsglow{0%,100%{scale:1;background:radial-gradient(circle,#ffffffaa,#c084fc66 25%,#f472b633 50%,transparent 72%)}33%{scale:1.25;background:radial-gradient(circle,#ffffffcc,#f472b677 25%,#c084fc33 50%,transparent 72%)}66%{scale:1.1;background:radial-gradient(circle,#ffffffaa,#5eead466 25%,#c084fc33 50%,transparent 72%)}}
-@keyframes hsfl{0%{filter:brightness(1)}40%{filter:brightness(1.45)}44%{filter:brightness(.9)}70%{filter:brightness(1.25)}74%{filter:brightness(1)}}
 /* Polvo de oro y Aurora: versión agresiva */
-.bgl-golddust{animation:gdfl 2.2s steps(1,end) infinite}
-.bgl .gd.big{width:5px;height:5px;box-shadow:0 0 10px 3px #ffc800cc}
+
+.bgl .gd.big{width:16px;height:16px;background:radial-gradient(circle,#fff8d6 0 2.5px,#ffc800cc 4px,transparent 8px)}
 .bgl .gd-glow{position:absolute;left:-10%;right:-10%;bottom:-30%;height:70%;border-radius:50%;background:radial-gradient(closest-side,#ffc80077,#ff9f1a33,transparent);filter:blur(10px);animation:gdg 1.3s ease-in-out infinite}
 .bgl .glint{position:absolute;width:10px;height:10px;background:#fff8d6;clip-path:polygon(50% 0,60% 40%,100% 50%,60% 60%,50% 100%,40% 60%,0 50%,40% 40%);filter:drop-shadow(0 0 4px #ffc800);opacity:0;animation:glnt 2.4s ease-in-out infinite}
 @keyframes gdg{0%,100%{opacity:.6;scale:1}50%{opacity:1;scale:1.12}}
 @keyframes glnt{0%,70%,100%{opacity:0;transform:scale(.2) rotate(0)}80%{opacity:1;transform:scale(1.3) rotate(45deg)}90%{opacity:.3;transform:scale(.6) rotate(90deg)}}
-@keyframes gdfl{0%{filter:brightness(1)}35%{filter:brightness(1.4)}39%{filter:brightness(.95)}70%{filter:brightness(1.25)}73%{filter:brightness(1)}}
-.bgl-aurora{animation:aufl 2.4s steps(1,end) infinite}
+
 .bgl .au.a4{top:0;height:46%;opacity:.8;background:linear-gradient(90deg,transparent,#2dd4bf66,#a5b4fc55,#22d3ee66,transparent);animation-duration:3s}
 .bgl .cur{position:absolute;top:-5%;width:3%;height:60%;background:linear-gradient(180deg,#22d3ee00,#22d3ee88,#818cf855,transparent);filter:blur(3px);opacity:0;animation:curf 1.6s ease-in-out infinite}
 @keyframes curf{0%,100%{opacity:0;transform:scaleY(.6) translateX(0)}40%{opacity:1;transform:scaleY(1.1) translateX(8px)}60%{opacity:.4;transform:scaleY(.9) translateX(-6px)}}
-@keyframes aufl{0%{filter:brightness(1) hue-rotate(0)}30%{filter:brightness(1.45) hue-rotate(-15deg)}33%{filter:brightness(.95) hue-rotate(0)}65%{filter:brightness(1.3) hue-rotate(15deg)}68%{filter:brightness(1)}}
 @keyframes twk{0%,100%{opacity:.25}50%{opacity:1}}
 @keyframes ffl{0%,100%{transform:translate(0,0);opacity:.2}25%{opacity:1}50%{transform:translate(40px,-30px);opacity:.35}75%{transform:translate(-26px,-46px);opacity:1}}
 @keyframes ebup{0%{transform:translateY(0);opacity:0}10%{opacity:.9}100%{transform:translate(18px,max(-300px,-75vh));opacity:0}}
@@ -49,3 +46,15 @@ html[data-bgall="1"] .card,html[data-bgall="1"] .conn,html[data-bgall="1"] .draw
 html[data-bgall="1"] header{background:color-mix(in srgb,var(--bg) 35%,transparent);backdrop-filter:blur(8px)}
 html[data-bgall="1"] .prlist,html[data-bgall="1"] .sk-week{background:color-mix(in srgb,var(--panel2) 55%,transparent)}
 .card{transition:border-color .2s,background .9s ease}
+/* Rendimiento: los destellos son una capa blanca que cambia de opacidad (lo mueve la GPU sin repintar),
+   no un filter sobre toda la pantalla. Las partículas van en su propia capa. */
+.bgl-galaxy::after,.bgl-golddust::after,.bgl-aurora::after{content:"";position:absolute;inset:0;pointer-events:none;opacity:0;will-change:opacity}
+.bgl-galaxy::after{background:#f5e8ff;animation:bgflash 2.6s steps(1,end) infinite}
+.bgl-golddust::after{background:#fff4cc;animation:bgflash 2.2s steps(1,end) infinite}
+.bgl-aurora::after{background:#d9fbff;animation:bgflash 2.4s steps(1,end) infinite}
+@keyframes bgflash{0%{opacity:0}35%{opacity:.09}39%{opacity:0}70%{opacity:.06}73%{opacity:0}}
+.bgl b,.bgl u{will-change:transform,opacity}
+/* Con un diálogo abierto (p. ej. el menú «Tu llama») lo de detrás se pausa: el desenfoque del diálogo no repinta cada fotograma */
+html:has(.dialog.on) #appBg *,html:has(.dialog.on) #appBg .bgl,html:has(.dialog.on) .app *:not(.dialog.on *){animation-play-state:paused!important}
+/* El menú «Tu llama» sin desenfoque de fondo: el desenfoque se recalcula en cada fotograma */
+#dFlame{backdrop-filter:none;background:#000b}
