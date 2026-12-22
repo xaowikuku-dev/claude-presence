@@ -27,6 +27,7 @@ from core.config import DEFAULT_CLIENT_ID, Config, data_dir
 from core.counter import Counter
 from core.diagnostics import build_report
 from core.service import Service
+from core.sounds import Notifier
 
 FROZEN = bool(getattr(sys, "frozen", False))
 
@@ -59,6 +60,7 @@ class Api:
         self._quitting = False
         self._on_quit = None
         self._update = None
+        self._sounds = None
         self._update_checked = False        # ya se consultó GitHub con éxito en esta sesión
         self._updating = False
 
@@ -107,6 +109,11 @@ class Api:
             self._service.clear_presence("paused", disconnect=True)
         self._service.refresh()
         return cfg["enabled"]
+
+    def test_sound(self, name="unlock"):
+        if self._sounds:
+            self._sounds.play(name, force=True)
+        return True
 
     def preview(self, patch):
         return self._service.preview(patch)
@@ -243,6 +250,8 @@ class Api:
     def check_update(self):
         r = system.check_update(UPDATE_REPO, APP_VERSION)
         self._update = r if r.get("ok") and r.get("newer") else None
+        if self._update and self._sounds:
+            self._sounds.update_available(r.get("latest"))
         if r.get("ok"):
             self._update_checked = True
         r["canInstall"] = FROZEN
@@ -420,7 +429,10 @@ def main():
     service = Service(cfg)
     counter = Counter(cfg, service, APP_VERSION)
     api = Api(cfg, service, counter)
+    sounds = Notifier(cfg, service, res("sonidos"))
+    api._sounds = sounds
     service.start()
+    sounds.start()
     counter.start()
 
     start_hidden = start_hidden and bool(cfg.get("startMinimized"))

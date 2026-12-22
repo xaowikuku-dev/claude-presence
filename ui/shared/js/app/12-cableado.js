@@ -11,6 +11,8 @@ function wire(){wireGames();
   $("#oLang").onclick=e=>e.target.dataset.v&&setUi({lang:e.target.dataset.v});
   $("#oScale").onclick=e=>e.target.dataset.v&&setUi({scale:e.target.dataset.v});
   $("#oTheme").onclick=e=>{const b=e.target.closest("[data-v]");b&&setUi({theme:b.dataset.v})};
+  {const b=$("#btnSndTest");if(b)b.onclick=()=>api&&api.test_sound("unlock");
+   const v=$("#sndVol");if(v)v.addEventListener("change",()=>setTimeout(()=>api&&api.test_sound("on"),450))}  /* al soltar el volumen, suena una muestra */
   $("#oMotion").onclick=e=>e.target.dataset.v&&setUi({motion:e.target.dataset.v});
   $("#btnHelp").onclick=tutStart;$("#btnTut").onclick=tutStart;
   $("#tutNext").onclick=()=>{if(ti>=t("tut").length-1)tutEnd();else{ti++;tutShow()}};$("#tutPrev").onclick=()=>{ti=Math.max(0,ti-1);tutShow()};$("#tutSkip").onclick=tutEnd;

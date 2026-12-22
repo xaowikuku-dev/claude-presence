@@ -42,7 +42,7 @@ cid:"Application ID de Discord",cid_d:"Vacío = usa el de la app. No necesitas c
 extra:"Carpetas extra de transcripts",extra_d:"Separadas por ;",
 set_t:"Ajustes",lang:"Idioma",size:"Tamaño",theme:"Tema",motion:"Movimiento",m_full:"Completo",m_red:"Reducido",
 th_gray:"Gris",th_oled:"Negro OLED",th_slate:"Azul noche",th_warm:"Cálido",
-sys:"Sistema",autostart:"Iniciar con Windows",min_start:"Iniciar minimizado en la bandeja",close_tray:"Al cerrar, seguir en la bandeja",chk_upd:"Buscar actualizaciones",
+sys:"Sistema",snd:"Sonidos de aviso",snd_d:"Versión nueva, color o fondo desbloqueado, día de racha, Discord desconectado y mostrar/ocultar actividad. Suenan aunque la ventana esté cerrada.",snd_test:"Probar",snd_pack:"Estilo de sonido",snd_vol:"Volumen",snd_bell:"Campanitas",snd_soft:"Suave",snd_retro:"Retro 8 bits",snd_crystal:"Cristal",autostart:"Iniciar con Windows",min_start:"Iniciar minimizado en la bandeja",close_tray:"Al cerrar, seguir en la bandeja",chk_upd:"Buscar actualizaciones",
 tut_again:"Ver tutorial otra vez",data_folder:"Abrir carpeta de datos",reset:"Restablecer configuración",reset_q:"¿Restablecer toda la configuración? Se conserva tu Application ID.",
 about:"Acerca de",other_t:"Otros proyectos",fl_d:"El registro de tus seguidores de Instagram: quién te siguió, quién se fue y quién cambió de @. Gratis y de código abierto.",fl_get:"Descargar",version:"Versión",repo:"Código en GitHub",disclaimer:"FreePresence no está afiliada a Anthropic ni a Discord. «Claude» es marca de Anthropic.",
 upd_new:"Hay una versión nueva",upd_get:"Descargar",upd_ok:"Ya tienes la última versión",upd_fail:"No se pudo comprobar",check:"Buscar ahora",
@@ -105,7 +105,7 @@ cid:"Discord Application ID",cid_d:"Empty = the app's own. You don't need your o
 extra:"Extra transcript folders",extra_d:"Separated by ;",
 set_t:"Settings",lang:"Language",size:"Size",theme:"Theme",motion:"Motion",m_full:"Full",m_red:"Reduced",
 th_gray:"Gray",th_oled:"OLED black",th_slate:"Night blue",th_warm:"Warm",
-sys:"System",autostart:"Start with Windows",min_start:"Start minimized to tray",close_tray:"Keep running in tray on close",chk_upd:"Check for updates",
+sys:"System",snd:"Notification sounds",snd_d:"New version, color or background unlocked, streak day, Discord disconnected and show/hide activity. They play even with the window closed.",snd_test:"Test",snd_pack:"Sound style",snd_vol:"Volume",snd_bell:"Chimes",snd_soft:"Soft",snd_retro:"Retro 8-bit",snd_crystal:"Crystal",autostart:"Start with Windows",min_start:"Start minimized to tray",close_tray:"Keep running in tray on close",chk_upd:"Check for updates",
 tut_again:"Replay tutorial",data_folder:"Open data folder",reset:"Reset settings",reset_q:"Reset all settings? Your Application ID is kept.",
 about:"About",other_t:"Other projects",fl_d:"A log of your Instagram followers: who followed you, who left and who changed their @. Free and open source.",fl_get:"Download",version:"Version",repo:"Code on GitHub",disclaimer:"FreePresence is not affiliated with Anthropic or Discord. “Claude” is a trademark of Anthropic.",
 upd_new:"A new version is available",upd_get:"Download",upd_ok:"You're up to date",upd_fail:"Couldn't check",check:"Check now",
@@ -495,7 +495,8 @@ function bindFields(){$$("[data-k]").forEach(el=>{const k=el.dataset.k,v=S.confi
   if(el.type==="checkbox")el.checked=!!v;else el.value=v??""});}
 function formValues(){const o={};$$("[data-k]").forEach(el=>{const k=el.dataset.k;
   o[k]=el.type==="checkbox"?el.checked:(el.dataset.num?Number(el.value):el.value)});return o}
-function onEdit(e){const k0=e&&e.target&&e.target.dataset.k,hk=k0==="onlineCounter",gt=k0==="showGameTotal";clearTimeout(saveTimer);saveTimer=setTimeout(async()=>{const r=await call("set_config",formValues());if(r)S.config=r.config;schedulePreview();if(hk)loadHours();if(gt)loadGameStats(true)},350);schedulePreview()}
+/* Los ajustes de sonido no cambian lo que muestra Discord: no rehacen la vista previa (que elige ejemplos al azar). */
+function onEdit(e){const k0=e&&e.target&&e.target.dataset.k,hk=k0==="onlineCounter",gt=k0==="showGameTotal",pv=!/^sound/.test(k0||"");clearTimeout(saveTimer);saveTimer=setTimeout(async()=>{const r=await call("set_config",formValues());if(r)S.config=r.config;if(pv)schedulePreview();if(hk)loadHours();if(gt)loadGameStats(true)},350);if(pv)schedulePreview()}
 function schedulePreview(){clearTimeout(pvTimer);pvTimer=setTimeout(renderPreview,120)}
 function assetUrl(){return null}
 /* Vista previa viva: con nada que mostrar, alterna (con desvanecido) ejemplos reales: tus juegos con logo y horas, tu última canción */
@@ -764,6 +765,8 @@ function wire(){wireGames();
   $("#oLang").onclick=e=>e.target.dataset.v&&setUi({lang:e.target.dataset.v});
   $("#oScale").onclick=e=>e.target.dataset.v&&setUi({scale:e.target.dataset.v});
   $("#oTheme").onclick=e=>{const b=e.target.closest("[data-v]");b&&setUi({theme:b.dataset.v})};
+  {const b=$("#btnSndTest");if(b)b.onclick=()=>api&&api.test_sound("unlock");
+   const v=$("#sndVol");if(v)v.addEventListener("change",()=>setTimeout(()=>api&&api.test_sound("on"),450))}  /* al soltar el volumen, suena una muestra */
   $("#oMotion").onclick=e=>e.target.dataset.v&&setUi({motion:e.target.dataset.v});
   $("#btnHelp").onclick=tutStart;$("#btnTut").onclick=tutStart;
   $("#tutNext").onclick=()=>{if(ti>=t("tut").length-1)tutEnd();else{ti++;tutShow()}};$("#tutPrev").onclick=()=>{ti=Math.max(0,ti-1);tutShow()};$("#tutSkip").onclick=tutEnd;

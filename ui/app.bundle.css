@@ -170,6 +170,9 @@ details.fold>summary:hover h3{color:var(--main-hi)}
 .glist .gr{display:flex;flex-direction:column;align-items:flex-end;gap:1px;flex:none;text-align:right}
 .glist .gst{font-size:12.5px;font-weight:700;color:#9fc6ff}
 .glist .gi.round{border-radius:50%}.glist.big .gi.cov{border-radius:8px}.glist .gi.cov svg{width:18px;height:18px}
+
+/* Volumen de sonidos: sin contorno al hacer clic (sí con teclado) ni selección al hacer doble clic */
+#sndVol{accent-color:var(--acc,#e0a05f);user-select:none;cursor:pointer;border:0;background:transparent;padding:0;box-shadow:none}#sndVol:focus{box-shadow:none;border:0}#sndVol:focus:not(:focus-visible){outline:none}
 /* ===== v1.7.0: Tu llama, fondos, Avanzado, Compartir resumen ===== */
 .app{position:relative;z-index:1}
 #appBg{position:fixed;inset:0;z-index:0;pointer-events:none;overflow:hidden}

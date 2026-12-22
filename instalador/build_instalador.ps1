@@ -33,7 +33,7 @@ Write-Host 'PyInstaller...'
 python -m PyInstaller --noconfirm --clean --windowed --name FreePresence `
   --icon "$root\icono\icono.ico" `
   --add-data "$root\ui\index.html;ui" --add-data "$root\ui\app.bundle.css;ui" --add-data "$root\ui\app.bundle.js;ui" `
-  --add-data "$root\ui\blank.html;ui" --add-data "$root\ui\img;ui\img" --add-data "$root\icono;icono" `
+  --add-data "$root\ui\blank.html;ui" --add-data "$root\ui\img;ui\img" --add-data "$root\icono;icono" --add-data "$root\sonidos;sonidos" `
   --distpath "$root\build\dist" --workpath "$root\build\work" --specpath "$root\build" `
   --hidden-import pystray._win32 --collect-submodules winsdk `
   --exclude-module tkinter --exclude-module matplotlib --exclude-module numpy `

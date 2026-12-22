@@ -91,6 +91,11 @@ DEFAULTS = {
     "dndFrom": "00:00",
     "dndTo": "07:00",
     "gamePrivacy": {},              # privacidad por juego: {nombre en minúsculas: "anon" (Jugando sin nombre) | "hide" (no mostrar)}
+    "sounds": True,                 # sonidos de aviso (versión nueva, desbloqueos, racha, Discord, mostrar/ocultar)
+    "soundPack": "bell",            # estilo de los sonidos: bell (campanitas) | soft | retro | crystal
+    "soundVolume": 45,              # volumen de los sonidos, 0-100
+    "soundsDay": 0,                 # días de racha ya avisados (para no repetir el sonido de desbloqueo)
+    "soundsUpdate": "",             # última versión nueva ya avisada
     "autoPerformance": True,        # si la app gasta mucha CPU, pasa sola a «Rendimiento»: revisa mucho más espaciado
     "batterySaver": True,           # con batería baja y sin cargador, el escaneo pasa a «Ahorro» (15 s)
     "usageRange": "week",           # periodo de «Estadísticas de uso»: today | week | month | year | total
@@ -120,10 +125,11 @@ ENUMS = {"gameRange": ("today", "3d", "week", "month", "year", "total"),
          "usageRange": ("today", "week", "month", "year", "total"),
          "flameColor": ("classic", "amber", "blue", "green", "purple", "pink", "gold", "cosmic", "galaxy"),
          "flameEffect": ("sparks", "halo", "aura", "embers", "glow"),
+         "soundPack": ("bell", "soft", "retro", "crystal"),
          "cardBg": ("normal", "embers", "night", "fireflies", "nebula", "petals", "golddust", "aurora", "galaxy")}
 _HHMM = re.compile(r"^([01]\d|2[0-3]):[0-5]\d$")
 
-LIMITS = {"updateSeconds": (2, 120), "livenessSeconds": (1, 60), "idleSeconds": (5, 900)}
+LIMITS = {"soundVolume": (0, 100), "updateSeconds": (2, 120), "livenessSeconds": (1, 60), "idleSeconds": (5, 900)}
 
 
 def data_dir() -> Path:

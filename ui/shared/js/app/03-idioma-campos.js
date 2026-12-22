@@ -12,5 +12,6 @@ function bindFields(){$$("[data-k]").forEach(el=>{const k=el.dataset.k,v=S.confi
   if(el.type==="checkbox")el.checked=!!v;else el.value=v??""});}
 function formValues(){const o={};$$("[data-k]").forEach(el=>{const k=el.dataset.k;
   o[k]=el.type==="checkbox"?el.checked:(el.dataset.num?Number(el.value):el.value)});return o}
-function onEdit(e){const k0=e&&e.target&&e.target.dataset.k,hk=k0==="onlineCounter",gt=k0==="showGameTotal";clearTimeout(saveTimer);saveTimer=setTimeout(async()=>{const r=await call("set_config",formValues());if(r)S.config=r.config;schedulePreview();if(hk)loadHours();if(gt)loadGameStats(true)},350);schedulePreview()}
+/* Los ajustes de sonido no cambian lo que muestra Discord: no rehacen la vista previa (que elige ejemplos al azar). */
+function onEdit(e){const k0=e&&e.target&&e.target.dataset.k,hk=k0==="onlineCounter",gt=k0==="showGameTotal",pv=!/^sound/.test(k0||"");clearTimeout(saveTimer);saveTimer=setTimeout(async()=>{const r=await call("set_config",formValues());if(r)S.config=r.config;if(pv)schedulePreview();if(hk)loadHours();if(gt)loadGameStats(true)},350);if(pv)schedulePreview()}
 function schedulePreview(){clearTimeout(pvTimer);pvTimer=setTimeout(renderPreview,120)}
