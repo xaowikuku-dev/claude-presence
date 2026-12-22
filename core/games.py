@@ -16,6 +16,8 @@ from pathlib import Path
 
 import psutil
 
+from . import procs as procs_mod
+
 from . import epic as epic_mod
 
 UA = {"User-Agent": "FreePresence"}
@@ -189,17 +191,20 @@ class Games:
         theirs = None
         try:
             visible = visible_window_pids()   # None = no se pudo saber: no se filtra
-            for p in psutil.process_iter(["name", "exe"]):
-                info = p.info
-                m = match_process(idx, info.get("name"), info.get("exe") or "")
+            snap = procs_mod.snapshot()
+            procs_mod.prune(snap)
+            for pid, _pp, pname in snap:
+                # Solo se abre (y se guarda en caché) la ruta de los procesos que pueden ser un juego.
+                exe = procs_mod.exe_of(pid, pname) if (epic or (pname or "").lower() in idx) else ""
+                m = match_process(idx, pname, exe)
                 if not m and epic:
-                    m = self._match_epic(epic, info.get("exe") or "")
+                    m = self._match_epic(epic, exe)
                 if not m:
                     continue
                 # Procesos en segundo plano (Roblox con --launch-to-tray, lanzadores) no son "jugar".
-                if visible is not None and p.pid not in visible:
+                if visible is not None and pid not in visible:
                     continue
-                theirs = (m, exe_base(info.get("name")))
+                theirs = (m, exe_base(pname))
                 break
         except Exception:
             return None

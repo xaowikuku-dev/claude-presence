@@ -15,8 +15,8 @@ DETECTABLE = [
 
 def fake_procs(monkeypatch, procs, visible=None):
     """procs: [(pid, nombre)]. visible: pids con ventana (None = todos)."""
-    objs = [types.SimpleNamespace(pid=pid, info={"name": n, "exe": "C:/x/" + n}) for pid, n in procs]
-    monkeypatch.setattr(games_mod.psutil, "process_iter", lambda attrs=None: iter(objs))
+    monkeypatch.setattr(games_mod.procs_mod, "snapshot", lambda: [(pid, 0, n) for pid, n in procs])
+    monkeypatch.setattr(games_mod.procs_mod, "exe_of", lambda pid, name="": "C:/x/" + name)
     monkeypatch.setattr(games_mod, "visible_window_pids", lambda: visible)
 
 

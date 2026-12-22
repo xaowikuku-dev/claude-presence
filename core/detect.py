@@ -8,6 +8,8 @@ from pathlib import Path
 
 import psutil
 
+from . import procs as procs_mod
+
 GRACE = 10          # segundos que se tolera actividad reciente sin proceso (Claude recién cerrado)
 BROWSERS = {"chrome", "msedge", "firefox", "brave", "opera", "vivaldi", "arc"}
 _CLI_RE = re.compile(r"claude-code|\\\.local\\bin\\|\\\.claude\\|node_modules|\\npm\\", re.I)
@@ -233,11 +235,17 @@ class Detector:
 
     # ---- procesos ----
     def process_state(self, cfg: dict) -> ProcState:
+        snap = procs_mod.snapshot()
+        procs_mod.prune(snap)
         procs = []
-        for p in psutil.process_iter(["pid", "ppid", "name", "exe", "cmdline"]):
-            i = p.info
-            procs.append((i["pid"], i.get("ppid") or 0, i.get("name") or "", i.get("exe") or "",
-                          i.get("cmdline") or []))
+        for pid, ppid, name in snap:
+            short = _short(name)
+            path, cmd = "", []
+            if short.startswith("claude") and not short.startswith(("claudepresence",)):
+                path = procs_mod.exe_of(pid, name)               # solo los procesos que importan se abren
+            elif short == "node":
+                cmd = procs_mod.cmdline_of(pid)
+            procs.append((pid, ppid, name, path, cmd))
         ps = classify(procs, window_list(), cfg)
         if ps.alive:
             self.last_alive_ts = time.time()
