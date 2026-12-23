@@ -80,7 +80,3 @@
 .gburst b{position:absolute;left:50%;top:62%;width:4px;height:4px;margin:-2px;border-radius:50%;background:#ffe066;box-shadow:0 0 7px 2px #ffc800;opacity:0;animation:obur 1s cubic-bezier(.2,.7,.4,1) infinite}
 .gburst b.sx{width:9px;height:9px;margin:-4.5px;border-radius:0;background:#fff8d6;clip-path:polygon(50% 0,62% 38%,100% 50%,62% 62%,50% 100%,38% 62%,0 50%,38% 38%);box-shadow:none}
 @keyframes obur{0%{transform:rotate(var(--a)) translateY(-14px) scale(.4);opacity:0}15%{opacity:1}100%{transform:rotate(var(--a)) translateY(-78px) scale(1.1) rotate(90deg);opacity:0}}
-/* Sin animaciones de llamas ni fondos en ningún sitio (pedido de Williams): tarjeta de Racha y fondo de toda la app quietos.
-   Para reactivarlas, borrar esta regla. */
-/* Solo llama, efectos, fondo y semana: así el aro de «mantener presionado para mover» (.mv-ring) sigue animado */
-#skFlame,#skFlame *,#skFlame::before,#skFlame *::before,#skFlame *::after,#skFx *,#skFxCard *,#skBg,#skBg *,#skBg *::after,#skWeek *,#appBg *,#appBg *::before,#appBg *::after{animation:none!important}
