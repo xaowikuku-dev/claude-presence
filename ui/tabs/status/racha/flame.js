@@ -74,7 +74,7 @@ function apply(){const P_=P();if(!P_||!$("#streakCard"))return;const s=sel(),col
     $("#skBg").innerHTML=bgLayer(s.bg,40);$("#skBg").dataset.bg=s.bg}
   ensureAppBg();const on=s.all&&s.bg!=="normal";document.documentElement.dataset.bgall=on?"1":"";
   $$("#appBg .bgl").forEach(l=>l.classList.toggle("on",on&&l.classList.contains("bgl-"+s.bg)));
-  card.classList.toggle("noown",on)}
+  card.classList.toggle("noown",on);const sw=$("#skAll");if(sw){sw.checked=s.all;const w=sw.closest(".sk-all");if(w)w.title=P().t("fl_bgall")+" · "+P().t("fl_bgall_d")}}
 
 /* ---------- menú ---------- */
 const T=(k,o)=>{let x=P().t(k);if(o)for(const a in o)x=x.replace("{"+a+"}",o[a]);return x};
@@ -102,16 +102,16 @@ function menuHTML(){const s=sel(),d=days(),col=find(COLORS,s.color),best=(P().sk
    <div class="fright"><h5>${T("fl_colors")}</h5><div class="ftiles">${tiles}</div>
     <div class="fbot"><div><h5>${T("fl_effects")}</h5><div class="fxl">${fx}</div></div>
      <div><h5>${T("fl_bgs")}</h5><div class="fbgs">${bgs}</div>
-      <div class="row fall"><div class="l"><label>${T("fl_bgall")}</label><small>${T("fl_bgall_d")}</small></div><label class="switch"><input type="checkbox" id="flAll"${s.all?" checked":""}><i></i></label></div></div></div></div></div>`}
+      </div></div></div></div>`}
 function render(){const b=$("#flBox");if(!b)return;const top=b.scrollTop;b.innerHTML=menuHTML();b.scrollTop=top;
   const x=b.querySelector("[data-close]");if(x)x.onclick=()=>$("#dFlame").classList.remove("on");
-  b.querySelector("#flAll").onchange=async e=>{await save({bgAll:e.target.checked})}}
+}
 async function save(patch){const P_=P();Object.assign(P_.S().config,patch);apply();render();const r=await P_.call("set_config",patch);if(r)P_.S().config=r.config;apply();render()}
 function pick(kind,id){const d=days(),list=kind==="color"?COLORS:kind==="effect"?EFFECTS:BGS,it=find(list,id);
   if(it.d>d){P().toast(T("fl_locked",{n:it.d}));return}
   save({[kind==="color"?"flameColor":kind==="effect"?"flameEffect":"cardBg"]:id})}
 function open(){render();P().openD("#dFlame")}
-function init(){const b=$("#skMenu");if(b)b.onclick=open;
+function init(){const b=$("#skMenu");if(b)b.onclick=open;const sw=$("#skAll");if(sw)sw.onchange=e=>save({bgAll:e.target.checked});
   const box=$("#flBox");if(box)box.addEventListener("click",e=>{const t=e.target.closest("[data-kind]");if(t)pick(t.dataset.kind,t.dataset.id)});
   apply()}
 window.FLAME={init,apply,open,render:()=>{apply();if($("#dFlame").classList.contains("on"))render()},days};
