@@ -29,3 +29,6 @@
 .fb .th{position:relative;height:62px;margin-bottom:7px;background:var(--panel)}.fb b,.fb small{display:block;padding:0 10px}.fb b{font-size:13px}.fb small{font-size:11.5px;color:var(--mut)}
 .fb.on{border-color:#e0a05f}.fb.lock{opacity:.65;cursor:not-allowed}.fb:hover:not(.lock){border-color:var(--line2)}
 .fall{margin-top:12px;border-top:0!important;padding:10px 12px;border:1px solid var(--line);border-radius:12px;background:var(--panel2)}
+/* Menú «Tu llama» sin animaciones (pedido de Williams): todo se ve quieto dentro del menú.
+   La tarjeta de Racha y el fondo de la app siguen animados. */
+#dFlame *,#dFlame *::before,#dFlame *::after{animation:none!important}
