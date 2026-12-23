@@ -1,3 +1,4 @@
+from core.config import NO_COVER_IMAGE
 from core.config import DEFAULTS
 from core.games import Games, build_index, match_process
 from core.presence import build_free_activity
@@ -55,7 +56,7 @@ def test_music_only_listening():
     assert act["activity_type"] == 2 and act["name"] == "Apple Music" and act["small_image"] == "https://logo.png"
     assert act["details"] == "LOVE DIVE" and act["state"] == "IVE" and act["large_image"] == "https://cover.jpg"
     other, _ = build_free_activity(None, cfg(), {**SONG, "platform": "other"}, None, "", 50)
-    assert other["name"] == "Música" and other["large_image"] == DEFAULTS["largeImage"] and other["large_image"].startswith("https://")
+    assert other["name"] == "Música" and other["large_image"] == NO_COVER_IMAGE and other["large_image"].startswith("https://")
 
 
 def test_nothing():

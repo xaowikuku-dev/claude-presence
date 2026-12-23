@@ -1,7 +1,7 @@
 """Plantillas y construcción de la actividad de Discord."""
 import re
 
-from .config import DEFAULT_LARGE_IMAGE
+from .config import DEFAULT_LARGE_IMAGE, NO_COVER_IMAGE
 from .media import platform_name
 import time
 
@@ -155,6 +155,17 @@ def build_own_activity(cfg, start_unix):
     return {k: v for k, v in act.items() if v not in ("", None)}
 
 
+# Juegos que ya muestran su propia tarjeta en Discord (Rich Presence nativo): nuestra tarjeta no repite el juego,
+# solo lleva la música, las horas y nuestro botón. Se compara por nombre (minúsculas, contiene).
+NATIVE_PRESENCE_GAMES = ("zenless zone zero", "genshin impact", "honkai: star rail", "honkai impact 3rd")
+
+
+def has_native_presence(name, cfg):
+    n = str(name or "").strip().lower()
+    extra = [str(x).strip().lower() for x in (cfg.get("nativeGames") or []) if str(x).strip()]
+    return bool(n) and any(k in n for k in NATIVE_PRESENCE_GAMES + tuple(extra))
+
+
 def build_free_activity(st, cfg, now_playing, game, cover, start_unix, now=None, logo="", game_total=None):
     """Presence Libre: el nombre de la actividad cambia solo. Prioridad:
     Juego abierto -> «Jugando <juego>» con su icono y la música debajo (o las líneas propias gameDetails/gameState).
@@ -184,6 +195,7 @@ def build_free_activity(st, cfg, now_playing, game, cover, start_unix, now=None,
         anon = bool(game.get("anon"))               # privacidad por juego: «Jugando» sin decir cuál
         game_name = ("a game" if en else "un juego") if anon else (_cut(game["name"]) or "Game")
         as_app = anon or cfg.get("gameActivityName") == "app"
+        native = (not anon) and has_native_presence(game_name, cfg)
         if anon:
             game_total = None
         act = {"activity_type": 0, "name": "FreePresence" if as_app else game_name, "start": int(game["start"])}
@@ -198,6 +210,14 @@ def build_free_activity(st, cfg, now_playing, game, cover, start_unix, now=None,
             act["state"] = _cut(expand_template(own_s, gv))
             if as_app and not act["details"] and not act["state"]:     # sin nada que decir: al menos el juego
                 act["details"] = _cut(("Playing " if en else "Jugando ") + game_name)
+        elif native:                                                # el juego ya tiene su tarjeta: la nuestra = música + horas
+            tot = fmt_total(game_total, en) if (game_total or 0) >= 60 else ""
+            act["name"] = "FreePresence"
+            if gnp:
+                act["details"] = _cut("♪ " + song)
+                act["state"] = _cut(" · ".join(x for x in (_cut(gnp.get("album")), tot) if x))
+            else:
+                act["details"] = _cut(tot or (("Playing " if en else "Jugando ") + game_name))
         elif as_app:                                                # actividad «FreePresence», el juego en la línea 1
             act["details"] = _cut(("Playing " if en else "Jugando ") + game_name)
             if gnp:
@@ -206,9 +226,18 @@ def build_free_activity(st, cfg, now_playing, game, cover, start_unix, now=None,
             act["details"] = _cut("♪ " + song)
             if _cut(gnp.get("album")):
                 act["state"] = _cut(gnp["album"])
-        if not (own_d or own_s) and cfg.get("showGameTotal") and (game_total or 0) >= 60:
+        if not (own_d or own_s) and not native and cfg.get("showGameTotal") and (game_total or 0) >= 60:
             tot = fmt_total(game_total, en)                         # horas totales: junto a lo que ya haya en la línea de estado
             act["state"] = _cut(act["state"] + " · " + tot) if act.get("state") else tot
+        if native and not (own_d or own_s):
+            act["large_image"] = (cover if gnp and cover else "") or cfg["largeImage"] or DEFAULT_LARGE_IMAGE
+            act["large_text"] = _cut(gnp.get("album") or gnp["title"]) if gnp else "FreePresence"
+            if gnp and logo:
+                act["small_image"], act["small_text"] = logo, _cut(plat)
+            b = _button(cfg)
+            if b:
+                act["buttons"] = b
+            return {k: v for k, v in act.items() if v not in ("", None)}, mood or "game"
         act["large_image"] = (game.get("icon") if not anon else "") or cfg["largeImage"] or DEFAULT_LARGE_IMAGE
         act["large_text"] = "FreePresence" if anon else game_name
         if gnp and (logo or cover):
@@ -233,7 +262,7 @@ def build_free_activity(st, cfg, now_playing, game, cover, start_unix, now=None,
             act["small_text"] = plat
         if _cut(np.get("artist")):
             act["state"] = _cut(np["artist"])
-        act["large_image"] = cover or cfg["largeImage"] or DEFAULT_LARGE_IMAGE
+        act["large_image"] = cover or (NO_COVER_IMAGE if cfg.get("freeCovers", True) else (cfg["largeImage"] or DEFAULT_LARGE_IMAGE))
         if np.get("tsStart") and np.get("tsEnd"):       # barra de progreso de la canción
             act["start"], act["end"] = int(np["tsStart"]), int(np["tsEnd"])
         lt = _cut(np.get("album")) or _cut(np["title"])

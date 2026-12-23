@@ -12,6 +12,8 @@ APP_DIR_NAME = "Claude Presence"
 DEFAULT_CLIENT_ID = "1576699801616121926"
 # Imagen grande por defecto (estrella blanca sobre violeta), servida desde la página. Claude usa siempre su clave «claude».
 DEFAULT_LARGE_IMAGE = "https://claude-presence.willig.workers.dev/img/freepresence.png"
+# Disco gris con «?»: portada de las canciones que no tienen una propia.
+NO_COVER_IMAGE = "https://claude-presence.willig.workers.dev/img/sin_portada.png"
 
 # Versión del formato de config.json: las migraciones de una sola vez miran este número.
 CONFIG_VERSION = 2
