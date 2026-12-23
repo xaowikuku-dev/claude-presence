@@ -72,6 +72,7 @@ DEFAULTS = {
     "claudeEnabled": True,          # Claude como fuente más: si se apaga, Claude se ignora por completo
     "freeGames": True,              # en modo Libre, mostrar el juego abierto con su nombre e icono
     "musicWhileGaming": True,       # mientras juegas, mostrar también la música (apagado = solo el juego)
+    "nativeHideCard": False,        # juego con presence propio (Zenless…): ocultar también nuestra tarjeta
     "showGameTotal": False,         # al jugar, mostrar las horas totales del juego (según el historial)
     "gameActivityName": "game",     # nombre de la actividad al jugar: "game" = el juego («Jugando <juego>»), "app" = «FreePresence»
     "gameDetails": "",              # texto propio al jugar, línea 1 ({game} {time} {song}…); vacías = automático

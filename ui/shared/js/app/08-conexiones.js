@@ -10,7 +10,7 @@ function renderConn(){const rt=S.runtime||{},hid=hiddenL(),det=rt.layers||{},act
   const html=["claude","game","music"].map(k=>{const off=!!hid[k],on=shown.includes(k),d=det[k];
     const cOff=k==="claude"&&S.config.claudeEnabled===false;
     let st=cOff?t("claude_off"):off?t("conn_hidden"):on?t("conn_shown"):d?t("conn_notnow"):t("conn_none");
-    const sub=d&&!cOff?esc(d)+" · "+st:st;
+    const nat=k==="game"&&d&&rt.gameNative?" · "+t("conn_native"):"";const sub=d&&!cOff?esc(d)+nat+" · "+st:st;
     const im=(rt.layerImg||{})[k],ok=d&&/^https:\/\//.test(im||"");
     return `<div class="layer${off?" off":""}${on&&!off?" shown":""}"><div class="ic${ok?" pic":""}">${ok?`<img src="${esc(im)}" alt="" onerror="const p=this.parentNode;p.classList.remove('pic');p.innerHTML=window.__LIC['${k}']">`:LAYER_IC[k]}</div><div class="tx"><b>${t("conn_"+k)}</b><small><i class="dot"></i><span>${sub}</span></small></div>
       <button class="eye" data-layer="${k}" title="${t(off?"conn_eye_show":"conn_eye_hide")}" aria-pressed="${!off}">${off?EYE_OFF:EYE_ON}</button></div>`}).join("");

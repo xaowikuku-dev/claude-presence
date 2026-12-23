@@ -10,7 +10,7 @@ from . import steam as steam_mod
 from .config import Config
 from .detect import Detector
 from .discord import Rpc
-from .presence import build_free_activity, build_own_activity, fmt_duration
+from .presence import build_free_activity, has_native_presence, build_own_activity, fmt_duration
 
 
 class Service:
@@ -425,6 +425,7 @@ class Service:
         with self._rt_lock:
             self.rt["layers"] = {**(self.rt.get("layers") or {}), "game": (game_raw or {}).get("name") or None}
             self.rt["layerImg"] = {**(self.rt.get("layerImg") or {}), "game": (game_raw or {}).get("icon") or ""}
+            self.rt["gameNative"] = bool(game_raw and has_native_presence(game_raw.get("name"), cfg))
             self.rt["gameNow"] = ({"name": game_raw.get("name") or "", "icon": game_raw.get("icon") or "",
                                    "exe": game_raw.get("exe") or ""}
                                   if game_raw else None)
@@ -446,6 +447,10 @@ class Service:
         if st is None and not game and not np and cfg.get("hideWhenNothing", True):
             self.clear_presence("nothing")
             self._set(music=np, game=None)
+            return
+        if game and not game.get("anon") and cfg.get("nativeHideCard") and has_native_presence(game.get("name"), cfg):
+            self.clear_presence("native")                    # el juego ya muestra su tarjeta: la nuestra se oculta
+            self._set(music=np, layersShown=[])
             return
         if not self._ensure_rpc(now, det):
             return
