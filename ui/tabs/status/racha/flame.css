@@ -32,3 +32,5 @@
 /* Menú «Tu llama» sin animaciones (pedido de Williams): todo se ve quieto dentro del menú.
    La tarjeta de Racha y el fondo de la app siguen animados. */
 #dFlame *,#dFlame *::before,#dFlame *::after{animation:none!important}
+/* Las partículas de las miniaturas son <b>: sin el relleno de los títulos (.fb b), que las estiraba en rayitas */
+.fb .th .bgl b{padding:0;font-size:0}
