@@ -19,6 +19,12 @@ const DESCARGAS_ACTIVAS = true;
 // Al publicar una version nueva, anadirla aqui arriba y redesplegar.
 const FALLBACK_RELEASES = [
   {
+    version: "1.8.0",
+    date: "2026-12-23T00:37:00Z",
+    es: ["Menos CPU: cada revisión de la bandeja pasa de ~41 ms a ~16 ms (≈60 % menos) y el modo Rendimiento automático hace ≈75 % menos revisiones si la app se pone pesada", "Nuevo: «Tu llama» con parejas de color llama + fondo, 4 fondos nuevos (Nebulosa, Pétalos, Polvo de oro, Aurora) y llamas Dorada, Cósmica y Galaxia en versión especial", "Nuevo: sonidos de aviso (4 estilos y volumen) en Ajustes → Sistema, también con la ventana cerrada", "Nuevo: las canciones sin portada muestran un disco gris con «?»", "Nuevo: en juegos con su propio presence (Zenless Zone Zero, Genshin Impact, Honkai) nuestra tarjeta lleva solo la música, las horas y el botón; salen en Conexiones como «tarjeta propia del juego» y un ajuste en Juegos oculta la nuestra", "Mejora: al abrir la app, el esqueleto de carga dura 1 s fijo y no parpadea", "Arreglo: miniaturas de fondos sin estirar y aro de «mantener para mover» visible en la tarjeta de Racha"],
+    en: ["Less CPU: each tray check drops from ~41 ms to ~16 ms (≈60 % less) and automatic Performance mode makes ≈75 % fewer checks when the app gets heavy", "New: \"Your flame\" with matching flame + background colors, 4 new backgrounds (Nebula, Petals, Gold dust, Aurora) and special Gold, Cosmic and Galaxy flames", "New: notification sounds (4 styles and volume) in Settings → System, even with the window closed", "New: songs without cover art show a grey disc with \"?\"", "New: for games with their own presence (Zenless Zone Zero, Genshin Impact, Honkai) our card only carries the music, hours and button; they show in Connections as \"game's own card\" and a Games setting hides ours", "Improved: when the app opens, the loading skeleton lasts a fixed 1 s with no flicker", "Fix: stretched background thumbnails and the hold-to-move ring now show correctly on the Streak card"],
+  },
+  {
     version: "1.7.2",
     date: "2026-12-21T03:12:00Z",
     es: ["Nuevo: mueve y oculta los cuadros de cada pestaña manteniendo presionado uno; el orden se guarda", "Nuevo: la app abre más rápido y muestra esqueletos de carga que se desvanecen suave al llegar el contenido", "Mejora: las estadísticas de uso de Avanzado usan una gráfica en gris y blanco", "Mejora: la vista previa muestra ejemplos aunque algo esté oculto con el ojo en Conexiones", "Arreglo: Discord Phoenix se conecta correctamente"],
