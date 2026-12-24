@@ -28,6 +28,24 @@ if (-not $SinPruebas) {
   if ($LASTEXITCODE -ne 0) { throw 'Las pruebas fallaron' }
 }
 
+# Módulo Rust (freepresence_core): se compila e instala para que PyInstaller lo meta en la app.
+# Si falta Rust o maturin no se corta: el instalador sale igual y la app usa su código Python.
+$rustOk = $false
+if ((Get-Command cargo -ErrorAction SilentlyContinue) -and ((python -m maturin --version 2>$null) -ne $null) -and $LASTEXITCODE -eq 0) {
+  Write-Host 'Rust (freepresence_core)...'
+  Push-Location "$root\rust"
+  python -m maturin build --release
+  $okBuild = ($LASTEXITCODE -eq 0)
+  Pop-Location
+  if ($okBuild) {
+    $whl = Get-ChildItem "$root\rust\target\wheels\*.whl" | Sort-Object LastWriteTime | Select-Object -Last 1
+    python -m pip install -q --force-reinstall $whl.FullName
+    $rustOk = ($LASTEXITCODE -eq 0)
+  }
+}
+if (-not $rustOk) { Write-Warning 'Sin módulo Rust: el instalador usará solo Python (instala Rust y maturin para incluirlo).' }
+$rustArg = @(); if ($rustOk) { $rustArg = @('--hidden-import', 'freepresence_core') }
+
 Remove-Item "$root\build" -Recurse -Force -ErrorAction SilentlyContinue
 Write-Host 'PyInstaller...'
 python -m PyInstaller --noconfirm --clean --windowed --name FreePresence `
@@ -35,7 +53,7 @@ python -m PyInstaller --noconfirm --clean --windowed --name FreePresence `
   --add-data "$root\ui\index.html;ui" --add-data "$root\ui\app.bundle.css;ui" --add-data "$root\ui\app.bundle.js;ui" `
   --add-data "$root\ui\blank.html;ui" --add-data "$root\ui\img;ui\img" --add-data "$root\icono;icono" --add-data "$root\sonidos;sonidos" `
   --distpath "$root\build\dist" --workpath "$root\build\work" --specpath "$root\build" `
-  --hidden-import pystray._win32 --collect-submodules winsdk `
+  --hidden-import pystray._win32 --collect-submodules winsdk @rustArg `
   --exclude-module tkinter --exclude-module matplotlib --exclude-module numpy `
   "$root\app.py"
 if ($LASTEXITCODE -ne 0) { throw 'PyInstaller falló' }
