@@ -1,4 +1,14 @@
-# Próxima update de FreePresence (después de la 1.7.2)
+# Próxima update de FreePresence (después de la 1.9.0)
+
+Pendiente, pedido por Williams el 24-12-2026:
+
+1. **Ventana de bienvenida**: al abrir la app (al encender el PC o abierta a mano), una ventana de bienvenida de verdad en lugar del aviso corto de abajo que trae la 1.9.0 (`welcome()` en `ui/shared/js/app/13-arranque.js`; el backend ya manda `welcome` = "boot" / "start" en `get_state`). Falta decidir con Williams qué muestra y cómo se ve.
+
+Descartado (no hacer): letras centradas; aligerar la llama de Inicio.
+
+---
+
+# (Histórico) Update después de la 1.7.2 — ya publicada en la 1.8.0
 
 Estado al 23-12-2026. Todo está programado y guardado en la rama `fix-cpu-bandeja` de esta carpeta (`C:\ClaudeCode\_Apps\Claude Presence`).
 No se ha hecho push ni publicado nada. Pruebas: 153 pasan (`python -m pytest -q`).
