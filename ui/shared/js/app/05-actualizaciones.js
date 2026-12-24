@@ -1,5 +1,7 @@
 /* actualizaciones (como FollowLog): aviso con novedades, descarga con progreso e instalación silenciosa */
 let UPD=null,UPD_CHECKED=false;
+/* una nota que empieza con «⚠» es un aviso: sale en rojo y arriba */
+const noteLi=n=>/^\s*⚠/.test(n)?`<li class="warn">${esc(n)}</li>`:`<li>${esc(n)}</li>`;
 const notesOf=v=>{const l=lang==="en"&&v.notesEn&&v.notesEn.length?v.notesEn:v.notes;return l&&l.length?l:[t("upd_generic")]};
 function updBox(html,cls){const b=$("#updBox");b.className="box"+(cls?" "+cls:"");b.innerHTML=html;openD("#dUpd");return b}
 function setVersionLabel(){const b=$("#vbtn");if(!b)return;$("#vbtnT").textContent=t("ver_lbl")+" "+(S.version||"—");$("#vbtnDot").hidden=!UPD;
@@ -8,9 +10,12 @@ async function versionClick(){if(UPD){showUpdate(UPD);return}if(UPD_CHECKED||!ap
   if(r.newer){UPD=r;setVersionLabel();showUpdate(r)}else showUpToDate()}
 function showUpdate(info){UPD=info;setVersionLabel();
   const b=updBox(`<h3>${t("upd_title")} · v${esc(info.latest)}</h3><p>${t("version")} ${esc(S.version||"")} → ${esc(info.latest)}${info.sizeMB?" · "+info.sizeMB+" MB":""}</p>
-    <ul class="notes">${notesOf(info).map(n=>`<li>${esc(n)}</li>`).join("")}</ul>
+    <ul class="notes">${notesOf(info).map(noteLi).join("")}</ul>
     <div class="btns"><button class="btn" id="uGo">${t("upd_now")}</button><button class="btn ghost" id="uLater">${t("upd_later")}</button></div>`);
-  b.querySelector("#uLater").onclick=()=>$("#dUpd").classList.remove("on");
+  b.querySelector("#uLater").onclick=()=>{clearInterval(b._cd);$("#dUpd").classList.remove("on")};
+  /* «Actualizar ahora» espera 5 s (cuenta atrás) para que dé tiempo a leer las novedades */
+  {const go=b.querySelector("#uGo");let n=5;go.disabled=true;go.textContent=t("upd_now")+" ("+n+")";clearInterval(b._cd);
+   b._cd=setInterval(()=>{n--;if(n>0)go.textContent=t("upd_now")+" ("+n+")";else{clearInterval(b._cd);go.disabled=false;go.textContent=t("upd_now")}},1000)}
   b.querySelector("#uGo").onclick=async()=>{
     if(info.canInstall===false){call("open_url",info.url);toast(t("upd_dev"));return}
     const d=updBox(`<h3>v${esc(info.latest)}</h3><p>${t("upd_dl")}</p><div class="bar"><i></i></div><div class="mb">0 ${t("upd_of")} ${info.sizeMB||"?"} MB</div>`);
@@ -27,4 +32,4 @@ async function showUpToDate(){
   const r=api?await call("get_release_history"):window.__mockHist,list=(r&&r.releases)||[],box=b.querySelector(".vhist");
   if(!list.length){box.innerHTML=`<p>${t("upd_nohist")}</p>`;return}
   const fecha=iso=>{const d=new Date(iso);return isNaN(d)?"":d.toLocaleDateString(LOC(),{day:"numeric",month:"short",year:"numeric"})};
-  box.classList.toggle("multi",list.length>1);box.innerHTML=list.map(v=>`<div class="hcard${v.version===S.version?" cur":""}"><div class="hv">v${esc(v.version)}${v.version===S.version?" · "+t("upd_cur"):""}</div><div class="hd">${esc(fecha(v.date))}</div><ul>${notesOf(v).map(n=>`<li>${esc(n)}</li>`).join("")}</ul></div>`).join("")}
+  box.classList.toggle("multi",list.length>1);box.innerHTML=list.map(v=>`<div class="hcard${v.version===S.version?" cur":""}"><div class="hv">v${esc(v.version)}${v.version===S.version?" · "+t("upd_cur"):""}</div><div class="hd">${esc(fecha(v.date))}</div><ul>${notesOf(v).map(noteLi).join("")}</ul></div>`).join("")}
