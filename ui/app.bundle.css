@@ -35,12 +35,13 @@ nav button:hover{color:var(--txt)}nav button.on{color:var(--main-hi)}
 .ghours small{display:block;font-size:10.5px;color:var(--mut);white-space:nowrap}.ghours.off{opacity:.55}
 .ghours b.bump{animation:bump .5s var(--ease)}@keyframes bump{40%{transform:scale(1.12);color:var(--accent)}}
 .ghours,nav,.conn-wrap,.support,.ibtn{flex:none}
-/* cabecera con 6 pestañas: app.js (fitHeader) va compactando por pasos hasta que cabe, también con el tamaño 115 %/130 % */
+/* cabecera con 7 pestañas: app.js (fitHeader) va compactando por pasos hasta que cabe, también con el tamaño 115 %/130 %.
+   Antes de bajar las pestañas a otra fila se encoge todo lo demás: así el menú sigue en la misma línea que la marca */
 .hdr1 .app>header{gap:10px;padding:14px 16px}.hdr1 nav button{padding:7px 10px}
-/* paso 2: las pestañas bajan a su propia fila; «Conexiones» y «Apoyar» nunca se ocultan */
-.hdr2 .app>header{flex-wrap:wrap;row-gap:10px;padding-bottom:10px}.hdr2 nav{order:9;margin:0 auto}
-.hdr3 .ghours small{display:none}.hdr3 .ghours{padding:5px 10px}
-.hdr4 .brand div{display:none}
+.hdr2 .ghours small{display:none}.hdr2 .ghours{padding:5px 10px}.hdr2 .brand div{display:none}
+.hdr3 nav button{padding:6px 8px;font-size:13px}.hdr3 .app>header{gap:8px}
+/* paso 4: las pestañas bajan a su propia fila; «Conexiones» y «Apoyar» nunca se ocultan */
+.hdr4 .app>header{flex-wrap:wrap;row-gap:10px;padding-bottom:10px}.hdr4 nav{order:9;margin:0 auto}.hdr4 nav button{padding:7px 12px;font-size:14px}
 .hdr5 .ghours{display:none}
 .live{display:flex;align-items:center;gap:7px;font-size:12px;color:var(--mut);padding:5px 11px;border:1px solid var(--line);border-radius:999px;background:var(--panel);cursor:pointer;transition:border-color .15s,background .15s}
 .live:hover,.live[aria-expanded=true]{border-color:var(--line2);background:var(--panel2)}
