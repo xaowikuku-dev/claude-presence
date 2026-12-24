@@ -88,3 +88,43 @@ impl ExeCache {
         self.0.retain(|k, _| live.contains(k));
     }
 }
+
+/// Línea de comandos de un proceso (x64, mismo usuario). Vacía si no se puede leer. Una sola cadena, sin separar argumentos.
+pub fn cmdline_of(pid: u32) -> String {
+    use windows::Wdk::System::Threading::{NtQueryInformationProcess, ProcessBasicInformation};
+    use windows::Win32::System::Diagnostics::Debug::ReadProcessMemory;
+    use windows::Win32::System::Threading::PROCESS_VM_READ;
+    #[repr(C)]
+    #[derive(Default)]
+    struct PBI {
+        exit: isize,
+        peb: usize,
+        affinity: usize,
+        prio: isize,
+        pid: usize,
+        parent: usize,
+    }
+    unsafe {
+        let Ok(h) = OpenProcess(PROCESS_QUERY_LIMITED_INFORMATION | PROCESS_VM_READ, false, pid) else { return String::new() };
+        let r = (|| -> Option<String> {
+            let mut pbi = PBI::default();
+            let mut ret = 0u32;
+            NtQueryInformationProcess(h, ProcessBasicInformation, &mut pbi as *mut _ as *mut _, std::mem::size_of::<PBI>() as u32, &mut ret).ok().ok()?;
+            let mut params: usize = 0;
+            ReadProcessMemory(h, (pbi.peb + 0x20) as *const _, &mut params as *mut _ as *mut _, 8, None).ok()?;
+            // UNICODE_STRING CommandLine en RTL_USER_PROCESS_PARAMETERS + 0x70: Length(u16), MaximumLength(u16), pad, Buffer(ptr)
+            let mut us = [0u8; 16];
+            ReadProcessMemory(h, (params + 0x70) as *const _, us.as_mut_ptr() as *mut _, 16, None).ok()?;
+            let len = u16::from_le_bytes([us[0], us[1]]) as usize;
+            let buf = usize::from_le_bytes(us[8..16].try_into().ok()?);
+            if len == 0 || buf == 0 {
+                return None;
+            }
+            let mut data = vec![0u16; len / 2];
+            ReadProcessMemory(h, buf as *const _, data.as_mut_ptr() as *mut _, len, None).ok()?;
+            Some(String::from_utf16_lossy(&data))
+        })();
+        let _ = CloseHandle(h);
+        r.unwrap_or_default()
+    }
+}
