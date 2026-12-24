@@ -14,6 +14,7 @@ ly_synced:"Solo letras sincronizadas",ly_big:"Letra grande (modo cine)",
 ly_src_t:"Origen de las letras",ly_src_d:"Se guardan en tu PC para no descargarlas otra vez.",ly_src:"Fuente",ly_saved:"Letras guardadas",ly_cur:"Canción actual",
 ly_clear:"Borrar letras guardadas",ly_clear_q:"¿Borrar las letras guardadas? Se volverán a descargar cuando suenen.",
 ly_dc_t:"Vista en Discord",ly_dc_on:"Así ven tus amigos tu presence con la letra.",ly_dc_off:"«Letra en la presence de Discord» está apagado: así se vería al activarlo.",ly_dc_none:"Cuando suene música verás aquí cómo queda en Discord.",
+wel_boot:"¡Hola! FreePresence se abrió con Windows y ya está mostrando tu actividad. Puedes cerrar esta ventana: sigue funcionando en la bandeja.",wel_start:"¡Hola! FreePresence ya está mostrando tu actividad en Discord.",
 ly_dc_listen:"Escuchando {p}",ly_dc_song:"Tu canción",ly_dc_line:"la línea que suena",ly_dc_artist:"Artista",
 };
 const en={
@@ -30,6 +31,7 @@ ly_synced:"Synced lyrics only",ly_big:"Big lyrics (cinema mode)",
 ly_src_t:"Lyrics source",ly_src_d:"Saved on your PC so they aren't downloaded again.",ly_src:"Source",ly_saved:"Saved lyrics",ly_cur:"Current song",
 ly_clear:"Delete saved lyrics",ly_clear_q:"Delete the saved lyrics? They'll be downloaded again when they play.",
 ly_dc_t:"Discord view",ly_dc_on:"This is how your friends see your presence with lyrics.",ly_dc_off:"«Lyrics in the Discord presence» is off: this is how it would look.",ly_dc_none:"When music plays you'll see here how it looks on Discord.",
+wel_boot:"Hi! FreePresence started with Windows and is already showing your activity. You can close this window: it keeps running in the tray.",wel_start:"Hi! FreePresence is already showing your activity on Discord.",
 ly_dc_listen:"Listening to {p}",ly_dc_song:"Your song",ly_dc_line:"the current line",ly_dc_artist:"Artist",
 };
 Object.assign(I18N.es,es);Object.assign(I18N.en,en);

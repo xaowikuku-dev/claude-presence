@@ -106,3 +106,14 @@ def test_paleta_de_portada():
     Image.new("RGB", (20, 20), (200, 30, 40)).save(buf, "PNG")
     cols = L.palette_of(buf.getvalue())
     assert len(cols) == 2 and all(c.startswith("#") and len(c) == 7 for c in cols)
+
+
+def test_migracion_v3_abre_la_ventana_al_encender(tmp_path):
+    import json
+    from core.config import CONFIG_VERSION
+    p = tmp_path / "c.json"
+    p.write_text(json.dumps({"configVersion": 2, "startMinimized": True}), encoding="utf-8")
+    c = Config(p)
+    assert c.get("startMinimized") is False and CONFIG_VERSION == 3
+    c.update({"startMinimized": True})                     # si luego lo vuelve a activar, se respeta
+    assert Config(p).get("startMinimized") is True

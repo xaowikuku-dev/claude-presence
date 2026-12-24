@@ -10,11 +10,13 @@ async function boot(){if(booted)return;booted=true;api=window.pywebview&&window.
   /* solo al minimizar (o ir a la bandeja) se pausan animaciones y refrescos; abierta sin foco sigue igual */
   document.addEventListener("visibilitychange",()=>{document.documentElement.classList.toggle("paused",document.hidden);if(!document.hidden){poll();loadHours();schedulePreview()}});
   smoothScroll($("main"));smoothScroll($(".drawer .body"));
-  if(!S.config.tutorialDone)setTimeout(tutStart,700);
+  if(!S.config.tutorialDone)setTimeout(tutStart,700);else if(s&&s.welcome)setTimeout(()=>welcome(s.welcome),600);
   if(!api&&location.hash){const h=location.hash.slice(1).split(",");   /* solo copia de desarrollo: capturas para el README */
     if(h.includes("demo")){DEMO=true;S.runtime={...S.runtime,code:"active",mood:"game",layersShown:["game","music"],layers:{game:"Minecraft",music:"LOVE DIVE - IVE"},gameNow:{name:"Minecraft",icon:mockArt("M",110),exe:"javaw.exe"}};S.config.showGameTotal=true;renderState();renderPreview()}
     if(h.includes("en"))setUi({lang:"en"});const v=h.find(x=>["custom","music","lyrics","games","claude","adv"].includes(x));if(v)setTimeout(()=>go(v),100);
     if(h.includes("settings"))drawer(true);if(h.includes("support"))openD("#dSupport")}}
+/* saludo al abrir la app (al encender el PC o abierta a mano), no al volver desde la bandeja */
+function welcome(kind){const e=$("#toast");e.textContent=t(kind==="boot"?"wel_boot":"wel_start");e.classList.add("on","wel");clearTimeout(e._t);e._t=setTimeout(()=>e.classList.remove("on","wel"),6500)}
 window.addEventListener("pywebviewready",boot);
 window.addEventListener("DOMContentLoaded",()=>setTimeout(()=>{if(!window.pywebview)boot()},400));
 })();

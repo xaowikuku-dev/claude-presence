@@ -63,6 +63,7 @@ class Api:
         self._sounds = None
         self._update_checked = False        # ya se consultó GitHub con éxito en esta sesión
         self._updating = False
+        self._welcome = ""                 # saludo al abrir: "boot" (con Windows) o "start" (abierta a mano); se muestra una vez
 
     # ---- estado ----
     def get_state(self):
@@ -70,7 +71,12 @@ class Api:
             "version": APP_VERSION, "config": self._cfg.all(), "runtime": self._service.snapshot(),
             "defaultClientId": DEFAULT_CLIENT_ID, "supportUrl": SUPPORT_URL, "repoUrl": REPO_URL,
             "autostartReal": system.autostart_enabled(), "update": self._update, "updateChecked": self._update_checked,
+            "welcome": self._take_welcome(),
         }
+
+    def _take_welcome(self):
+        w, self._welcome = self._welcome, ""
+        return w
 
     def set_config(self, patch):
         patch = patch or {}
@@ -443,7 +449,10 @@ def main():
     sounds.start()
     counter.start()
 
+    boot = start_hidden                            # lo abrió Windows al encender el PC (--minimized)
     start_hidden = start_hidden and bool(cfg.get("startMinimized"))
+    if not after_update:
+        api._welcome = "boot" if boot else "start"
     state = {"win": None}
     win_lock = threading.Lock()
 

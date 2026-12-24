@@ -16,14 +16,14 @@ DEFAULT_LARGE_IMAGE = "https://claude-presence.willig.workers.dev/img/freepresen
 NO_COVER_IMAGE = "https://claude-presence.willig.workers.dev/img/sin_portada.png"
 
 # Versión del formato de config.json: las migraciones de una sola vez miran este número.
-CONFIG_VERSION = 2
+CONFIG_VERSION = 3
 
 DEFAULTS = {
     "configVersion": CONFIG_VERSION,
     "clientId": "",                 # vacío = usar DEFAULT_CLIENT_ID
     "enabled": True,
     "autostart": True,
-    "startMinimized": True,         # al iniciar con Windows se queda en la bandeja
+    "startMinimized": False,        # al iniciar con Windows se queda en la bandeja (apagado: abre la ventana con un saludo)
     "closeToTray": True,
     "checkUpdates": True,
     "hideWhenNothing": True,
@@ -217,6 +217,10 @@ class Config:
                     d0, s0 = str(raw.get("details") or ""), str(raw.get("state") or "")
                     if (d0, s0) != (DEFAULTS["details"], DEFAULTS["state"]) and (d0.strip() or s0.strip()):
                         raw["ownDetails"], raw["ownState"] = d0, s0
+                # v3: al encender el PC la ventana se abre (con un saludo). Una sola vez: quien luego lo vuelva
+                # a activar se queda en la bandeja.
+                if ver < 3:
+                    raw["startMinimized"] = False
                 for k, v in raw.items():
                     if k in DEFAULTS:
                         self._data[k] = _coerce(k, v)

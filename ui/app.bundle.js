@@ -200,6 +200,7 @@ ly_synced:"Solo letras sincronizadas",ly_big:"Letra grande (modo cine)",
 ly_src_t:"Origen de las letras",ly_src_d:"Se guardan en tu PC para no descargarlas otra vez.",ly_src:"Fuente",ly_saved:"Letras guardadas",ly_cur:"Canción actual",
 ly_clear:"Borrar letras guardadas",ly_clear_q:"¿Borrar las letras guardadas? Se volverán a descargar cuando suenen.",
 ly_dc_t:"Vista en Discord",ly_dc_on:"Así ven tus amigos tu presence con la letra.",ly_dc_off:"«Letra en la presence de Discord» está apagado: así se vería al activarlo.",ly_dc_none:"Cuando suene música verás aquí cómo queda en Discord.",
+wel_boot:"¡Hola! FreePresence se abrió con Windows y ya está mostrando tu actividad. Puedes cerrar esta ventana: sigue funcionando en la bandeja.",wel_start:"¡Hola! FreePresence ya está mostrando tu actividad en Discord.",
 ly_dc_listen:"Escuchando {p}",ly_dc_song:"Tu canción",ly_dc_line:"la línea que suena",ly_dc_artist:"Artista",
 };
 const en={
@@ -216,6 +217,7 @@ ly_synced:"Synced lyrics only",ly_big:"Big lyrics (cinema mode)",
 ly_src_t:"Lyrics source",ly_src_d:"Saved on your PC so they aren't downloaded again.",ly_src:"Source",ly_saved:"Saved lyrics",ly_cur:"Current song",
 ly_clear:"Delete saved lyrics",ly_clear_q:"Delete the saved lyrics? They'll be downloaded again when they play.",
 ly_dc_t:"Discord view",ly_dc_on:"This is how your friends see your presence with lyrics.",ly_dc_off:"«Lyrics in the Discord presence» is off: this is how it would look.",ly_dc_none:"When music plays you'll see here how it looks on Discord.",
+wel_boot:"Hi! FreePresence started with Windows and is already showing your activity. You can close this window: it keeps running in the tray.",wel_start:"Hi! FreePresence is already showing your activity on Discord.",
 ly_dc_listen:"Listening to {p}",ly_dc_song:"Your song",ly_dc_line:"the current line",ly_dc_artist:"Artist",
 };
 Object.assign(I18N.es,es);Object.assign(I18N.en,en);
@@ -895,11 +897,13 @@ async function boot(){if(booted)return;booted=true;api=window.pywebview&&window.
   /* solo al minimizar (o ir a la bandeja) se pausan animaciones y refrescos; abierta sin foco sigue igual */
   document.addEventListener("visibilitychange",()=>{document.documentElement.classList.toggle("paused",document.hidden);if(!document.hidden){poll();loadHours();schedulePreview()}});
   smoothScroll($("main"));smoothScroll($(".drawer .body"));
-  if(!S.config.tutorialDone)setTimeout(tutStart,700);
+  if(!S.config.tutorialDone)setTimeout(tutStart,700);else if(s&&s.welcome)setTimeout(()=>welcome(s.welcome),600);
   if(!api&&location.hash){const h=location.hash.slice(1).split(",");   /* solo copia de desarrollo: capturas para el README */
     if(h.includes("demo")){DEMO=true;S.runtime={...S.runtime,code:"active",mood:"game",layersShown:["game","music"],layers:{game:"Minecraft",music:"LOVE DIVE - IVE"},gameNow:{name:"Minecraft",icon:mockArt("M",110),exe:"javaw.exe"}};S.config.showGameTotal=true;renderState();renderPreview()}
     if(h.includes("en"))setUi({lang:"en"});const v=h.find(x=>["custom","music","lyrics","games","claude","adv"].includes(x));if(v)setTimeout(()=>go(v),100);
     if(h.includes("settings"))drawer(true);if(h.includes("support"))openD("#dSupport")}}
+/* saludo al abrir la app (al encender el PC o abierta a mano), no al volver desde la bandeja */
+function welcome(kind){const e=$("#toast");e.textContent=t(kind==="boot"?"wel_boot":"wel_start");e.classList.add("on","wel");clearTimeout(e._t);e._t=setTimeout(()=>e.classList.remove("on","wel"),6500)}
 window.addEventListener("pywebviewready",boot);
 window.addEventListener("DOMContentLoaded",()=>setTimeout(()=>{if(!window.pywebview)boot()},400));
 })();
