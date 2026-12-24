@@ -4,6 +4,7 @@ use pyo3::prelude::*;
 mod detect;
 mod discord;
 mod media;
+mod steam;
 
 #[pymodule]
 fn freepresence_core(m: &Bound<'_, PyModule>) -> PyResult<()> {
@@ -15,5 +16,7 @@ fn freepresence_core(m: &Bound<'_, PyModule>) -> PyResult<()> {
     m.add_function(wrap_pyfunction!(detect::window_list, m)?)?;
     m.add_function(wrap_pyfunction!(detect::visible_window_pids, m)?)?;
     m.add_function(wrap_pyfunction!(media::now_playing, m)?)?;
+    m.add_function(wrap_pyfunction!(steam::steam_read_hours, m)?)?;
+    m.add_function(wrap_pyfunction!(steam::epic_load_manifests, m)?)?;
     Ok(())
 }

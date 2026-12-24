@@ -5,6 +5,8 @@ Solo se usan para los juegos que FreePresence ya registró; se empareja por nomb
 import re
 from pathlib import Path
 
+from . import rustcore
+
 COOLDOWN = 5 * 60       # se vuelve a leer como máximo cada 5 min
 CLOSE_GAP = 20          # al cerrar un juego: no se lee dos veces seguidas en menos de 20 s
 CLOSE_DELAY = 8         # al cerrar un juego se espera unos segundos a que Steam guarde las horas
@@ -153,6 +155,14 @@ def read_hours(game_names, steam=None) -> dict:
     steam = steam or steam_path()
     if not steam:
         return {"ok": False, "error": "nosteam", "matches": {}}
+    fn = rustcore.get("steam_read_hours")
+    if fn:
+        try:
+            r = fn(list(game_names), str(steam))
+            rustcore.ok("steam_read_hours")
+            return r
+        except Exception:
+            rustcore.failed("steam_read_hours")
     minutes = local_minutes(steam)
     if not minutes:
         return {"ok": False, "error": "nodata", "matches": {}}

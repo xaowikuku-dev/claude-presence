@@ -7,6 +7,8 @@ import json
 import os
 from pathlib import Path
 
+from . import rustcore
+
 # Procesos de ayuda que viven dentro de la carpeta del juego pero no son «jugar».
 HELPERS = ("crash", "helper", "anticheat", "easyanticheat", "eac", "battleye", "beservice", "unrealcef",
            "launcher", "setup", "redist", "vc_redist", "dxsetup", "unins", "cefsub", "report", "updater", "installer")
@@ -22,6 +24,14 @@ def _norm_path(p) -> str:
 
 def load_manifests(folder=None) -> list:
     """[{name, app, root}] de los juegos instalados con Epic (root = carpeta de instalación en minúsculas, con /)."""
+    fn = rustcore.get("epic_load_manifests")
+    if fn:
+        try:
+            r = fn(str(folder or manifests_dir()))
+            rustcore.ok("epic_load_manifests")
+            return r
+        except Exception:
+            rustcore.failed("epic_load_manifests")
     out = []
     try:
         files = sorted(Path(folder or manifests_dir()).glob("*.item"))
