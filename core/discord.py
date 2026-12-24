@@ -24,11 +24,44 @@ def _is_busy(e: BaseException) -> bool:
     return isinstance(e, OSError) and getattr(e, "errno", None) == errno.EINVAL
 
 
+def _with_user(base):
+    """Presence que además guarda el usuario de Discord (nombre para la bienvenida). pypresence descarta la respuesta
+    del saludo inicial (READY), que trae el usuario: se repite su handshake guardando ese dato."""
+    if not hasattr(base, "handshake"):
+        return base
+
+    class P(base):
+        async def handshake(self):
+            import json
+            import struct
+            import pypresence.baseclient as bc
+            from pypresence.exceptions import DiscordError, DiscordNotFound, InvalidID, InvalidPipe
+            ipc_path = bc.get_ipc_path(self.pipe)
+            if not ipc_path:
+                raise DiscordNotFound
+            await self.create_reader_writer(ipc_path)
+            self.send_data(0, {"v": 1, "client_id": self.client_id})
+            preamble = await self.sock_reader.read(8)
+            if len(preamble) < 8:
+                raise InvalidPipe
+            _code, length = struct.unpack("<ii", preamble)
+            data = json.loads(await self.sock_reader.read(length))
+            if "code" in data:
+                if data.get("message") == "Invalid Client ID":
+                    raise InvalidID
+                raise DiscordError(data["code"], data.get("message"))
+            user = (data.get("data") or {}).get("user") or {}
+            self._user = str(user.get("global_name") or user.get("username") or "")
+            if self._events_on:
+                self.sock_reader.feed_data = self.on_event
+    return P
+
+
 def _connect_at(client_id: str, path):
     """Crea un Presence y lo conecta al pipe `path` sin que pypresence lo busque ni lo pruebe."""
     from pypresence import Presence
     import pypresence.baseclient as bc
-    p = Presence(client_id)
+    p = _with_user(Presence)(client_id)
     with _patch_lock:
         orig = bc.get_ipc_path
         if path is not None:

@@ -126,3 +126,11 @@ def test_soltar_memoria_sin_borrar_el_disco(tmp_path):
     ly.release()
     assert not ly._mem and not ly._pal and ly.saved_count() == 1
     assert ly.get("Luces", "Demo")["status"] == "synced"          # vuelve del disco
+
+
+def test_consejos_vistos_se_guardan_limpios(tmp_path):
+    c = Config(tmp_path / "c.json")
+    c.update({"tipsSeen": ["own_app", 5, "x" * 99]})
+    assert c.get("tipsSeen") == ["own_app", "5", "x" * 40] and c.get("tips") is True
+    c.update({"tipsSeen": "nada"})
+    assert c.get("tipsSeen") == []

@@ -9,6 +9,7 @@
     "shared/html/flotantes.html",
     "shared/html/ajustes.html",
     "shared/html/dialogos.html",
+    "shared/html/bienvenida.html",
     "tabs/status/racha/dialogo.html",
     "tabs/adv/compartir-resumen/dialogo.html",
     "shared/html/actualizacion.html",
@@ -35,6 +36,7 @@
     "shared/css/fondo.css",
     "shared/css/esqueletos.css",
     "shared/css/mover-cuadros.css",
+    "shared/css/bienvenida.css",
     "tabs/status/vista-previa/card.css",
     "tabs/status/racha/card.css",
     "tabs/status/racha/flame.css",
@@ -89,6 +91,8 @@
     "shared/js/app/10-tutorial.js",
     "shared/js/app/11-scroll.js",
     "shared/js/app/12-cableado.js",
+    "shared/js/app/12b-bienvenida.js",
+    "shared/js/app/12c-consejos.js",
     "shared/js/app/13-arranque.js",
     "shared/js/mover-cuadros.js"
   ]

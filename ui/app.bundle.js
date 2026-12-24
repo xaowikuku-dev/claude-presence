@@ -200,7 +200,7 @@ ly_synced:"Solo letras sincronizadas",ly_big:"Letra grande (modo cine)",
 ly_src_t:"Origen de las letras",ly_src_d:"Se guardan en tu PC para no descargarlas otra vez.",ly_src:"Fuente",ly_saved:"Letras guardadas",ly_cur:"Canción actual",
 ly_clear:"Borrar letras guardadas",ly_clear_q:"¿Borrar las letras guardadas? Se volverán a descargar cuando suenen.",
 ly_dc_t:"Vista en Discord",ly_dc_on:"Así ven tus amigos tu presence con la letra.",ly_dc_off:"«Letra en la presence de Discord» está apagado: así se vería al activarlo.",ly_dc_none:"Cuando suene música verás aquí cómo queda en Discord.",
-wel_boot:"¡Hola! FreePresence se abrió con Windows y ya está mostrando tu actividad. Puedes cerrar esta ventana: sigue funcionando en la bandeja.",wel_start:"¡Hola! FreePresence ya está mostrando tu actividad en Discord.",
+wl_morning:"¡Buenos días",wl_afternoon:"¡Buenas tardes",wl_evening:"¡Buenas noches",wl_boot:"FreePresence se abrió con Windows.",wl_start:"Bienvenido a FreePresence.",wl_on:"Tu Presence ya se está mostrando en Discord.",wl_ready:"Está listo: cuando haya algo que mostrar, saldrá en Discord.",wl_discord:"Discord",wl_music:"Música",wl_game:"Juego",wl_claude:"Claude",wl_conn:"Conectado",wl_noconn:"Sin conexión",wl_claude_idle:"Sin abrir",wl_go:"Empezar",tips_set:"Consejos de vez en cuando",tip_t:"Consejo",tip_go:"Ver cómo",tip_own_app:"Puedes cambiar la foto y el nombre de tu Presence con tu propia app de Discord (Avanzado → ID de Discord).",tip_move:"Mantén presionado cualquier cuadro para ordenarlo u ocultarlo.",tip_bgall:"El fondo animado de tu Racha se puede aplicar a toda la app con el interruptor de su tarjeta.",tip_lyrics_dc:"La línea de la canción que suena puede salir en tu presence: actívalo en Letras.",tip_share:"Puedes compartir un resumen de tus horas, juegos y artistas como imagen (Avanzado → Estadísticas).",tip_eyes:"En «Conexiones» puedes ocultar el juego, la música o Claude con el ojo.",tip_steam:"Conecta las horas de Steam para ver el tiempo total de tus juegos (Juegos → Historial).",tip_own_text:"Cuando no hay juego ni música, tu perfil puede mostrar tu propio texto (Personalizar).",tip_theme:"En ⚙ puedes cambiar el tema, el tamaño de la app y el idioma.",
 ly_dc_listen:"Escuchando {p}",ly_dc_song:"Tu canción",ly_dc_line:"la línea que suena",ly_dc_artist:"Artista",
 };
 const en={
@@ -217,7 +217,7 @@ ly_synced:"Synced lyrics only",ly_big:"Big lyrics (cinema mode)",
 ly_src_t:"Lyrics source",ly_src_d:"Saved on your PC so they aren't downloaded again.",ly_src:"Source",ly_saved:"Saved lyrics",ly_cur:"Current song",
 ly_clear:"Delete saved lyrics",ly_clear_q:"Delete the saved lyrics? They'll be downloaded again when they play.",
 ly_dc_t:"Discord view",ly_dc_on:"This is how your friends see your presence with lyrics.",ly_dc_off:"«Lyrics in the Discord presence» is off: this is how it would look.",ly_dc_none:"When music plays you'll see here how it looks on Discord.",
-wel_boot:"Hi! FreePresence started with Windows and is already showing your activity. You can close this window: it keeps running in the tray.",wel_start:"Hi! FreePresence is already showing your activity on Discord.",
+wl_morning:"Good morning",wl_afternoon:"Good afternoon",wl_evening:"Good evening",wl_boot:"FreePresence started with Windows.",wl_start:"Welcome to FreePresence.",wl_on:"Your Presence is already showing on Discord.",wl_ready:"It's ready: when there's something to show, it will appear on Discord.",wl_discord:"Discord",wl_music:"Music",wl_game:"Game",wl_claude:"Claude",wl_conn:"Connected",wl_noconn:"Not connected",wl_claude_idle:"Not open",wl_go:"Let's go",tips_set:"Tips from time to time",tip_t:"Tip",tip_go:"Show me",tip_own_app:"You can change your Presence's picture and name with your own Discord app (Advanced → Discord ID).",tip_move:"Press and hold any card to reorder or hide it.",tip_bgall:"Your Streak's animated background can cover the whole app with the switch on its card.",tip_lyrics_dc:"The current song line can show in your presence: turn it on in Lyrics.",tip_share:"You can share a summary of your hours, games and artists as an image (Advanced → Statistics).",tip_eyes:"In «Connections» you can hide the game, the music or Claude with the eye.",tip_steam:"Connect your Steam hours to see the total time of your games (Games → History).",tip_own_text:"When there's no game or music, your profile can show your own text (Customize).",tip_theme:"In ⚙ you can change the theme, the app size and the language.",
 ly_dc_listen:"Listening to {p}",ly_dc_song:"Your song",ly_dc_line:"the current line",ly_dc_artist:"Artist",
 };
 Object.assign(I18N.es,es);Object.assign(I18N.en,en);
@@ -902,13 +902,54 @@ function wire(){wireGames();
   addEventListener("resize",()=>{fitHeader();movePill(false)});
   addEventListener("keydown",e=>{if(e.key==="Escape"){drawer(false);connOpen(false);$$(".dialog.on").forEach(d=>d.classList.remove("on"))}});
 }
+/* Ventana de bienvenida: al abrir la app (con Windows o a mano), si «Iniciar minimizado» está apagado.
+   Saluda con tu nombre de Discord y resume lo que se está mostrando; se actualiza sola mientras está abierta. */
+let welT=null,welKind="";
+function welcome(kind){welKind=kind;welRender();openD("#dWel");clearInterval(welT);
+  welT=setInterval(()=>{if(!$("#dWel").classList.contains("on")){clearInterval(welT);return}welRender()},1000)}
+function welRender(){const rt=S.runtime||{},c=S.config||{},h=new Date().getHours(),name=(rt.discordUser||"").trim();
+  const g=t(h<12?"wl_morning":h<19?"wl_afternoon":"wl_evening");$("#welH").textContent=name?g+", "+name+"!":g+"!";
+  $("#welD").textContent=t(welKind==="boot"?"wl_boot":"wl_start")+" "+t(rt.code==="active"?"wl_on":"wl_ready");
+  const L=rt.layers||{},row=(dot,k,v)=>`<div><i class="${dot}"></i>${esc(t(k))}<span>${esc(v)}</span></div>`;
+  const cl=c.claudeEnabled===false?t("claude_off"):(L.claude||t("wl_claude_idle"));
+  const html=row(rt.discord?"":"bad","wl_discord",rt.discord?t("wl_conn"):t("wl_noconn"))+row(L.music?"":"off","wl_music",L.music||"—")+
+    row(L.game?"":"off","wl_game",L.game||"—")+row(c.claudeEnabled!==false&&L.claude?"":"off","wl_claude",cl);
+  const st=$("#welSt");if(st._h!==html){st._h=html;st.innerHTML=html}}
+function wireWelcome(){$("#welGo").onclick=()=>$("#dWel").classList.remove("on")}
+/* Consejos abajo al centro: con la ventana abierta, de vez en cuando uno sobre algo que conviene probar.
+   El primero a los 2 min, luego uno cada 8 min; no se repiten (config.tipsSeen) y se apagan en Ajustes (config.tips). */
+const TIPS=[
+  ["own_app",()=>{go("adv");return $("#cid")&&$("#cid").closest(".card")}],
+  ["move",null],
+  ["bgall",()=>{go("status");return $("#streakCard")}],
+  ["lyrics_dc",()=>{go("lyrics");const e=$('[data-k="lyricsDiscord"]');return e&&e.closest(".card")}],
+  ["share",()=>{go("adv");const e=$("#btnShare");return e&&e.closest(".card")}],
+  ["eyes",()=>{connOpen(true);return null}],
+  ["steam",()=>{go("games");const e=$("#gSteam");return e&&e.closest(".card")}],
+  ["own_text",()=>{go("custom");return null}],
+  ["theme",()=>{drawer(true);return null}],
+];
+const TIP_FIRST=120000,TIP_EVERY=480000,TIP_SHOW=15000;
+let tipNext=0,tipHide=null,tipCur=null;
+function tipsTick(){const c=S.config||{};if(!api||c.tips===false||!c.tutorialDone||document.hidden)return;
+  if(!tipNext){tipNext=Date.now()+TIP_FIRST;return}if(Date.now()<tipNext||!$("#tip").hidden)return;
+  if($(".dialog.on")||$("#tut.on")||$("#drawer.on")){tipNext=Date.now()+30000;return}
+  const seen=c.tipsSeen||[],tip=TIPS.find(x=>!seen.includes(x[0]));if(!tip)return;
+  tipNext=Date.now()+TIP_EVERY;tipShow(tip);S.config.tipsSeen=[...seen,tip[0]];call("set_config",{tipsSeen:S.config.tipsSeen})}
+function tipShow(tip){tipCur=tip;$("#tipX").textContent=t("tip_"+tip[0]);$("#tipGo").hidden=!tip[1];$("#tip").hidden=false;
+  clearTimeout(tipHide);tipHide=setTimeout(tipClose,TIP_SHOW)}
+function tipClose(){clearTimeout(tipHide);$("#tip").hidden=true}
+function wireTips(){$("#tipClose").onclick=tipClose;
+  $("#tipGo").onclick=()=>{const f=tipCur&&tipCur[1];tipClose();if(!f)return;const el=f();
+    if(el)setTimeout(()=>{el.scrollIntoView({behavior:"smooth",block:"center"});el.classList.add("tip-hl");setTimeout(()=>el.classList.remove("tip-hl"),2200)},250)};
+  setInterval(tipsTick,10000)}
 function applyAll(){applyUi();applyI18n();renderSprites();renderPlats();bindFields();schedulePreview();loadStreak(true)}
-window.FP={t:k=>t(k),call,esc,toast,openD,confirmBox,fmtDur,schedulePreview,applyAll,showUpdate,S:()=>S,sk:()=>SK,api:()=>api,lang:()=>lang};
+window.FP={t:k=>t(k),call,esc,toast,openD,confirmBox,fmtDur,schedulePreview,applyAll,showUpdate,welcome,tipShow:i=>tipShow(TIPS[i]),S:()=>S,sk:()=>SK,api:()=>api,lang:()=>lang};
 async function boot(){if(booted)return;booted=true;api=window.pywebview&&window.pywebview.api;
   const s=api?await call("get_state"):null;
   if(s){S={...S,...s}}else{GH={enabled:true,online:true,minutes:2162,hours:36,people:10};S.config={...Object.fromEntries([["enabled",true],["showButton",true],["buttonLabel","Descargar Presence"],["buttonUrl","https://claude-presence.willig.workers.dev"],["musicPlatform",true],["musicInHover",true],["musicLine","♪ {title} - {artist}"],["showProject",true],["showModel",true],["showSmall",true],["hideWhenNothing",true],["detectCode",true],["detectWork",true],["detectDesktop",true],["detectWeb",true],["autostart",true],["startMinimized",true],["closeToTray",true],["checkUpdates",true],["onlineCounter",true],["activityType",0],["largeImage","https://claude-presence.willig.workers.dev/img/freepresence.png"],["nameCode","Claude Code"],["nameWork","Claude Work"],["nameDesktop","Claude Desktop"],["nameWeb","Claude Web"],["statusWorking","Trabajando"],["statusIdle","En espera"],["statusOpen","Abierto"],["smallHello","clawd_hello"],["smallSubagents","claude_work"],["smallWorking","claude_code"],["smallIdle","clawd_idle"],["smallOpen","claude_desktop"],["smallWeb","claude_web"],["updateSeconds",5],["livenessSeconds",3],["idleSeconds",45],["details","{app} · {model}"],["state","{status} · {project} {subagents}"],["ownName",""],["ownDetails","Pasando el rato"],["ownState",""],["largeText","FreePresence"],["showElapsed",true],["showMusic",true],["claudeEnabled",true],["freeMode",true],["freeGames",true],["musicWhileGaming",true],["gameActivityName","game"],["gameDetails",""],["gameState",""],["freeCovers",true],["steamConnected",false]]),ui:{lang:"es",theme:"gray",scale:"1",motion:"full"},tutorialDone:true};S.version=((document.querySelector('link[href*="?v="]')||{}).href||"").split("?v=")[1]||"1.0.0";const en0=location.hash.includes("en");S.runtime={code:"nothing",gameNow:{name:"Counter-Strike 2",icon:"",exe:"cs2.exe",custom:false},music:en0?{title:"Song",artist:"Artist",album:"Album",platform:"apple"}:{title:"Canción",artist:"Artista",album:"Álbum",platform:"apple"}}}
   $("#ver").textContent="v"+(S.version||"");$("#aboutV").textContent=S.version||"";
-  applyUi();wire();wireMusic();applyI18n();renderSprites();renderPlats();bindFields();skInit();renderState();renderPreview();loadStreak(true);if(window.FLAME)FLAME.init();
+  applyUi();wire();wireMusic();wireWelcome();wireTips();applyI18n();renderSprites();renderPlats();bindFields();skInit();renderState();renderPreview();loadStreak(true);if(window.FLAME)FLAME.init();
   requestAnimationFrame(()=>{movePill(false);setTimeout(()=>{$("#pill").style.opacity=1},50)});
   setInterval(poll,2000);loadHours();setInterval(loadHours,30000);setInterval(()=>{if(!document.hidden&&$("#card").offsetParent)renderPreview()},30000);
   /* solo al minimizar (o ir a la bandeja) se pausan animaciones y refrescos; abierta sin foco sigue igual */
@@ -919,8 +960,6 @@ async function boot(){if(booted)return;booted=true;api=window.pywebview&&window.
     if(h.includes("demo")){DEMO=true;S.runtime={...S.runtime,code:"active",mood:"game",layersShown:["game","music"],layers:{game:"Minecraft",music:"LOVE DIVE - IVE"},gameNow:{name:"Minecraft",icon:mockArt("M",110),exe:"javaw.exe"}};S.config.showGameTotal=true;renderState();renderPreview()}
     if(h.includes("en"))setUi({lang:"en"});const v=h.find(x=>["custom","music","lyrics","games","claude","adv"].includes(x));if(v)setTimeout(()=>go(v),100);
     if(h.includes("settings"))drawer(true);if(h.includes("support"))openD("#dSupport")}}
-/* saludo al abrir la app (al encender el PC o abierta a mano), no al volver desde la bandeja */
-function welcome(kind){const e=$("#toast");e.textContent=t(kind==="boot"?"wel_boot":"wel_start");e.classList.add("on","wel");clearTimeout(e._t);e._t=setTimeout(()=>e.classList.remove("on","wel"),6500)}
 window.addEventListener("pywebviewready",boot);
 window.addEventListener("DOMContentLoaded",()=>setTimeout(()=>{if(!window.pywebview)boot()},400));
 })();

@@ -456,8 +456,8 @@ def main():
 
     boot = start_hidden                            # lo abrió Windows al encender el PC (--minimized)
     start_hidden = start_hidden and bool(cfg.get("startMinimized"))
-    if not after_update:
-        api._welcome = "boot" if boot else "start"
+    if not after_update and not cfg.get("startMinimized"):
+        api._welcome = "boot" if boot else "start"   # bienvenida; con «Iniciar minimizado» no sale
     state = {"win": None}
     win_lock = threading.Lock()
 

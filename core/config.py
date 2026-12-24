@@ -87,6 +87,8 @@ DEFAULTS = {
     "lyricsDiscord": False,         # la línea que suena como texto de la presence (solo con música, sin juego ni Claude)
     "lyricsSyncedOnly": False,      # solo letras sincronizadas (sin la letra normal sin tiempos)
     "lyricsBig": False,             # letra grande (modo cine)
+    "tips": True,                   # consejos de vez en cuando abajo al centro (con la ventana abierta)
+    "tipsSeen": [],                 # consejos ya mostrados (no se repiten)
     "musicApps": {"apple": True, "spotify": True, "youtube": False, "deezer": False, "tidal": False,
                   "amazon": False, "browser": False, "other": False},
     "hiddenLayers": {"claude": False, "game": False, "music": False},  # ojos del panel Conexiones
@@ -171,6 +173,8 @@ def _coerce(key, value):
         if key in ENUMS and v not in ENUMS[key]:
             return default
         return v
+    if key == "tipsSeen":
+        return [str(x)[:40] for x in value][:60] if isinstance(value, list) else []
     if isinstance(default, dict):
         return dict(value) if isinstance(value, dict) else dict(default)
     return value
