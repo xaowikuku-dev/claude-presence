@@ -66,9 +66,10 @@ nav button:hover{color:var(--txt)}nav button.on{color:var(--main-hi)}
 .conn-f{display:flex;align-items:center;gap:10px;padding:8px 6px 4px 10px}.conn-f small{flex:1;color:var(--mut);font-size:11px;line-height:1.35}
 .conn-f .btn{padding:6px 12px;font-size:12px}
 .live i{width:8px;height:8px;border-radius:50%;background:var(--mut)}
-.live.ok i{background:var(--ok);animation:blink 1.6s infinite}.live.ok{color:var(--ok)}
+.live.ok i{background:var(--ok);box-shadow:0 0 6px var(--ok);animation:blink 1.6s steps(8) infinite;will-change:opacity}.live.ok{color:var(--ok)}
 .live.warn i{background:#e0b25f}.live.warn{color:#e0b25f}
-@keyframes blink{50%{opacity:.35;box-shadow:0 0 8px var(--ok)}}
+/* solo opacidad, en 8 pasos y en su propia capa: animar la sombra repintaba la cabecera (con desenfoque) 60 veces por segundo, ~3,5 % de CPU */
+@keyframes blink{50%{opacity:.35}}
 main{flex:1;overflow:auto;padding:24px 28px 70px}
 .view{display:none;max-width:1040px;margin:0 auto;animation:in .35s var(--ease)}.view.on{display:block}
 @keyframes in{from{opacity:0;transform:translateY(8px)}}
@@ -226,6 +227,8 @@ html[data-bgall="1"] .card,html[data-bgall="1"] .conn,html[data-bgall="1"] .draw
 html[data-bgall="1"] header{background:color-mix(in srgb,var(--bg) 35%,transparent);backdrop-filter:blur(8px)}
 html[data-bgall="1"] .prlist,html[data-bgall="1"] .sk-week{background:color-mix(in srgb,var(--panel2) 55%,transparent)}
 .card{transition:border-color .2s,background .9s ease}
+/* estrellas en su propia capa: el parpadeo no repinta el fondo */
+.bgl .st{will-change:opacity}
 /* skeletons: formas grises con brillo suave mientras llega el contenido; al llegar se funden (opacidad ~200 ms) */
 .sk-b{display:block;border-radius:7px;background:linear-gradient(100deg,var(--panel2) 30%,var(--line2) 50%,var(--panel2) 70%) 0 0/250% 100%;animation:skShine 1.5s linear infinite}
 @keyframes skShine{from{background-position:100% 0}to{background-position:-100% 0}}
@@ -367,6 +370,10 @@ html[data-bgall="1"] .prlist,html[data-bgall="1"] .sk-week{background:color-mix(
 @keyframes obur{0%{transform:rotate(var(--a)) translateY(-14px) scale(.4);opacity:0}15%{opacity:1}100%{transform:rotate(var(--a)) translateY(-78px) scale(1.1) rotate(90deg);opacity:0}}
 /* «Aplicar a toda la app» al lado del botón de la paleta (arriba a la derecha de la tarjeta) */
 .sk-all{position:absolute!important;top:17px;right:54px;z-index:3;width:36px;height:20px}.sk-all i:after{width:14px;height:14px}.sk-all input:checked+i:after{transform:translateX(16px)}
+/* menos CPU con la ventana abierta: las animaciones van en su propia capa (sin repintar la tarjeta) y el degradado galaxia cambia en 24 pasos */
+.flame svg,.flame .fi,.fpl svg{will-change:transform}
+.gg stop{animation-timing-function:steps(24)!important}
+.fx s{will-change:transform,opacity}
 /* menú «Tu llama» */
 .flame-box{width:min(1040px,96vw)!important;max-height:90vh!important;padding:22px 26px!important}
 .fhead{display:flex;align-items:flex-start;gap:14px;margin-bottom:14px}.fhead>div{flex:1}.fhead h3{margin-bottom:2px}.fhead p{margin:0!important;font-size:13px}.fhead .ibtn:hover{transform:none}
@@ -444,7 +451,7 @@ html[data-bgall="1"] .prlist,html[data-bgall="1"] .sk-week{background:color-mix(
 .ly-note{font-size:13px;color:#ffffffb3;margin-bottom:6px}
 .ly-prog{display:flex;align-items:center;gap:10px;font-size:12px;color:#ffffffb3;font-variant-numeric:tabular-nums}
 .ly-bar{flex:1;height:5px;border-radius:9px;background:#ffffff2e;overflow:hidden}
-.ly-bar i{display:block;height:100%;width:0;background:#fff;border-radius:9px;transition:width .25s linear}
+.ly-bar i{display:block;height:100%;width:100%;background:#fff;border-radius:9px;transform-origin:0 50%;transform:scaleX(0);transition:transform .25s linear;will-change:transform}
 .ly-empty{position:relative;z-index:1;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;gap:8px;min-height:min(540px,calc(100vh - 220px));padding:30px}
 .ly-empty img{width:96px;height:96px;object-fit:contain;margin-bottom:6px}
 .ly-empty b{font-size:17px;color:#fff}
@@ -470,7 +477,7 @@ html[data-bgall="1"] .prlist,html[data-bgall="1"] .sk-week{background:color-mix(
 .ly-dc-t>div{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .ly-dc-bar{display:flex;align-items:center;gap:6px;font-size:11px;color:#b5bac1;margin-top:6px}
 .ly-dc-bar div{flex:1;height:4px;border-radius:9px;background:#4e5058;overflow:hidden}
-.ly-dc-bar i{display:block;height:100%;width:0;background:#dbdee1}
+.ly-dc-bar i{display:block;height:100%;width:100%;background:#dbdee1;transform-origin:0 50%;transform:scaleX(0);will-change:transform}
 /* nota bajo «Letra en la presence de Discord» (gris, como las demás notas) */
 #v-lyrics .hint{display:block;color:var(--mut);font-size:11.5px;line-height:1.4;margin:-4px 0 8px}
 /* las columnas no crecen con textos largos (la línea de la letra en «Vista en Discord» se corta con «…») */

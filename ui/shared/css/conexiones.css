@@ -21,6 +21,7 @@
 .conn-f{display:flex;align-items:center;gap:10px;padding:8px 6px 4px 10px}.conn-f small{flex:1;color:var(--mut);font-size:11px;line-height:1.35}
 .conn-f .btn{padding:6px 12px;font-size:12px}
 .live i{width:8px;height:8px;border-radius:50%;background:var(--mut)}
-.live.ok i{background:var(--ok);animation:blink 1.6s infinite}.live.ok{color:var(--ok)}
+.live.ok i{background:var(--ok);box-shadow:0 0 6px var(--ok);animation:blink 1.6s steps(8) infinite;will-change:opacity}.live.ok{color:var(--ok)}
 .live.warn i{background:#e0b25f}.live.warn{color:#e0b25f}
-@keyframes blink{50%{opacity:.35;box-shadow:0 0 8px var(--ok)}}
+/* solo opacidad, en 8 pasos y en su propia capa: animar la sombra repintaba la cabecera (con desenfoque) 60 veces por segundo, ~3,5 % de CPU */
+@keyframes blink{50%{opacity:.35}}

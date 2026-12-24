@@ -82,3 +82,7 @@
 @keyframes obur{0%{transform:rotate(var(--a)) translateY(-14px) scale(.4);opacity:0}15%{opacity:1}100%{transform:rotate(var(--a)) translateY(-78px) scale(1.1) rotate(90deg);opacity:0}}
 /* «Aplicar a toda la app» al lado del botón de la paleta (arriba a la derecha de la tarjeta) */
 .sk-all{position:absolute!important;top:17px;right:54px;z-index:3;width:36px;height:20px}.sk-all i:after{width:14px;height:14px}.sk-all input:checked+i:after{transform:translateX(16px)}
+/* menos CPU con la ventana abierta: las animaciones van en su propia capa (sin repintar la tarjeta) y el degradado galaxia cambia en 24 pasos */
+.flame svg,.flame .fi,.fpl svg{will-change:transform}
+.gg stop{animation-timing-function:steps(24)!important}
+.fx s{will-change:transform,opacity}

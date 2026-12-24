@@ -49,3 +49,5 @@ html[data-bgall="1"] .card,html[data-bgall="1"] .conn,html[data-bgall="1"] .draw
 html[data-bgall="1"] header{background:color-mix(in srgb,var(--bg) 35%,transparent);backdrop-filter:blur(8px)}
 html[data-bgall="1"] .prlist,html[data-bgall="1"] .sk-week{background:color-mix(in srgb,var(--panel2) 55%,transparent)}
 .card{transition:border-color .2s,background .9s ease}
+/* estrellas en su propia capa: el parpadeo no repinta el fondo */
+.bgl .st{will-change:opacity}

@@ -23,22 +23,22 @@ function lyIdx(pos){const L=LY.lines;if(pos==null||!L.length||pos<L[0][0])return
 function lyBg(pal){const p=pal||LY_PURPLE,css=`radial-gradient(120% 85% at 12% 0%,${p[0]} 0%,transparent 62%),linear-gradient(165deg,${p[0]} 0%,${p[1]} 75%,#0d0b14 130%)`;
   if(css===LY.bg)return;LY.bg=css;LY.layer^=1;const a=$(LY.layer?"#lyBgB":"#lyBgA"),b=$(LY.layer?"#lyBgA":"#lyBgB");a.style.background=css;a.classList.add("on");b.classList.remove("on")}
 function lyRender(){const d=LY.d||{},ok=d.state==="ok";
-  $("#lyIn").hidden=!ok;$("#lyEmpty").hidden=ok;$("#lySaved").textContent=d.saved??0;
+  $("#lyIn").hidden=!ok;$("#lyEmpty").hidden=ok;lySet("#lySaved",String(d.saved??0));
   if(!ok){const k=["game","off","idle"].includes(d.state)?d.state:"idle";lyBg(null);
     $("#lyEmImg").src="img/"+({game:"clawd_programacion",off:"clawd_haro",idle:"clawd_durmiendo"}[k])+".png";
     $("#lyEmT").textContent=t("ly_"+k+"_t");$("#lyEmD").textContent=t("ly_"+k+"_d").replace("{game}",d.game||"");$("#lyCur").textContent="—";lyDc();return}
   if(d.palette)lyBg(d.palette);
   const art=$("#lyArt"),src=d.cover||"img/sin_portada.png";if(art.getAttribute("src")!==src)art.src=src;
-  $("#lyT").textContent=d.title||"";$("#lyA").textContent=[d.artist,d.album].filter(Boolean).join(" · ");
-  $("#lyLogo").innerHTML=platLogo(d.platform);$("#lyP").textContent=t("mus_on")+" "+platName(d.platform);
-  const ch=$("#lyChip");ch.textContent=t("ly_st_"+d.status);ch.className="chip ly-chip"+(d.status==="synced"?" ok":"");
-  $("#lyCur").textContent=t("ly_st_"+d.status);
+  lySet("#lyT",d.title||"");lySet("#lyA",[d.artist,d.album].filter(Boolean).join(" · "));
+  {const lg=$("#lyLogo"),h=platLogo(d.platform);if(lg._h!==h){lg._h=h;lg.innerHTML=h}}lySet("#lyP",t("mus_on")+" "+platName(d.platform));
+  const ch=$("#lyChip");lySet("#lyChip",t("ly_st_"+d.status));ch.className="chip ly-chip"+(d.status==="synced"?" ok":"");
+  lySet("#lyCur",t("ly_st_"+d.status));
   if(d.status!=="synced"){const body=d.status+"|"+LY.key;if(LY.body!==body){LY.body=body;
       $("#lyLines").innerHTML=d.status==="plain"?`<div class="ly-note">${esc(t("ly_plain_note"))}</div><div class="ly-plain">${esc(LY.plain)}</div>`
         :`<div class="ly-l cur">${esc(t("ly_body_"+d.status))}</div>`}}
   lyStep()}
 function lyStep(){const d=LY.d;if(!d||d.state!=="ok")return;const pos=lyPosNow(),dur=d.duration||0;
-  $("#lyPos").textContent=lyFmt(pos);$("#lyDur").textContent=lyFmt(dur);$("#lyBar").style.width=(dur&&pos!=null?Math.min(100,pos/dur*100):0)+"%";
+  lySet("#lyPos",lyFmt(pos));lySet("#lyDur",lyFmt(dur));lyBarSet("#lyBar",dur&&pos!=null?pos/dur:0);
   if(d.status==="synced"){const i=lyIdx(pos);if(i!==LY.idx){LY.idx=i;const L=LY.lines,out=[];
       for(let j=i-2;j<=i+3;j++){if(j<-1||j>=L.length)continue;const txt=j<0?"♪":(L[j][1]||"♪"),c=j===i?"cur":Math.abs(j-i)===1?"near":"";
         out.push(`<div class="ly-l ${c}${txt==="♪"?" gap":""}">${esc(txt)}</div>`)}
@@ -46,15 +46,18 @@ function lyStep(){const d=LY.d;if(!d||d.state!=="ok")return;const pos=lyPosNow()
   lyDc(pos)}
 /* «Vista en Discord»: lo que verían tus amigos (con la letra en la línea 2 si está activada) */
 function lyDc(pos){const d=LY.d||{},ok=d.state==="ok",on=$('[data-k="lyricsDiscord"]').checked;
-  $("#lyDcNote").textContent=!ok?t("ly_dc_none"):on?t("ly_dc_on"):t("ly_dc_off");
+  lySet("#lyDcNote",!ok?t("ly_dc_none"):on?t("ly_dc_on"):t("ly_dc_off"));
   const plat=ok?(["other","browser"].includes(d.platform)?t("tab_music"):platName(d.platform)):"Spotify";
-  $("#lyDcH").textContent=t("ly_dc_listen").replace("{p}",plat);
+  lySet("#lyDcH",t("ly_dc_listen").replace("{p}",plat));
   const src=ok&&d.cover?d.cover:"img/sin_portada.png",im=$("#lyDcArt");if(im.getAttribute("src")!==src)im.src=src;
-  $("#lyDcSm").innerHTML=ok?platLogo(d.platform):"";
-  $("#lyDcT").textContent=ok?d.title:t("ly_dc_song");
+  {const sm=$("#lyDcSm"),h=ok?platLogo(d.platform):"";if(sm._h!==h){sm._h=h;sm.innerHTML=h}}
+  lySet("#lyDcT",ok?d.title:t("ly_dc_song"));
   let line="";if(ok&&d.status==="synced"&&LY.idx>=0)line=LY.lines[LY.idx][1];
-  $("#lyDcL").textContent=ok?(on&&line?"♪ "+line:(d.artist||"")):(on?"♪ "+t("ly_dc_line"):t("ly_dc_artist"));
-  const dur=ok?d.duration||0:200,p=ok?(pos??lyPosNow()??0):74;$("#lyDcP").textContent=lyFmt(p);$("#lyDcD").textContent=lyFmt(dur);$("#lyDcB").style.width=(dur?Math.min(100,p/dur*100):0)+"%"}
+  lySet("#lyDcL",ok?(on&&line?"♪ "+line:(d.artist||"")):(on?"♪ "+t("ly_dc_line"):t("ly_dc_artist")));
+  const dur=ok?d.duration||0:200,p=ok?(pos??lyPosNow()??0):74;lySet("#lyDcP",lyFmt(p));lySet("#lyDcD",lyFmt(dur));lyBarSet("#lyDcB",dur?p/dur:0)}
+/* solo se toca el DOM si cambia algo; la barra va con transform (sin repintar la tarjeta) */
+function lySet(s,v){const e=$(s);if(e.textContent!==v)e.textContent=v}
+function lyBarSet(s,f){const e=$(s),v="scaleX("+Math.max(0,Math.min(1,f)).toFixed(3)+")";if(e.style.transform!==v)e.style.transform=v}
 /* solo copia de desarrollo (sin pywebview): una canción de ejemplo con letra inventada */
 let LY_MOCK0=0;function lyMock(){if(!LY_MOCK0)LY_MOCK0=performance.now()-38000;const pos=(performance.now()-LY_MOCK0)/1000%214;
   const L=[[2,"(intro)"],[12,"Luces de neón sobre la ciudad"],[17,"y el ritmo que no quiere parar"],[22,"cantamos fuerte hasta el amanecer"],[27,""],[31,"Todo brilla cuando suena esta canción"],[36,"tu voz y la mía en el mismo color"],[41,"no hay nada más, solo este momento"],[46,"bailando juntos, siguiendo el viento"],[52,"Oh-oh, oh-oh"],[56,"luces de neón"],[61,"Oh-oh, oh-oh"],[65,"en el corazón"]];
