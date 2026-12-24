@@ -557,10 +557,14 @@ def main():
             tray.run_detached()
         except Exception:
             return
-        while not service._stop.wait(2):
+        last = None
+        while not service._stop.wait(4):
             try:
-                tray.title = "FreePresence · " + status_label()
-                tray.update_menu()
+                label = status_label()
+                if label != last:                 # solo se repinta la bandeja cuando el estado cambia
+                    last = label
+                    tray.title = "FreePresence · " + label
+                    tray.update_menu()
             except Exception:
                 pass
 

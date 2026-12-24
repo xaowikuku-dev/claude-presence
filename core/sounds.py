@@ -42,7 +42,7 @@ def _winsound_player(path, volume=100):
 
 
 class Notifier:
-    def __init__(self, cfg, service, sound_dir, player=_winsound_player, interval=2.0):
+    def __init__(self, cfg, service, sound_dir, player=_winsound_player, interval=5.0):
         self.cfg, self.service, self.dir = cfg, service, sound_dir
         self.player, self.interval = player, interval
         self._q = queue.Queue()
@@ -59,7 +59,7 @@ class Notifier:
     def _player_loop(self):
         while not self._stop.is_set():
             try:
-                ev = self._q.get(timeout=1)
+                ev = self._q.get(timeout=5)
             except queue.Empty:
                 continue
             self._play_now(ev)
