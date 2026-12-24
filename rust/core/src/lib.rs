@@ -2,6 +2,7 @@
 pub mod backup;
 pub mod gamestats;
 pub mod lrc;
+pub mod musicstats;
 pub mod steam;
 pub mod streak;
 pub mod wav;
