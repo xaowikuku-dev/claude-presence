@@ -2,6 +2,7 @@
 use pyo3::prelude::*;
 
 mod audio_text;
+mod backup;
 mod detect;
 mod discord;
 mod media;
@@ -21,5 +22,7 @@ fn freepresence_core(m: &Bound<'_, PyModule>) -> PyResult<()> {
     m.add_function(wrap_pyfunction!(steam::epic_load_manifests, m)?)?;
     m.add_function(wrap_pyfunction!(audio_text::parse_lrc, m)?)?;
     m.add_function(wrap_pyfunction!(audio_text::scaled_wav, m)?)?;
+    m.add_function(wrap_pyfunction!(backup::backup_read_zip, m)?)?;
+    m.add_function(wrap_pyfunction!(backup::backup_export_zip, m)?)?;
     Ok(())
 }

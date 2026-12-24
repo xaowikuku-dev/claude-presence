@@ -6,6 +6,8 @@ import time
 import zipfile
 from pathlib import Path
 
+from . import rustcore
+
 FILES = ("config.json", "games_stats.json", "music_stats.json", "streak.json")
 MANIFEST = "backup.json"
 FORMAT = 1
@@ -19,6 +21,16 @@ def default_name(now=None) -> str:
 
 def export_zip(data_dir, dest, version="", now=None) -> dict:
     """Guarda en «dest» los archivos de datos que existan. Devuelve {ok, files, error}."""
+    fn = rustcore.get("backup_export_zip")
+    if fn:
+        try:
+            names = list(fn(str(data_dir), str(dest), str(version), int(now or time.time())))
+            rustcore.ok("backup_export_zip")
+            if not names:
+                return {"ok": False, "error": "nodata", "files": []}
+            return {"ok": True, "files": names, "error": ""}
+        except Exception:
+            rustcore.failed("backup_export_zip")
     data_dir = Path(data_dir)
     try:
         names = [n for n in FILES if (data_dir / n).is_file()]
@@ -38,6 +50,16 @@ def export_zip(data_dir, dest, version="", now=None) -> dict:
 
 def read_zip(src) -> dict:
     """Valida el .zip y devuelve {ok, files: {nombre: bytes}} o {ok: False, error}. No escribe nada."""
+    fn = rustcore.get("backup_read_zip")
+    if fn:
+        try:
+            r = fn(str(src))
+            rustcore.ok("backup_read_zip")
+            if r.get("ok"):
+                r["files"] = {k: bytes(v) for k, v in r["files"].items()}
+            return r
+        except Exception:
+            rustcore.failed("backup_read_zip")
     try:
         with zipfile.ZipFile(src) as z:
             infos = {i.filename: i for i in z.infolist() if not i.is_dir()}
