@@ -418,11 +418,11 @@ html[data-bgall="1"] .prlist,html[data-bgall="1"] .sk-week{background:color-mix(
 #v-lyrics .grid{grid-template-columns:1.55fr 1fr}
 @media(max-width:980px){#v-lyrics .grid{grid-template-columns:1fr}}
 #v-lyrics.cine .grid{grid-template-columns:1fr}
-.ly-card{position:relative;overflow:hidden;min-height:540px;padding:0!important;border-color:#ffffff14;background:#1d1733}
+.ly-card{position:relative;overflow:hidden;min-height:min(540px,calc(100vh - 220px));padding:0!important;border-color:#ffffff14;background:#1d1733}
 .ly-bg{position:absolute;inset:0;opacity:0;transition:opacity 1.1s var(--ease);pointer-events:none}
 .ly-bg.on{opacity:1}
 .ly-bg:after{content:"";position:absolute;inset:0;background:linear-gradient(180deg,#0000 30%,#0000004d)}
-.ly-in{position:relative;z-index:1;display:flex;flex-direction:column;height:100%;min-height:540px;padding:22px 24px}
+.ly-in{position:relative;z-index:1;display:flex;flex-direction:column;height:100%;min-height:min(540px,calc(100vh - 220px));padding:22px 24px}
 .ly-head{display:flex;align-items:center;gap:16px}
 .ly-art img{width:84px;height:84px;border-radius:12px;object-fit:cover;display:block;box-shadow:0 8px 24px #0007}
 .ly-meta{min-width:0;flex:1}
@@ -432,7 +432,7 @@ html[data-bgall="1"] .prlist,html[data-bgall="1"] .sk-week{background:color-mix(
 .ly-meta .ly-plat{font-size:12px;color:#ffffff99;margin-top:3px}
 .ly-chip{align-self:flex-start;background:#00000033;border-color:#ffffff26;color:#ffffffcc}
 .ly-chip.ok{color:#a9f0c6}
-.ly-lines{flex:1;display:flex;flex-direction:column;justify-content:center;gap:10px;padding:26px 4px;min-height:300px}
+.ly-lines{flex:1;display:flex;flex-direction:column;justify-content:center;gap:10px;padding:20px 4px;min-height:260px}
 .ly-l{font-size:17px;font-weight:600;color:#ffffff5c;line-height:1.3;transition:color .35s,transform .35s var(--ease)}
 .ly-l.near{color:#ffffff8a}
 .ly-l.cur{font-size:28px;font-weight:700;color:#fff;text-shadow:0 2px 18px #0006;animation:lyIn .45s var(--ease)}
@@ -443,7 +443,7 @@ html[data-bgall="1"] .prlist,html[data-bgall="1"] .sk-week{background:color-mix(
 .ly-prog{display:flex;align-items:center;gap:10px;font-size:12px;color:#ffffffb3;font-variant-numeric:tabular-nums}
 .ly-bar{flex:1;height:5px;border-radius:9px;background:#ffffff2e;overflow:hidden}
 .ly-bar i{display:block;height:100%;width:0;background:#fff;border-radius:9px;transition:width .25s linear}
-.ly-empty{position:relative;z-index:1;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;gap:8px;min-height:540px;padding:30px}
+.ly-empty{position:relative;z-index:1;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;gap:8px;min-height:min(540px,calc(100vh - 220px));padding:30px}
 .ly-empty img{width:96px;height:96px;object-fit:contain;margin-bottom:6px}
 .ly-empty b{font-size:17px;color:#fff}
 .ly-empty p{color:#ffffffb3;max-width:380px;font-size:13px}
@@ -469,6 +469,8 @@ html[data-bgall="1"] .prlist,html[data-bgall="1"] .sk-week{background:color-mix(
 .ly-dc-bar{display:flex;align-items:center;gap:6px;font-size:11px;color:#b5bac1;margin-top:6px}
 .ly-dc-bar div{flex:1;height:4px;border-radius:9px;background:#4e5058;overflow:hidden}
 .ly-dc-bar i{display:block;height:100%;width:0;background:#dbdee1}
+/* nota bajo «Letra en la presence de Discord» (gris, como las demás notas) */
+#v-lyrics .hint{display:block;color:var(--mut);font-size:11.5px;line-height:1.4;margin:-4px 0 8px}
 .layer.gnow{background:var(--panel2);border:1px solid var(--line);padding:10px 12px;margin-top:2px}
 .layer.gnow .ic{width:40px;height:40px;border-radius:10px;background:var(--panel)}
 .layer.gnow .tx b{font-size:14px}.layer.gnow .tx small{font-size:11.5px;margin-top:2px}
