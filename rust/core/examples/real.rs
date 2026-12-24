@@ -7,6 +7,13 @@ fn main() {
         println!("{}", serde_json::to_string_pretty(&c.all()).unwrap());
         return;
     }
+    if std::env::args().nth(2).as_deref() == Some("usage") {
+        let (s, g, mut m) = (fp_core::streak::Streak::new(Some(&d), fp_core::streak::MIN_SECONDS), GameStats::new(Some(&d)), MusicStats::new(Some(&d)));
+        for r in ["today", "week", "month", "year", "total"] {
+            println!("{}", serde_json::to_string(&fp_core::usage::summary(&s, &g, &mut m, r, 1_798_150_000.0, true)).unwrap());
+        }
+        return;
+    }
     let g = GameStats::new(Some(&d));
     let s = g.summary(10, "total", true, 1_800_000_000.0);
     println!("games count={} total={} top={:?}", s.count, s.total, s.top.iter().map(|r| (r.name.clone(), r.period_seconds)).collect::<Vec<_>>());

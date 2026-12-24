@@ -6,4 +6,5 @@ pub mod lrc;
 pub mod musicstats;
 pub mod steam;
 pub mod streak;
+pub mod usage;
 pub mod wav;
