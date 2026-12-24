@@ -259,3 +259,18 @@ pub fn epic_load_manifests(folder: &str) -> Vec<(String, String, String)> {
         out
     }
 }
+
+const HELPERS: [&str; 18] = ["crash", "helper", "anticheat", "easyanticheat", "eac", "battleye", "beservice", "unrealcef", "launcher", "setup", "redist", "vc_redist", "dxsetup", "unins", "cefsub", "report", "updater", "installer"];
+
+/// (app, nombre) del juego de Epic al que pertenece este ejecutable (manifests: (name, app, root)).
+pub fn epic_match_exe(manifests: &[(String, String, String)], exe_path: &str) -> Option<(String, String)> {
+    let exe = norm_path(exe_path);
+    if exe.is_empty() {
+        return None;
+    }
+    let base = exe.rsplit('/').next().unwrap_or("");
+    if HELPERS.iter().any(|h| base.contains(h)) {
+        return None;
+    }
+    manifests.iter().find(|m| exe.starts_with(&format!("{}/", m.2))).map(|m| (m.1.clone(), m.0.clone()))
+}

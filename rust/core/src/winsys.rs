@@ -1,0 +1,90 @@
+//! Procesos y ventanas visibles de Windows (equivale a core/procs.py y a window_list/visible_window_pids de Python).
+use std::collections::HashMap;
+use windows::core::{BOOL, PWSTR};
+use windows::Win32::Foundation::{CloseHandle, HWND, LPARAM};
+use windows::Win32::System::Diagnostics::ToolHelp::{
+    CreateToolhelp32Snapshot, Process32FirstW, Process32NextW, PROCESSENTRY32W, TH32CS_SNAPPROCESS,
+};
+use windows::Win32::System::Threading::{
+    OpenProcess, QueryFullProcessImageNameW, PROCESS_NAME_WIN32, PROCESS_QUERY_LIMITED_INFORMATION,
+};
+use windows::Win32::UI::WindowsAndMessaging::{
+    EnumWindows, GetWindowTextLengthW, GetWindowTextW, GetWindowThreadProcessId, IsWindowVisible,
+};
+
+pub fn snapshot() -> Result<Vec<(u32, u32, String)>, String> {
+    let mut out = Vec::with_capacity(512);
+    unsafe {
+        let h = CreateToolhelp32Snapshot(TH32CS_SNAPPROCESS, 0).map_err(|e| e.to_string())?;
+        let mut pe = PROCESSENTRY32W { dwSize: std::mem::size_of::<PROCESSENTRY32W>() as u32, ..Default::default() };
+        let mut ok = Process32FirstW(h, &mut pe).is_ok();
+        while ok {
+            let n = pe.szExeFile.iter().position(|&c| c == 0).unwrap_or(pe.szExeFile.len());
+            out.push((pe.th32ProcessID, pe.th32ParentProcessID, String::from_utf16_lossy(&pe.szExeFile[..n])));
+            ok = Process32NextW(h, &mut pe).is_ok();
+        }
+        let _ = CloseHandle(h);
+    }
+    Ok(out)
+}
+
+pub fn exe_path(pid: u32) -> String {
+    unsafe {
+        let Ok(h) = OpenProcess(PROCESS_QUERY_LIMITED_INFORMATION, false, pid) else { return String::new() };
+        let mut buf = vec![0u16; 32768];
+        let mut len = buf.len() as u32;
+        let r = QueryFullProcessImageNameW(h, PROCESS_NAME_WIN32, PWSTR(buf.as_mut_ptr()), &mut len);
+        let _ = CloseHandle(h);
+        if r.is_ok() { String::from_utf16_lossy(&buf[..len as usize]) } else { String::new() }
+    }
+}
+
+/// Ventanas visibles: (pid, título); el título es None si no tiene.
+pub fn visible_windows() -> Vec<(u32, Option<String>)> {
+    unsafe extern "system" fn cb(hwnd: HWND, lp: LPARAM) -> BOOL {
+        let out = &mut *(lp.0 as *mut Vec<(u32, Option<String>)>);
+        if IsWindowVisible(hwnd).as_bool() {
+            let mut pid = 0u32;
+            GetWindowThreadProcessId(hwnd, Some(&mut pid));
+            let n = GetWindowTextLengthW(hwnd);
+            let title = if n > 0 {
+                let mut buf = vec![0u16; n as usize + 1];
+                let got = GetWindowTextW(hwnd, &mut buf);
+                (got > 0).then(|| String::from_utf16_lossy(&buf[..got as usize]))
+            } else {
+                None
+            };
+            out.push((pid, title));
+        }
+        BOOL(1)
+    }
+    let mut out: Vec<(u32, Option<String>)> = Vec::new();
+    unsafe {
+        let _ = EnumWindows(Some(cb), LPARAM(&mut out as *mut _ as isize));
+    }
+    out
+}
+
+
+/// Rutas de ejecutable en caché por proceso (pid, nombre): solo se abre el proceso la primera vez.
+#[derive(Default)]
+pub struct ExeCache(HashMap<u32, (String, String)>);
+
+impl ExeCache {
+    pub fn exe_of(&mut self, pid: u32, name: &str) -> String {
+        if let Some((n, p)) = self.0.get(&pid) {
+            if n == name {
+                return p.clone();
+            }
+        }
+        let p = exe_path(pid);
+        self.0.insert(pid, (name.to_string(), p.clone()));
+        p
+    }
+
+    /// Olvida los procesos que ya no existen.
+    pub fn prune(&mut self, snap: &[(u32, u32, String)]) {
+        let live: std::collections::HashSet<u32> = snap.iter().map(|p| p.0).collect();
+        self.0.retain(|k, _| live.contains(k));
+    }
+}

@@ -3,7 +3,9 @@ pub mod backup;
 pub mod config;
 pub mod counter;
 pub mod detect;
+pub mod games;
 pub mod gamestats;
+pub mod net;
 pub mod lrc;
 pub mod presence;
 pub mod musicstats;
@@ -11,3 +13,5 @@ pub mod steam;
 pub mod streak;
 pub mod usage;
 pub mod wav;
+#[cfg(windows)]
+pub mod winsys;
