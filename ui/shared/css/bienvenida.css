@@ -10,10 +10,12 @@
 .wel-st span{color:var(--mut);margin-left:auto;font-size:12px;max-width:190px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .wel-box .btns{justify-content:center}.wel-box .btn.w{min-width:150px}
 .tip{position:fixed;left:50%;bottom:22px;transform:translateX(-50%);display:flex;align-items:center;gap:12px;width:max-content;max-width:min(620px,calc(100vw - 260px));padding:9px 10px 9px 16px;
-  background:var(--panel2);border:1px solid var(--line2);border-radius:14px;box-shadow:0 14px 40px #000a;z-index:40;animation:tipIn .45s var(--ease)}
-@keyframes tipIn{from{transform:translate(-50%,20px);opacity:0}}
+  background:var(--panel2);border:1px solid var(--line2);border-radius:14px;box-shadow:0 14px 40px #000a;z-index:40;overflow:hidden;animation:tipIn .5s var(--ease)}
+@keyframes tipIn{from{transform:translate(-50%,calc(100% + 40px));opacity:.4}}
+.tip.out{transform:translate(-50%,calc(100% + 40px));opacity:0;transition:transform .42s cubic-bezier(.5,0,.75,0),opacity .42s}
+.tip-bar{position:absolute;left:0;right:0;bottom:0;height:3px;background:var(--main-hi);opacity:.55;transform-origin:0 50%}
 /* al salir, el borde brilla dos veces para que se note */
-.tip:not([hidden]){animation:tipIn .45s var(--ease),tipGlow 1.2s .45s 2}
+.tip:not([hidden]){animation:tipIn .5s var(--ease),tipGlow 1.2s .5s 2}
 @keyframes tipGlow{50%{border-color:var(--main-hi);box-shadow:0 14px 40px #000a,0 0 0 3px #ffffff14}}
 .tip .tx{font-size:13px;line-height:1.4}.tip .tx b{display:block;font-size:11px;letter-spacing:.06em;text-transform:uppercase;color:var(--mut);margin-bottom:1px}
 .tip .btn{padding:7px 12px;font-size:12.5px;flex:none}.tip .btn[hidden]{display:none}
