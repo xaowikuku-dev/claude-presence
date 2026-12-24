@@ -23,3 +23,8 @@ pip install --force-reinstall (Get-ChildItem target\wheels\*.whl | Sort-Object L
 - Qué motor se usó: `%APPDATA%\Claude Presence\discord-motor.log`.
 - Forzar Python: variable de entorno `FREEPRESENCE_NO_RUST=1`.
 - Quitar el módulo: `pip uninstall freepresence_core`.
+
+## Núcleo sin PyO3 (`core/`, crate `fp_core`)
+Lógica pura en Rust (sin Python): `steam.rs` (Steam y Epic), `lrc.rs` (letras), `wav.rs` (volumen), `backup.rs` (zip).
+Los archivos de `src/` (steam, audio_text, backup) son solo envoltorios PyO3 de estas funciones. La parte 4 (Tauri) usará `fp_core` directamente.
+Las piezas con estado que faltan (config, racha, estadísticas, uso, contador) se escriben aquí, directamente en el núcleo.
