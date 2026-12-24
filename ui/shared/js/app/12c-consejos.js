@@ -11,7 +11,7 @@ const TIPS=[
   ["own_text",()=>{go("custom");return null}],
   ["theme",()=>{drawer(true);return null}],
 ];
-const TIP_FIRST=120000,TIP_EVERY=480000,TIP_SHOW=15000;
+const TIP_FIRST=120000,TIP_EVERY=480000,TIP_SHOW=30000;
 let tipNext=0,tipHide=null,tipCur=null;
 function tipsTick(){const c=S.config||{};if(!api||c.tips===false||!c.tutorialDone||document.hidden)return;
   if(!tipNext){tipNext=Date.now()+TIP_FIRST;return}if(Date.now()<tipNext||!$("#tip").hidden)return;
@@ -22,6 +22,8 @@ function tipShow(tip){tipCur=tip;$("#tipX").textContent=t("tip_"+tip[0]);$("#tip
   clearTimeout(tipHide);tipHide=setTimeout(tipClose,TIP_SHOW)}
 function tipClose(){clearTimeout(tipHide);$("#tip").hidden=true}
 function wireTips(){$("#tipClose").onclick=tipClose;
+  /* con el ratón encima no se va; al salir le quedan 8 s */
+  $("#tip").addEventListener("mouseenter",()=>clearTimeout(tipHide));$("#tip").addEventListener("mouseleave",()=>{clearTimeout(tipHide);tipHide=setTimeout(tipClose,8000)});
   $("#tipGo").onclick=()=>{const f=tipCur&&tipCur[1];tipClose();if(!f)return;const el=f();
     if(el)setTimeout(()=>{el.scrollIntoView({behavior:"smooth",block:"center"});el.classList.add("tip-hl");setTimeout(()=>el.classList.remove("tip-hl"),2200)},250)};
   setInterval(tipsTick,10000)}

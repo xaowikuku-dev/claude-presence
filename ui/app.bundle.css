@@ -290,6 +290,9 @@ html[data-bgall="1"] .prlist,html[data-bgall="1"] .sk-week{background:color-mix(
 .tip{position:fixed;left:50%;bottom:22px;transform:translateX(-50%);display:flex;align-items:center;gap:12px;width:max-content;max-width:min(620px,calc(100vw - 260px));padding:9px 10px 9px 16px;
   background:var(--panel2);border:1px solid var(--line2);border-radius:14px;box-shadow:0 14px 40px #000a;z-index:40;animation:tipIn .45s var(--ease)}
 @keyframes tipIn{from{transform:translate(-50%,20px);opacity:0}}
+/* al salir, el borde brilla dos veces para que se note */
+.tip:not([hidden]){animation:tipIn .45s var(--ease),tipGlow 1.2s .45s 2}
+@keyframes tipGlow{50%{border-color:var(--main-hi);box-shadow:0 14px 40px #000a,0 0 0 3px #ffffff14}}
 .tip .tx{font-size:13px;line-height:1.4}.tip .tx b{display:block;font-size:11px;letter-spacing:.06em;text-transform:uppercase;color:var(--mut);margin-bottom:1px}
 .tip .btn{padding:7px 12px;font-size:12.5px;flex:none}.tip .btn[hidden]{display:none}
 .tip .x{background:none;border:0;color:var(--mut);font-size:15px;padding:4px 6px}.tip .x:hover{color:var(--txt)}
