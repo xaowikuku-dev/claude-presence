@@ -2,6 +2,7 @@
 pub mod backup;
 pub mod config;
 pub mod counter;
+pub mod detect;
 pub mod gamestats;
 pub mod lrc;
 pub mod presence;
