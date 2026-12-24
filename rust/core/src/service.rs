@@ -1,0 +1,533 @@
+//! Servicio: revisa juego, música y Claude y mantiene la actividad de Discord (igual que core/service.py::tick).
+//! No crea hilos: la app llama a `tick()` y `liveness_tick()` desde sus bucles y usa `interval()` para dormir.
+//! Todo lo de fuera (Discord, música, procesos, hora) entra por `Hooks`, así se prueba sin Windows ni Discord.
+use crate::config::Config;
+use crate::detect::{classify, Candidate, Detector, Proc, ProcState};
+use crate::games::Games;
+use crate::gamestats::GameStats;
+use crate::musicstats::{MusicStats, Playing};
+use crate::presence::{build_free_activity, has_native_presence};
+use crate::streak::Streak;
+use serde_json::{json, Map, Value};
+use std::collections::HashSet;
+
+/// Discord Rich Presence.
+pub trait Rpc {
+    fn connected(&self) -> bool;
+    fn user(&self) -> String;
+    fn client_id(&self) -> String;
+    fn connect(&mut self, client_id: &str);
+    fn update(&mut self, activity: &Value) -> bool;
+    fn clear(&mut self);
+    fn close(&mut self);
+}
+
+/// Todo lo que viene del sistema.
+pub struct Hooks {
+    pub now: Box<dyn Fn() -> f64 + Send>,
+    /// (solo esta app, apps permitidas) -> lo que suena
+    pub media: Box<dyn FnMut(&str, Option<&Value>) -> Option<Value> + Send>,
+    /// foto de procesos (pid, ppid, nombre)
+    pub processes: Box<dyn FnMut() -> Vec<(u32, u32, String)> + Send>,
+    pub exe_of: Box<dyn FnMut(u32, &str) -> String + Send>,
+    pub cmdline_of: Box<dyn FnMut(u32) -> Vec<String> + Send>,
+    /// ventanas visibles con título
+    pub windows: Box<dyn FnMut() -> Vec<(u32, String)> + Send>,
+    /// pids con alguna ventana visible; None = no se pudo saber
+    pub visible_pids: Box<dyn FnMut() -> Option<HashSet<u32>> + Send>,
+    /// (porcentaje, cargando) de la batería, si hay
+    pub battery: Box<dyn FnMut() -> Option<(f64, bool)> + Send>,
+}
+
+pub struct Service {
+    pub cfg: Config,
+    pub detector: Detector,
+    pub games: Games,
+    pub stats: GameStats,
+    pub music: MusicStats,
+    pub streak: Streak,
+    pub rpc: Box<dyn Rpc + Send>,
+    pub hooks: Hooks,
+    pub rt: Map<String, Value>,
+    pub perf: bool,
+    idle_ticks: u32,
+    last_json: String,
+    sent: bool,
+    last_try: f64,
+    cur_source: String,
+    start_unix: i64,
+    last_alive: Option<bool>,
+    song_ts: Option<(String, i64, i64)>,
+    bat: (f64, Option<(f64, bool)>),
+    pub lyric_next: Option<f64>,
+    pub wake: bool,
+}
+
+fn minutes(hhmm: &str, default: i64) -> i64 {
+    let mut p = hhmm.split(':');
+    match (p.next().and_then(|h| h.trim().parse::<i64>().ok()), p.next().and_then(|m| m.trim().parse::<i64>().ok()), p.next()) {
+        (Some(h), Some(m), None) => h * 60 + m,
+        _ => default,
+    }
+}
+
+fn song(np: Option<&Value>) -> String {
+    let Some(np) = np.filter(|n| n.get("title").and_then(|t| t.as_str()).map(|t| !t.is_empty()).unwrap_or(false)) else { return String::new() };
+    let a = np.get("artist").and_then(|a| a.as_str()).unwrap_or("");
+    format!("{}{}", np["title"].as_str().unwrap(), if a.is_empty() { String::new() } else { format!(" - {a}") })
+}
+
+fn s<'a>(v: &'a Value, k: &str) -> &'a str {
+    v.get(k).and_then(|x| x.as_str()).unwrap_or("")
+}
+
+fn b(cfg: &Value, k: &str, default: bool) -> bool {
+    cfg.get(k).map(|v| v.as_bool().unwrap_or(default)).unwrap_or(default)
+}
+
+impl Service {
+    pub fn new(cfg: Config, detector: Detector, games: Games, stats: GameStats, music: MusicStats, streak: Streak, rpc: Box<dyn Rpc + Send>, hooks: Hooks) -> Self {
+        let now = (hooks.now)();
+        let mut rt = Map::new();
+        for (k, v) in [("code", json!("starting")), ("shown", json!(false)), ("detected", Value::Null), ("mood", Value::Null), ("activity", Value::Null), ("music", Value::Null), ("gameNow", Value::Null), ("startUnix", json!(now as i64)), ("lastCheck", json!(0))] {
+            rt.insert(k.into(), v);
+        }
+        Service {
+            cfg, detector, games, stats, music, streak, rpc, hooks, rt, perf: false, idle_ticks: 0, last_json: String::new(), sent: false, last_try: 0.0,
+            cur_source: String::new(), start_unix: now as i64, last_alive: None, song_ts: None, bat: (-1e9, None), lyric_next: None, wake: false,
+        }
+    }
+
+    fn set(&mut self, kv: &[(&str, Value)]) {
+        for (k, v) in kv {
+            self.rt.insert((*k).into(), v.clone());
+        }
+        let n = (self.hooks.now)();
+        self.rt.insert("lastCheck".into(), json!(n));
+    }
+
+    pub fn snapshot(&self) -> Value {
+        let mut rt = self.rt.clone();
+        rt.insert("discord".into(), json!(self.rpc.connected()));
+        rt.insert("discordUser".into(), json!(self.rpc.user()));
+        Value::Object(rt)
+    }
+
+    /// Fuerza una revisión inmediata.
+    pub fn refresh(&mut self) {
+        self.last_json.clear();
+        self.last_try = 0.0;
+        self.wake = true;
+    }
+
+    // ---------- horarios y ritmo ----------
+    pub fn in_dnd(&self, cfg: &Value, now: f64) -> bool {
+        use chrono::{Local, TimeZone, Timelike};
+        if !b(cfg, "dndEnabled", false) {
+            return false;
+        }
+        let (a, bb) = (minutes(s(cfg, "dndFrom"), 0), minutes(s(cfg, "dndTo"), 420));
+        if a == bb {
+            return false;
+        }
+        let Some(lt) = Local.timestamp_opt(now as i64, 0).single() else { return false };
+        let cur = (lt.hour() * 60 + lt.minute()) as i64;
+        if a < bb { a <= cur && cur < bb } else { cur >= a || cur < bb }
+    }
+
+    fn low_battery(&mut self) -> bool {
+        let now = (self.hooks.now)();
+        if now - self.bat.0 > 30.0 {
+            self.bat = (now, (self.hooks.battery)());
+        }
+        matches!(self.bat.1, Some((pct, charging)) if pct < 20.0 && !charging)
+    }
+
+    /// Segundos hasta la próxima revisión.
+    pub fn interval(&mut self) -> f64 {
+        let mut base = self.cfg.get("updateSeconds").and_then(|v| v.as_f64()).unwrap_or(5.0);
+        if self.perf {
+            base = base.max(20.0);
+        }
+        if b(&self.cfg.all(), "batterySaver", false) && self.low_battery() {
+            base = base.max(15.0);
+        }
+        if let (Some(n), false) = (self.lyric_next, self.perf) {
+            return base.min(n + 0.3).max(5.0);
+        }
+        if self.idle_ticks >= 6 { (base * 3.0).max(base).min(base.max(15.0)) } else { base }
+    }
+
+    // ---------- presencia ----------
+    pub fn clear_presence(&mut self, code: &str, disconnect: bool) {
+        if self.rpc.connected() && (self.sent || !self.last_json.is_empty()) {
+            self.rpc.clear();
+        }
+        self.sent = false;
+        if disconnect && self.rpc.connected() {
+            self.rpc.close();
+        }
+        self.last_json.clear();
+        self.cur_source.clear();
+        self.set(&[("code", json!(code)), ("shown", json!(false)), ("activity", Value::Null), ("detected", Value::Null), ("mood", Value::Null)]);
+    }
+
+    pub fn process_state(&mut self, cfg: &Value) -> ProcState {
+        let snap = (self.hooks.processes)();
+        let mut procs: Vec<Proc> = Vec::with_capacity(snap.len());
+        for (pid, ppid, name) in snap {
+            let short = name.to_lowercase();
+            let short = short.strip_suffix(".exe").unwrap_or(&short).to_string();
+            let (mut path, mut cmd) = (String::new(), vec![]);
+            if short.starts_with("claude") && !short.starts_with("claudepresence") {
+                path = (self.hooks.exe_of)(pid, &name);
+            } else if short == "node" {
+                cmd = (self.hooks.cmdline_of)(pid);
+            }
+            procs.push((pid, ppid, name, path, cmd));
+        }
+        let wins = (self.hooks.windows)();
+        let ps = classify(&procs, &wins, cfg);
+        let now = (self.hooks.now)();
+        self.detector.note_alive(&ps, now);
+        ps
+    }
+
+    fn detect_state(&mut self, cfg: &Value, now: f64) -> Option<Candidate> {
+        let ps = self.process_state(cfg);
+        let items = self.detector.recent_transcripts(cfg, now - 6.0 * 3600.0);
+        self.detector.state_from(cfg, now, &ps, &items)
+    }
+
+    pub fn liveness_tick(&mut self) {
+        let cfg = self.cfg.all();
+        if !b(&cfg, "enabled", true) || !b(&cfg, "claudeEnabled", true) {
+            return;
+        }
+        let ps = self.process_state(&cfg);
+        let alive = ps.alive();
+        if self.last_alive.map(|a| a != alive).unwrap_or(false) {
+            self.wake = true;
+        }
+        self.last_alive = Some(alive);
+    }
+
+    fn stamp(&mut self, np: Option<Value>, now: f64) -> Option<Value> {
+        let Some(np) = np else { self.song_ts = None; return None };
+        let (dur, pos) = (np.get("duration").and_then(|d| d.as_f64()).filter(|d| *d != 0.0), np.get("position").and_then(|p| p.as_f64()));
+        let (Some(dur), Some(pos)) = (dur, pos) else { self.song_ts = None; return Some(np) };
+        let key = format!("{}\u{1}{}\u{1}{}", s(&np, "title"), s(&np, "artist"), dur.round() as i64);
+        let mut start = (now - pos) as i64;
+        if let Some(old) = &self.song_ts {
+            if old.0 == key && (old.1 - start).abs() <= 4 {
+                start = old.1;
+            }
+        }
+        let end = start + dur.round() as i64;
+        self.song_ts = Some((key, start, end));
+        let mut np = np;
+        np["tsStart"] = json!(start);
+        np["tsEnd"] = json!(end);
+        Some(np)
+    }
+
+    fn ensure_rpc(&mut self, now: f64, detected: &Value) -> bool {
+        let cid = self.cfg.client_id();
+        if self.rpc.connected() && self.rpc.client_id() != cid {
+            self.rpc.close();
+        }
+        if !self.rpc.connected() {
+            if now - self.last_try >= 15.0 {
+                self.last_try = now;
+                self.rpc.connect(&cid);
+            }
+            if !self.rpc.connected() {
+                self.set(&[("code", json!("discord_off")), ("detected", detected.clone()), ("shown", json!(false))]);
+                return false;
+            }
+        }
+        true
+    }
+
+    /// Imagen de la capa Música en el panel «Conexiones»: portada o, si no hay, logo del reproductor.
+    fn music_img(&mut self, np: Option<&Value>, cfg: &Value) -> String {
+        let Some(n) = np.filter(|n| !s(n, "title").is_empty()) else { return String::new() };
+        let url = if b(cfg, "freeCovers", true) { self.games.cover(s(n, "title"), s(n, "artist")) } else { String::new() };
+        if url.is_empty() { self.games.player_logo(s(n, "platform")) } else { url }
+    }
+
+    fn game_total_steam(&self) -> bool {
+        b(&self.cfg.all(), "showGameTotal", false) && b(&self.cfg.all(), "steamConnected", false)
+    }
+
+    // ---------- revisión ----------
+    pub fn tick(&mut self) {
+        let cfg = self.cfg.all();
+        let now = (self.hooks.now)();
+        if !b(&cfg, "enabled", true) {
+            self.clear_presence("paused", true);
+            self.rt.insert("gameNow".into(), Value::Null);
+            self.rt.insert("game".into(), Value::Null);
+            let (mut ly, mut li) = (self.rt.get("layers").cloned().unwrap_or(json!({})), self.rt.get("layerImg").cloned().unwrap_or(json!({})));
+            ly["game"] = Value::Null;
+            li["game"] = json!("");
+            self.rt.insert("layers".into(), ly);
+            self.rt.insert("layerImg".into(), li);
+            self.stats.observe(None, now);
+            self.idle_ticks = 6;
+            self.lyric_next = None;
+            self.track(None, false, now, &cfg);
+            return;
+        }
+        let hid = cfg.get("hiddenLayers").cloned().unwrap_or(json!({}));
+        let claude_on = b(&cfg, "claudeEnabled", true);
+        let st_raw = if claude_on { self.detect_state(&cfg, now) } else { None };
+        let np_raw: Option<Value> = if b(&cfg, "showMusic", false) {
+            (self.hooks.media)(s(&cfg, "musicOnly"), cfg.get("musicApps"))
+        } else {
+            None
+        };
+        let (old_l, old_i) = (self.rt.get("layers").cloned().unwrap_or(json!({})), self.rt.get("layerImg").cloned().unwrap_or(json!({})));
+        let label = st_raw.as_ref().map(|c| {
+            let k = match c.source.as_str() { "code" => "nameCode", "work" => "nameWork", "desktop" => "nameDesktop", "web" => "nameWeb", _ => "" };
+            cfg.get(k).and_then(|v| v.as_str()).filter(|v| !v.is_empty()).unwrap_or("Claude").to_string()
+        });
+        let music_img = self.music_img(np_raw.as_ref(), &cfg);
+        let song_l = song(np_raw.as_ref());
+        self.set(&[
+            ("music", np_raw.clone().unwrap_or(Value::Null)), ("musicAt", json!(now)),
+            ("layers", json!({"claude": label, "music": if song_l.is_empty() { Value::Null } else { json!(song_l) }, "game": old_l.get("game").cloned().unwrap_or(Value::Null)})),
+            ("layersShown", json!([])),
+            ("layerImg", json!({"game": old_i.get("game").cloned().unwrap_or(json!("")), "music": music_img})),
+        ]);
+        let st = if b(&hid, "claude", false) { None } else { st_raw.clone() };
+        let np = if b(&hid, "music", false) { None } else { np_raw.clone() };
+        let dnd = self.in_dnd(&cfg, now);
+        self.tick_free(&cfg, st.as_ref(), np, now, &hid, dnd);
+        let active = s(&Value::Object(self.rt.clone()), "code") == "active";
+        self.track(np_raw.as_ref(), active, now, &cfg);
+        let busy = self.rt.get("game").map(|g| !g.is_null()).unwrap_or(false) || np_raw.is_some() || st_raw.is_some() || active;
+        self.idle_ticks = if busy { 0 } else { self.idle_ticks + 1 };
+    }
+
+    fn track(&mut self, np: Option<&Value>, active: bool, now: f64, cfg: &Value) {
+        let mut cover = String::new();
+        if let Some(n) = np {
+            if b(cfg, "freeCovers", true) {
+                cover = self.games.cover(s(n, "title"), s(n, "artist"));
+            }
+        }
+        let play = np.filter(|_| b(cfg, "showMusic", false)).map(|n| Playing {
+            title: s(n, "title"),
+            artist: s(n, "artist"),
+            album: s(n, "album"),
+            platform: s(n, "platform"),
+            position: n.get("position").and_then(|p| p.as_f64()),
+            duration: n.get("duration").and_then(|d| d.as_f64()).unwrap_or(0.0),
+        });
+        self.music.observe(play.as_ref(), now, &cover);
+        self.streak.observe(active, now);
+    }
+
+    fn tick_free(&mut self, cfg: &Value, st: Option<&Candidate>, np: Option<Value>, now: f64, hid: &Value, dnd: bool) {
+        self.lyric_next = None;
+        let game_raw = if b(cfg, "freeGames", true) {
+            let procs = (self.hooks.processes)();
+            let visible = (self.hooks.visible_pids)();
+            let exe_of = &mut self.hooks.exe_of;
+            self.games.running(now, &procs, visible.as_ref(), &mut **exe_of)
+        } else {
+            None
+        };
+        let game_raw_v = game_raw.as_ref().map(|g| json!({"id": g.id, "name": g.name, "icon": g.icon, "start": g.start, "exe": g.exe}));
+        let obs = game_raw.as_ref().map(|g| (g.name.clone(), g.icon.clone()));
+        let _ = self.stats.observe(obs.as_ref().map(|(n, i)| (n.as_str(), i.as_str())), now);
+        let name = game_raw.as_ref().map(|g| g.name.clone()).unwrap_or_default();
+        let (mut ly, mut li) = (self.rt.get("layers").cloned().unwrap_or(json!({})), self.rt.get("layerImg").cloned().unwrap_or(json!({})));
+        ly["game"] = if name.is_empty() { Value::Null } else { json!(name) };
+        li["game"] = json!(game_raw.as_ref().map(|g| g.icon.clone()).unwrap_or_default());
+        self.rt.insert("layers".into(), ly);
+        self.rt.insert("layerImg".into(), li);
+        self.rt.insert("gameNative".into(), json!(game_raw.is_some() && has_native_presence(&name, cfg)));
+        self.rt.insert("gameNow".into(), game_raw.as_ref().map(|g| json!({"name": g.name, "icon": g.icon, "exe": g.exe})).unwrap_or(Value::Null));
+        let priv_ = cfg.get("gamePrivacy").and_then(|p| p.get(name.trim().to_lowercase())).and_then(|v| v.as_str()).map(|x| x.to_string());
+        let mut game: Option<Value> = if b(hid, "game", false) || priv_.as_deref() == Some("hide") { None } else { game_raw_v.clone() };
+        if let (Some(g), Some("anon")) = (game.as_mut(), priv_.as_deref()) {
+            g["anon"] = json!(true);
+            g["icon"] = json!("");
+        }
+        let (mut cover, mut logo) = (String::new(), String::new());
+        if let Some(n) = &np {
+            if b(cfg, "freeCovers", true) {
+                cover = self.games.cover(s(n, "title"), s(n, "artist"));
+            }
+            logo = self.games.player_logo(s(n, "platform"));
+        }
+        self.set(&[("game", game.clone().unwrap_or(Value::Null)), ("cover", json!(cover)), ("logo", json!(logo))]);
+        if dnd {
+            self.clear_presence("dnd", false);
+            self.set(&[("music", np.clone().unwrap_or(Value::Null)), ("game", Value::Null)]);
+            return;
+        }
+        let det = st.map(|c| c.as_value());
+        if st.is_none() && game.is_none() && np.is_none() && b(cfg, "hideWhenNothing", true) {
+            self.clear_presence("nothing", false);
+            self.set(&[("music", np.clone().unwrap_or(Value::Null)), ("game", Value::Null)]);
+            return;
+        }
+        if let Some(g) = &game {
+            if !b(g, "anon", false) && b(cfg, "nativeHideCard", false) && has_native_presence(s(g, "name"), cfg) {
+                self.clear_presence("native", false);
+                self.set(&[("music", np.clone().unwrap_or(Value::Null))]);
+                return;
+            }
+        }
+        let detv = det.clone().unwrap_or(Value::Null);
+        if !self.ensure_rpc(now, &detv) {
+            return;
+        }
+        let src = game.as_ref().map(|g| s(g, "id").to_string()).filter(|i| !i.is_empty()).unwrap_or_else(|| st.map(|c| c.source.clone()).unwrap_or_else(|| if np.is_some() { "music".into() } else { "own".into() }));
+        if src != self.cur_source {
+            self.cur_source = src;
+            self.start_unix = now as i64;
+        }
+        let total = game.as_ref().filter(|g| !b(g, "anon", false)).map(|g| self.stats.total_seconds(s(g, "name"), self.game_total_steam()) as f64);
+        let np_send = self.stamp(np.clone(), now);
+        let (act, mood) = build_free_activity(det.as_ref(), cfg, np_send.as_ref(), game.as_ref(), &cover, self.start_unix, now, &logo, total);
+        let Some(act) = act else {
+            self.clear_presence("nothing", false);
+            return;
+        };
+        let key = act.to_string();
+        if key != self.last_json {
+            if self.rpc.update(&act) {
+                self.last_json = key;
+                self.sent = true;
+            } else {
+                self.set(&[("code", json!("discord_off")), ("detected", detv), ("shown", json!(false))]);
+                return;
+            }
+        }
+        let mut shown: Vec<&str> = if game.is_some() { vec!["game"] } else if st.is_some() { vec!["claude"] } else { vec![] };
+        if let Some(n) = &np {
+            let title: String = s(n, "title").chars().take(20).collect();
+            if !title.is_empty() && act.as_object().map(|o| o.values().any(|v| v.to_string().contains(&title) || v.as_str().map(|x| x.contains(&title)).unwrap_or(false))).unwrap_or(false) {
+                shown.push("music");
+            }
+        }
+        self.set(&[("code", json!("active")), ("shown", json!(true)), ("detected", detv), ("mood", json!(mood)), ("activity", act), ("startUnix", json!(self.start_unix)), ("layersShown", json!(shown))]);
+    }
+
+    /// Cierra y guarda los historiales (la app se apaga).
+    pub fn stop(&mut self) {
+        self.clear_presence("stopped", false);
+        self.rpc.close();
+        let now = (self.hooks.now)();
+        self.stats.close(now);
+        self.music.close(now);
+        self.streak.close(now);
+    }
+
+    pub fn song_label(np: Option<&Value>) -> String {
+        song(np)
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use std::sync::{Arc, Mutex};
+
+    #[derive(Default)]
+    struct Log {
+        updates: Vec<Value>,
+        clears: u32,
+    }
+    struct FakeRpc {
+        log: Arc<Mutex<Log>>,
+        up: bool,
+    }
+    impl Rpc for FakeRpc {
+        fn connected(&self) -> bool { self.up }
+        fn user(&self) -> String { "u".into() }
+        fn client_id(&self) -> String { "1576699801616121926".into() }
+        fn connect(&mut self, _c: &str) { self.up = true; }
+        fn update(&mut self, a: &Value) -> bool { self.log.lock().unwrap().updates.push(a.clone()); true }
+        fn clear(&mut self) { self.log.lock().unwrap().clears += 1; }
+        fn close(&mut self) { self.up = false; }
+    }
+
+    fn make(np: Option<Value>, patch: Value) -> (Service, Arc<Mutex<Log>>) {
+        let dir = std::env::temp_dir().join(format!("fp_svc_{}_{}", std::process::id(), rand_id()));
+        std::fs::create_dir_all(&dir).unwrap();
+        let dd = dir.to_str().unwrap().to_string();
+        let mut cfg = Config::new(Some(&format!("{dd}/config.json")));
+        cfg.update(&json!({"freeCovers": false, "detectCode": false, "detectWork": false, "onlineCounter": false}));
+        cfg.update(&patch);
+        let (games, _) = Games::new(&dd, &format!("{dd}/no-epic"), 0.0);
+        let log = Arc::new(Mutex::new(Log::default()));
+        let hooks = Hooks {
+            now: Box::new(|| 1_700_000_000.0),
+            media: Box::new(move |_, _| np.clone()),
+            processes: Box::new(Vec::new),
+            exe_of: Box::new(|_, _| String::new()),
+            cmdline_of: Box::new(|_| vec![]),
+            windows: Box::new(Vec::new),
+            visible_pids: Box::new(|| None),
+            battery: Box::new(|| None),
+        };
+        let svc = Service::new(cfg, Detector::new(Default::default()), games, GameStats::new(None), MusicStats::new(None), Streak::new(None, 60.0), Box::new(FakeRpc { log: log.clone(), up: false }), hooks);
+        (svc, log)
+    }
+
+    fn rand_id() -> u128 {
+        std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).unwrap().as_nanos()
+    }
+
+    fn song() -> Value {
+        json!({"title": "Canción", "artist": "Ana", "album": "Disco", "platform": "other", "app": "x", "position": 20.0, "duration": 200.0})
+    }
+
+    #[test]
+    fn sin_nada_se_limpia_y_con_musica_se_envia() {
+        let (mut s, log) = make(None, json!({"showMusic": true}));
+        s.tick();
+        assert_eq!(s.rt["code"], "nothing");
+        assert!(log.lock().unwrap().updates.is_empty());
+        let (mut s, log) = make(Some(song()), json!({"showMusic": true}));
+        s.tick();
+        s.tick(); // igual: no se reenvía
+        assert_eq!(s.rt["code"], "active");
+        let l = log.lock().unwrap();
+        assert_eq!(l.updates.len(), 1);
+        assert_eq!(l.updates[0]["details"], "Canción");
+        assert_eq!(l.updates[0]["activity_type"], 2);
+        assert_eq!(l.updates[0]["end"].as_i64().unwrap() - l.updates[0]["start"].as_i64().unwrap(), 200);
+        assert_eq!(s.rt["layers"]["music"], "Canción - Ana");
+    }
+
+    #[test]
+    fn pausa_y_no_molestar_no_muestran_nada() {
+        let (mut s, log) = make(Some(song()), json!({"showMusic": true}));
+        s.tick();
+        s.cfg.update(&json!({"enabled": false}));
+        s.tick();
+        assert_eq!(s.rt["code"], "paused");
+        assert_eq!(log.lock().unwrap().clears, 1);
+        assert!(!s.rpc.connected());
+        let (mut s, log) = make(Some(song()), json!({"showMusic": true, "dndEnabled": true, "dndFrom": "00:00", "dndTo": "23:59"}));
+        s.tick();
+        assert_eq!(s.rt["code"], "dnd");
+        assert!(log.lock().unwrap().updates.is_empty());
+    }
+
+    #[test]
+    fn interval_se_alarga_en_reposo() {
+        let (mut s, _l) = make(None, json!({"updateSeconds": 5}));
+        assert_eq!(s.interval(), 5.0);
+        for _ in 0..6 {
+            s.tick();
+        }
+        assert_eq!(s.interval(), 15.0);
+    }
+}
