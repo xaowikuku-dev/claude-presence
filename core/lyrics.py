@@ -12,6 +12,8 @@ import urllib.parse
 import urllib.request
 from pathlib import Path
 
+from . import rustcore
+
 API = "https://lrclib.net/api"
 UA = {"User-Agent": "FreePresence (https://claude-presence.willig.workers.dev)"}
 NONE_RETRY = 3 * 86400          # «sin letra»: se vuelve a preguntar a los 3 días
@@ -24,6 +26,14 @@ _TAG = re.compile(r"\[(\d{1,3}):(\d{1,2})(?:[.:](\d{1,3}))?\]")
 def parse_lrc(text: str) -> list:
     """«[01:02.50] línea» -> [[62.5, "línea"], …] ordenado. Una línea con varias marcas se repite; las vacías se quedan
     (son pausas instrumentales)."""
+    fn = rustcore.get("parse_lrc")
+    if fn:
+        try:
+            r = [list(x) for x in fn(str(text or ""))]
+            rustcore.ok("parse_lrc")
+            return r
+        except Exception:
+            rustcore.failed("parse_lrc")
     out = []
     for raw in (text or "").splitlines():
         tags = list(_TAG.finditer(raw))

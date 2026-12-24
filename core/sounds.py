@@ -12,6 +12,8 @@ import threading
 import time
 import wave
 
+from . import rustcore
+
 # Días en que «Tu llama» desbloquea algo (colores, efectos y fondos). Ver ui/tabs/status/racha/flame.js.
 UNLOCK_DAYS = (1, 3, 7, 14, 21, 30, 45, 60, 100, 200, 365)
 PACKS = ("bell", "soft", "retro", "crystal")
@@ -21,6 +23,14 @@ ONLINE = ("active", "nothing", "dnd")
 
 def scaled_wav(path, volume):
     """Lee un .wav de 16 bits y devuelve sus bytes con el volumen (0-100) aplicado."""
+    fn = rustcore.get("scaled_wav")
+    if fn:
+        try:
+            r = bytes(fn(str(path), int(volume)))
+            rustcore.ok("scaled_wav")
+            return r
+        except Exception:
+            rustcore.failed("scaled_wav")
     with wave.open(str(path), "rb") as r:
         params, frames = r.getparams(), r.readframes(r.getnframes())
     pcm = array.array("h", frames)
