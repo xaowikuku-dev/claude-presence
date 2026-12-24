@@ -2,6 +2,8 @@
 import re
 import sys
 
+from . import rustcore
+
 
 def clean_artist(artist: str, album: str):
     """Apple Music manda 'Artista — Álbum' en el campo artista."""
@@ -111,6 +113,14 @@ async def _now_playing(only: str, apps: dict):
 def now_playing(only: str = "", apps: dict | None = None):
     if sys.platform != "win32":
         return None
+    f = rustcore.get("now_playing")
+    if f:
+        try:
+            r = f(only, apps or {})
+            rustcore.ok("now_playing")
+            return r
+        except Exception:
+            rustcore.failed("now_playing")
     try:
         import asyncio
         return asyncio.run(_now_playing(only, apps or {}))

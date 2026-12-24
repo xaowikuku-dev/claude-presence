@@ -7,6 +7,8 @@ Python de siempre. Plan completo en [../docs/RUST_PLAN.md](../docs/RUST_PLAN.md)
 |---|---|
 | `src/lib.rs` | Registro del módulo |
 | `src/discord.rs` | Conexión con Discord (reemplaza a `core/discord.py`) |
+| `src/detect.rs` | Procesos y ventanas visibles (respaldo: `core/procs.py`, `window_list` de `core/detect.py`, `visible_window_pids` de `core/games.py`) |
+| `src/media.rs` | Música de Windows por eventos + revisión lenta de 5 s, oculta anuncios de Spotify (respaldo: `core/media.py`) |
 
 ## Compilar e instalar (Windows)
 

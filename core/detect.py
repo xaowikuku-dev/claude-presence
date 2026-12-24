@@ -9,6 +9,7 @@ from pathlib import Path
 import psutil
 
 from . import procs as procs_mod
+from . import rustcore
 
 GRACE = 10          # segundos que se tolera actividad reciente sin proceso (Claude recién cerrado)
 BROWSERS = {"chrome", "msedge", "firefox", "brave", "opera", "vivaldi", "arc"}
@@ -66,6 +67,14 @@ def window_list():
     """[(pid, título)] de ventanas visibles (solo Windows)."""
     if sys.platform != "win32":
         return []
+    f = rustcore.get("window_list")
+    if f:
+        try:
+            r = f()
+            rustcore.ok("window_list")
+            return r
+        except Exception:
+            rustcore.failed("window_list")
     import ctypes
     from ctypes import wintypes
     user32 = ctypes.windll.user32

@@ -6,6 +6,8 @@ import sys
 
 import psutil
 
+from . import rustcore
+
 _exe_cache = {}          # pid -> (nombre, ruta)
 
 
@@ -43,6 +45,15 @@ def _snapshot_win():
 
 def snapshot():
     """[(pid, ppid, nombre)] de todos los procesos."""
+    f = rustcore.get("process_snapshot")
+    if f:
+        try:
+            r = f()
+            if r:
+                rustcore.ok("process_snapshot")
+                return r
+        except Exception:
+            rustcore.failed("process_snapshot")
     if sys.platform == "win32":
         try:
             r = _snapshot_win()
@@ -69,10 +80,19 @@ def exe_of(pid, name=""):
     c = _exe_cache.get(pid)
     if c and c[0] == name:
         return c[1]
-    try:
-        path = psutil.Process(pid).exe() or ""
-    except Exception:
-        path = ""
+    path = None
+    f = rustcore.get("process_exe")
+    if f:
+        try:
+            path = f(pid)
+            rustcore.ok("process_exe")
+        except Exception:
+            rustcore.failed("process_exe")
+    if not path:
+        try:
+            path = psutil.Process(pid).exe() or ""
+        except Exception:
+            path = ""
     _exe_cache[pid] = (name, path)
     return path
 

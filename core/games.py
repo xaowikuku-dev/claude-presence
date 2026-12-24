@@ -17,6 +17,7 @@ from pathlib import Path
 import psutil
 
 from . import procs as procs_mod
+from . import rustcore
 
 from . import epic as epic_mod
 
@@ -87,6 +88,14 @@ def visible_window_pids():
     """PIDs con alguna ventana visible (Windows). None si no se puede comprobar."""
     if os.name != "nt":
         return None
+    f = rustcore.get("visible_window_pids")
+    if f:
+        try:
+            r = set(f())
+            rustcore.ok("visible_window_pids")
+            return r
+        except Exception:
+            rustcore.failed("visible_window_pids")
     try:
         import ctypes
         from ctypes import wintypes
