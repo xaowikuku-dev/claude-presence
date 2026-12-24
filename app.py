@@ -141,6 +141,14 @@ class Api:
         """Artistas más escuchados (periodo: Semana, Mes, Año, Total) y últimas canciones."""
         return self._service.music_stats(rng)
 
+    def get_lyrics(self, have=""):
+        """Pestaña Letras: canción que suena, posición, letra (LRCLIB) y colores de la portada."""
+        return self._service.lyrics_state(have or "")
+
+    def clear_lyrics(self):
+        self._service.clear_lyrics()
+        return True
+
     def clear_music_stats(self):
         self._service.clear_music_stats()
         return self._service.music_stats()

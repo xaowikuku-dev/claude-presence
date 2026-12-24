@@ -1,0 +1,55 @@
+/* Pestaña Letras: panel grande con el fondo tomado de la portada (dos capas que se funden al cambiar de canción) */
+#v-lyrics .grid{grid-template-columns:1.55fr 1fr}
+@media(max-width:980px){#v-lyrics .grid{grid-template-columns:1fr}}
+#v-lyrics.cine .grid{grid-template-columns:1fr}
+.ly-card{position:relative;overflow:hidden;min-height:540px;padding:0!important;border-color:#ffffff14;background:#1d1733}
+.ly-bg{position:absolute;inset:0;opacity:0;transition:opacity 1.1s var(--ease);pointer-events:none}
+.ly-bg.on{opacity:1}
+.ly-bg:after{content:"";position:absolute;inset:0;background:linear-gradient(180deg,#0000 30%,#0000004d)}
+.ly-in{position:relative;z-index:1;display:flex;flex-direction:column;height:100%;min-height:540px;padding:22px 24px}
+.ly-head{display:flex;align-items:center;gap:16px}
+.ly-art img{width:84px;height:84px;border-radius:12px;object-fit:cover;display:block;box-shadow:0 8px 24px #0007}
+.ly-meta{min-width:0;flex:1}
+.ly-meta small{font-size:11px;letter-spacing:.08em;text-transform:uppercase;color:#ffffffa6}
+.ly-meta h2{font-size:21px;margin:2px 0 1px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:#fff}
+.ly-meta p{color:#ffffffc4;font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ly-meta .ly-plat{font-size:12px;color:#ffffff99;margin-top:3px}
+.ly-chip{align-self:flex-start;background:#00000033;border-color:#ffffff26;color:#ffffffcc}
+.ly-chip.ok{color:#a9f0c6}
+.ly-lines{flex:1;display:flex;flex-direction:column;justify-content:center;gap:10px;padding:26px 4px;min-height:300px}
+.ly-l{font-size:17px;font-weight:600;color:#ffffff5c;line-height:1.3;transition:color .35s,transform .35s var(--ease)}
+.ly-l.near{color:#ffffff8a}
+.ly-l.cur{font-size:28px;font-weight:700;color:#fff;text-shadow:0 2px 18px #0006;animation:lyIn .45s var(--ease)}
+.ly-l.gap{letter-spacing:.3em}
+@keyframes lyIn{from{opacity:.35;transform:translateY(10px)}to{opacity:1;transform:none}}
+.ly-plain{flex:1;overflow:auto;white-space:pre-line;font-size:15px;line-height:1.65;color:#ffffffd9;padding:20px 4px;max-height:360px}
+.ly-note{font-size:13px;color:#ffffffb3;margin-bottom:6px}
+.ly-prog{display:flex;align-items:center;gap:10px;font-size:12px;color:#ffffffb3;font-variant-numeric:tabular-nums}
+.ly-bar{flex:1;height:5px;border-radius:9px;background:#ffffff2e;overflow:hidden}
+.ly-bar i{display:block;height:100%;width:0;background:#fff;border-radius:9px;transition:width .25s linear}
+.ly-empty{position:relative;z-index:1;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;gap:8px;min-height:540px;padding:30px}
+.ly-empty img{width:96px;height:96px;object-fit:contain;margin-bottom:6px}
+.ly-empty b{font-size:17px;color:#fff}
+.ly-empty p{color:#ffffffb3;max-width:380px;font-size:13px}
+/* Letra grande (modo cine) */
+#v-lyrics.cine .ly-card,#v-lyrics.cine .ly-in,#v-lyrics.cine .ly-empty{min-height:620px}
+#v-lyrics.cine .ly-l{font-size:22px}
+#v-lyrics.cine .ly-l.cur{font-size:40px}
+#v-lyrics.cine .ly-plain{font-size:19px;max-height:440px}
+/* cuadros de la columna derecha */
+.ly-kv{grid-template-columns:120px 1fr}
+.ly-kv a{color:var(--main-hi)}
+.ly-mut{color:var(--mut)}
+.ly-dc{background:#111214;border:1px solid var(--line);border-radius:12px;padding:12px 14px}
+.ly-dc>small{display:block;font-size:11px;font-weight:700;text-transform:uppercase;color:#b5bac1;letter-spacing:.04em;margin-bottom:8px}
+.ly-dc .r{display:flex;gap:12px;align-items:center}
+.ly-dc-art{position:relative;flex:none}
+.ly-dc-art img{width:64px;height:64px;border-radius:8px;object-fit:cover;display:block}
+.ly-dc-sm{position:absolute;right:-5px;bottom:-5px;width:22px;height:22px}
+.ly-dc-sm svg,.ly-dc-sm img{width:22px;height:22px}
+.ly-dc-t{min-width:0;flex:1;font-size:13px;color:#dbdee1}
+.ly-dc-t b{display:block;color:#fff;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ly-dc-t>div{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ly-dc-bar{display:flex;align-items:center;gap:6px;font-size:11px;color:#b5bac1;margin-top:6px}
+.ly-dc-bar div{flex:1;height:4px;border-radius:9px;background:#4e5058;overflow:hidden}
+.ly-dc-bar i{display:block;height:100%;width:0;background:#dbdee1}

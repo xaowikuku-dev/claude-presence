@@ -83,6 +83,10 @@ DEFAULTS = {
     "freeCovers": True,             # en modo Libre, portada de la canción (iTunes Search)
     "musicRange": "week",           # filtro de «Artistas más escuchados»: week | month | year | total
     "musicPlatform": True,         # añade la plataforma (Apple Music, Spotify…) al texto de la música
+    "lyricsShow": True,             # pestaña Letras: buscar y mostrar la letra de la canción (LRCLIB)
+    "lyricsDiscord": False,         # la línea que suena como texto de la presence (solo con música, sin juego ni Claude)
+    "lyricsSyncedOnly": False,      # solo letras sincronizadas (sin la letra normal sin tiempos)
+    "lyricsBig": False,             # letra grande (modo cine)
     "musicApps": {"apple": True, "spotify": True, "youtube": False, "deezer": False, "tidal": False,
                   "amazon": False, "browser": False, "other": False},
     "hiddenLayers": {"claude": False, "game": False, "music": False},  # ojos del panel Conexiones

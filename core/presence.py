@@ -266,6 +266,9 @@ def build_free_activity(st, cfg, now_playing, game, cover, start_unix, now=None,
         if np.get("tsStart") and np.get("tsEnd"):       # barra de progreso de la canción
             act["start"], act["end"] = int(np["tsStart"]), int(np["tsEnd"])
         lt = _cut(np.get("album")) or _cut(np["title"])
+        if _cut(np.get("lyric")):                       # Letras: la línea que suena va en la línea 2
+            act["state"] = _cut("♪ " + np["lyric"])
+            lt = _cut(" — ".join(x for x in (np.get("artist"), np.get("album")) if x)) or lt
         if lt:
             act["large_text"] = lt
         b = _button(cfg)

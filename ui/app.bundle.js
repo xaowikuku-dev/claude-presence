@@ -184,6 +184,42 @@ mv_done:"Done",mv_reset:"Reset order",mv_hint:"Drag cards to reorder them. The e
 };
 Object.assign(I18N.es,es);Object.assign(I18N.en,en);
 })();
+/* Textos de la pestaña Letras. Se suman a I18N de i18n.js. */
+(()=>{
+const es={
+tab_lyrics:"Letras",ly_now:"Sonando ahora",
+ly_st_synced:"Sincronizada",ly_st_plain:"Sin tiempos",ly_st_none:"Sin letra",ly_st_loading:"Buscando…",ly_st_error:"Sin conexión",ly_st_plain_hidden:"Solo sin tiempos",
+ly_body_none:"Esta canción no tiene letra en LRCLIB",ly_body_loading:"Buscando la letra…",ly_body_error:"No pude conectar con LRCLIB. Lo intento otra vez en un minuto.",ly_body_plain_hidden:"Solo hay letra sin tiempos (tienes activado «Solo letras sincronizadas»).",
+ly_plain_note:"Esta letra no tiene tiempos: se muestra completa.",
+ly_idle_t:"No suena nada",ly_idle_d:"Pon música en Spotify, Apple Music… y aquí verás la letra al ritmo de la canción.",
+ly_game_t:"Estás jugando",ly_game_d:"Las letras salen solo cuando escuchas música sin un juego abierto ({game}).",
+ly_off_t:"Letras apagadas",ly_off_d:"Actívalas en «Ajustes de letras».",
+ly_set_t:"Ajustes de letras",ly_set_d:"Las letras salen de LRCLIB: gratis, sin cuenta y sincronizadas con la canción.",
+ly_show:"Mostrar letras",ly_dc:"Letra en la presence de Discord",ly_dc_hint:"La línea que suena sale en tu actividad (solo con música, sin juego ni Claude). Se envía solo al cambiar de línea y como mucho cada 5 s, para respetar el límite de Discord.",
+ly_synced:"Solo letras sincronizadas",ly_big:"Letra grande (modo cine)",
+ly_src_t:"Origen de las letras",ly_src_d:"Se guardan en tu PC para no descargarlas otra vez.",ly_src:"Fuente",ly_saved:"Letras guardadas",ly_cur:"Canción actual",
+ly_clear:"Borrar letras guardadas",ly_clear_q:"¿Borrar las letras guardadas? Se volverán a descargar cuando suenen.",
+ly_dc_t:"Vista en Discord",ly_dc_on:"Así ven tus amigos tu presence con la letra.",ly_dc_off:"«Letra en la presence de Discord» está apagado: así se vería al activarlo.",ly_dc_none:"Cuando suene música verás aquí cómo queda en Discord.",
+ly_dc_listen:"Escuchando {p}",ly_dc_song:"Tu canción",ly_dc_line:"la línea que suena",ly_dc_artist:"Artista",
+};
+const en={
+tab_lyrics:"Lyrics",ly_now:"Now playing",
+ly_st_synced:"Synced",ly_st_plain:"Unsynced",ly_st_none:"No lyrics",ly_st_loading:"Searching…",ly_st_error:"Offline",ly_st_plain_hidden:"Unsynced only",
+ly_body_none:"LRCLIB has no lyrics for this song",ly_body_loading:"Looking for the lyrics…",ly_body_error:"Couldn't reach LRCLIB. I'll try again in a minute.",ly_body_plain_hidden:"Only unsynced lyrics exist («Synced lyrics only» is on).",
+ly_plain_note:"These lyrics have no timing: showing them in full.",
+ly_idle_t:"Nothing playing",ly_idle_d:"Play music on Spotify, Apple Music… and the lyrics will follow the song here.",
+ly_game_t:"You're playing",ly_game_d:"Lyrics only show when you're listening to music with no game open ({game}).",
+ly_off_t:"Lyrics are off",ly_off_d:"Turn them on in «Lyrics settings».",
+ly_set_t:"Lyrics settings",ly_set_d:"Lyrics come from LRCLIB: free, no account, and synced to the song.",
+ly_show:"Show lyrics",ly_dc:"Lyrics in the Discord presence",ly_dc_hint:"The current line shows in your activity (music only, no game or Claude). It's only sent when the line changes and at most every 5 s, to respect Discord's limit.",
+ly_synced:"Synced lyrics only",ly_big:"Big lyrics (cinema mode)",
+ly_src_t:"Lyrics source",ly_src_d:"Saved on your PC so they aren't downloaded again.",ly_src:"Source",ly_saved:"Saved lyrics",ly_cur:"Current song",
+ly_clear:"Delete saved lyrics",ly_clear_q:"Delete the saved lyrics? They'll be downloaded again when they play.",
+ly_dc_t:"Discord view",ly_dc_on:"This is how your friends see your presence with lyrics.",ly_dc_off:"«Lyrics in the Discord presence» is off: this is how it would look.",ly_dc_none:"When music plays you'll see here how it looks on Discord.",
+ly_dc_listen:"Listening to {p}",ly_dc_song:"Your song",ly_dc_line:"the current line",ly_dc_artist:"Artist",
+};
+Object.assign(I18N.es,es);Object.assign(I18N.en,en);
+})();
 /* «Tu llama»: menú de la tarjeta de Racha (colores, efectos, fondos, hitos) y fondo en toda la app. Se desbloquea con la racha. */
 (()=>{
 const P=()=>window.FP,$=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
@@ -680,6 +716,68 @@ async function loadMusicStats(force,rng){if(!force&&Date.now()-mstAt<8000)return
 function wireMusic(){
   $("#mRange").onclick=e=>{const b=e.target.closest("[data-v]");if(b){S.config.musicRange=b.dataset.v;if(MST)MST.range=b.dataset.v;renderMusicStats();loadMusicStats(true,b.dataset.v)}};
   $("#mClear").onclick=()=>confirmBox(t("mus_clear_q"),async()=>{const r=api?await call("clear_music_stats"):{artists:[],recent:[]};MST=r||{artists:[],recent:[]};renderMusicStats();toast(t("done"))})}
+/* Pestaña Letras: pide la letra al backend (get_lyrics, LRCLIB) y la sigue con la posición de la canción.
+   Solo trabaja con la pestaña abierta y la ventana visible: fuera de ella no queda ningún temporizador. */
+const LY={d:null,key:"",lines:[],plain:"",t0:0,pos:null,idx:-2,timer:null,tick:null,bg:"",layer:0,busy:false,body:"",wired:false};
+const LY_PURPLE=["#7c5cff","#3b2a7a"];
+const lyFmt=s=>{s=Math.max(0,Math.floor(s||0));return Math.floor(s/60)+":"+String(s%60).padStart(2,"0")};
+const lyOn=()=>{const v=$("#v-lyrics");return !!v&&v.classList.contains("on")&&!document.hidden};
+function lyStart(){lyWire();lyStop();lyCine();lyLoad();LY.timer=setInterval(()=>{if(lyOn())lyLoad()},1500);LY.tick=setInterval(()=>{if(lyOn())lyStep()},250)}
+function lyStop(){clearInterval(LY.timer);clearInterval(LY.tick);LY.timer=LY.tick=null}
+function lyCine(){const c=$('[data-k="lyricsBig"]');$("#v-lyrics").classList.toggle("cine",c?c.checked:!!S.config.lyricsBig)}
+function lyWire(){if(LY.wired)return;LY.wired=true;
+  $('[data-k="lyricsBig"]').addEventListener("change",lyCine);
+  ["lyricsShow","lyricsSyncedOnly","lyricsDiscord"].forEach(k=>$(`[data-k="${k}"]`).addEventListener("change",()=>setTimeout(()=>{LY.key="";lyLoad()},600)));
+  $("#lySrcLink").onclick=e=>{e.preventDefault();call("open_url","https://lrclib.net")};
+  $("#lyClear").onclick=()=>confirmBox(t("ly_clear_q"),async()=>{await call("clear_lyrics");LY.key="";await lyLoad();toast(t("done"))});
+  document.addEventListener("visibilitychange",()=>{if(document.hidden)lyStop();else if($("#v-lyrics").classList.contains("on"))lyStart()})}
+async function lyLoad(){if(LY.busy)return;LY.busy=true;const d=api?await call("get_lyrics",LY.key):lyMock();LY.busy=false;if(!d)return;
+  if(d.lines!==undefined){LY.lines=d.lines||[];LY.plain=d.plain||"";LY.key=d.key||"";LY.idx=-2;LY.body=""}
+  if(d.state!=="ok")LY.key="";
+  LY.d=d;LY.pos=d.position;LY.t0=performance.now();lyRender()}
+const lyPosNow=()=>LY.pos==null?null:Math.min((LY.d&&LY.d.duration)||1e9,LY.pos+(performance.now()-LY.t0)/1000);
+function lyIdx(pos){const L=LY.lines;if(pos==null||!L.length||pos<L[0][0])return -1;let i=0;while(i+1<L.length&&L[i+1][0]<=pos)i++;return i}
+/* fondo: dos capas que se funden (transición suave al cambiar de canción) */
+function lyBg(pal){const p=pal||LY_PURPLE,css=`radial-gradient(120% 85% at 12% 0%,${p[0]} 0%,transparent 62%),linear-gradient(165deg,${p[0]} 0%,${p[1]} 75%,#0d0b14 130%)`;
+  if(css===LY.bg)return;LY.bg=css;LY.layer^=1;const a=$(LY.layer?"#lyBgB":"#lyBgA"),b=$(LY.layer?"#lyBgA":"#lyBgB");a.style.background=css;a.classList.add("on");b.classList.remove("on")}
+function lyRender(){const d=LY.d||{},ok=d.state==="ok";
+  $("#lyIn").hidden=!ok;$("#lyEmpty").hidden=ok;$("#lySaved").textContent=d.saved??0;
+  if(!ok){const k=["game","off","idle"].includes(d.state)?d.state:"idle";lyBg(null);
+    $("#lyEmImg").src="img/"+({game:"clawd_programacion",off:"clawd_haro",idle:"clawd_durmiendo"}[k])+".png";
+    $("#lyEmT").textContent=t("ly_"+k+"_t");$("#lyEmD").textContent=t("ly_"+k+"_d").replace("{game}",d.game||"");$("#lyCur").textContent="—";lyDc();return}
+  if(d.palette)lyBg(d.palette);
+  const art=$("#lyArt"),src=d.cover||"img/sin_portada.png";if(art.getAttribute("src")!==src)art.src=src;
+  $("#lyT").textContent=d.title||"";$("#lyA").textContent=[d.artist,d.album].filter(Boolean).join(" · ");
+  $("#lyLogo").innerHTML=platLogo(d.platform);$("#lyP").textContent=t("mus_on")+" "+platName(d.platform);
+  const ch=$("#lyChip");ch.textContent=t("ly_st_"+d.status);ch.className="chip ly-chip"+(d.status==="synced"?" ok":"");
+  $("#lyCur").textContent=t("ly_st_"+d.status);
+  if(d.status!=="synced"){const body=d.status+"|"+LY.key;if(LY.body!==body){LY.body=body;
+      $("#lyLines").innerHTML=d.status==="plain"?`<div class="ly-note">${esc(t("ly_plain_note"))}</div><div class="ly-plain">${esc(LY.plain)}</div>`
+        :`<div class="ly-l cur">${esc(t("ly_body_"+d.status))}</div>`}}
+  lyStep()}
+function lyStep(){const d=LY.d;if(!d||d.state!=="ok")return;const pos=lyPosNow(),dur=d.duration||0;
+  $("#lyPos").textContent=lyFmt(pos);$("#lyDur").textContent=lyFmt(dur);$("#lyBar").style.width=(dur&&pos!=null?Math.min(100,pos/dur*100):0)+"%";
+  if(d.status==="synced"){const i=lyIdx(pos);if(i!==LY.idx){LY.idx=i;const L=LY.lines,out=[];
+      for(let j=i-2;j<=i+3;j++){if(j<-1||j>=L.length)continue;const txt=j<0?"♪":(L[j][1]||"♪"),c=j===i?"cur":Math.abs(j-i)===1?"near":"";
+        out.push(`<div class="ly-l ${c}${txt==="♪"?" gap":""}">${esc(txt)}</div>`)}
+      $("#lyLines").innerHTML=out.join("")}}
+  lyDc(pos)}
+/* «Vista en Discord»: lo que verían tus amigos (con la letra en la línea 2 si está activada) */
+function lyDc(pos){const d=LY.d||{},ok=d.state==="ok",on=$('[data-k="lyricsDiscord"]').checked;
+  $("#lyDcNote").textContent=!ok?t("ly_dc_none"):on?t("ly_dc_on"):t("ly_dc_off");
+  const plat=ok?(["other","browser"].includes(d.platform)?t("tab_music"):platName(d.platform)):"Spotify";
+  $("#lyDcH").textContent=t("ly_dc_listen").replace("{p}",plat);
+  const src=ok&&d.cover?d.cover:"img/sin_portada.png",im=$("#lyDcArt");if(im.getAttribute("src")!==src)im.src=src;
+  $("#lyDcSm").innerHTML=ok?platLogo(d.platform):"";
+  $("#lyDcT").textContent=ok?d.title:t("ly_dc_song");
+  let line="";if(ok&&d.status==="synced"&&LY.idx>=0)line=LY.lines[LY.idx][1];
+  $("#lyDcL").textContent=ok?(on&&line?"♪ "+line:(d.artist||"")):(on?"♪ "+t("ly_dc_line"):t("ly_dc_artist"));
+  const dur=ok?d.duration||0:200,p=ok?(pos??lyPosNow()??0):74;$("#lyDcP").textContent=lyFmt(p);$("#lyDcD").textContent=lyFmt(dur);$("#lyDcB").style.width=(dur?Math.min(100,p/dur*100):0)+"%"}
+/* solo copia de desarrollo (sin pywebview): una canción de ejemplo con letra inventada */
+let LY_MOCK0=0;function lyMock(){if(!LY_MOCK0)LY_MOCK0=performance.now()-38000;const pos=(performance.now()-LY_MOCK0)/1000%214;
+  const L=[[2,"(intro)"],[12,"Luces de neón sobre la ciudad"],[17,"y el ritmo que no quiere parar"],[22,"cantamos fuerte hasta el amanecer"],[27,""],[31,"Todo brilla cuando suena esta canción"],[36,"tu voz y la mía en el mismo color"],[41,"no hay nada más, solo este momento"],[46,"bailando juntos, siguiendo el viento"],[52,"Oh-oh, oh-oh"],[56,"luces de neón"],[61,"Oh-oh, oh-oh"],[65,"en el corazón"]];
+  const r={state:"ok",title:"Luces de Neón",artist:"Artista de Ejemplo",album:"Demo",platform:"spotify",cover:mockArt("♪",280),position:pos,duration:214,status:"synced",key:"demo",palette:["#c2477a","#3e1d5c"],saved:12,source:"LRCLIB",discord:false};
+  if(LY.key!=="demo"){r.lines=L;r.plain=""}return r}
 /* racha estilo Duolingo (Inicio): un día cuenta tras un tiempo mínimo con presencia */
 let SK=null,skAt=0;
 const FLAME_MINI='<svg viewBox="0 0 64 84" aria-hidden="true"><path d="M33 2c3 13 17 20 22 36 5 17-4 40-23 44C15 86 5 70 9 54c2-8 8-12 9-21 6 5 8 11 8 16 6-9 3-25 7-47z"/></svg>';
@@ -726,7 +824,7 @@ let pillPos=null;function movePill(anim=true){const on=$("#nav button.on"),p=$("
 function go(v){$$("#nav button").forEach(b=>b.classList.toggle("on",b.dataset.v===v));$$(".view").forEach(x=>x.classList.toggle("on",x.id==="v-"+v));movePill();
   /* la misma Vista previa se ve en Inicio, en Personalizar (tu texto propio) y en Juegos (cómo se ve al jugar) */
   const pv=$(v==="custom"?"#pvCustom":v==="games"?"#pvGames":"#pvStatus"),card=$("#card");if(pv&&card.parentNode!==pv)pv.appendChild(card);
-  if(v==="status"||v==="custom"||v==="games")schedulePreview();if(v==="games"){renderGameNow();loadGameStats(true)}if(v==="music")loadMusicStats(true);if(v==="status")loadStreak(true);if(v==="adv"&&window.ADV)ADV.show()}
+  if(v==="status"||v==="custom"||v==="games")schedulePreview();if(v==="games"){renderGameNow();loadGameStats(true)}if(v==="music")loadMusicStats(true);if(v==="lyrics")lyStart();else lyStop();if(v==="status")loadStreak(true);if(v==="adv"&&window.ADV)ADV.show()}
 async function setUi(patch){S.config.ui={...S.config.ui,...patch};applyUi();applyI18n();renderSprites();const r=await call("set_ui",patch);
   if(r&&r.config){S.config=r.config;bindFields()}schedulePreview()}
 function openD(id){$(id).classList.add("on")}
@@ -800,7 +898,7 @@ async function boot(){if(booted)return;booted=true;api=window.pywebview&&window.
   if(!S.config.tutorialDone)setTimeout(tutStart,700);
   if(!api&&location.hash){const h=location.hash.slice(1).split(",");   /* solo copia de desarrollo: capturas para el README */
     if(h.includes("demo")){DEMO=true;S.runtime={...S.runtime,code:"active",mood:"game",layersShown:["game","music"],layers:{game:"Minecraft",music:"LOVE DIVE - IVE"},gameNow:{name:"Minecraft",icon:mockArt("M",110),exe:"javaw.exe"}};S.config.showGameTotal=true;renderState();renderPreview()}
-    if(h.includes("en"))setUi({lang:"en"});const v=h.find(x=>["custom","music","games","claude","adv"].includes(x));if(v)setTimeout(()=>go(v),100);
+    if(h.includes("en"))setUi({lang:"en"});const v=h.find(x=>["custom","music","lyrics","games","claude","adv"].includes(x));if(v)setTimeout(()=>go(v),100);
     if(h.includes("settings"))drawer(true);if(h.includes("support"))openD("#dSupport")}}
 window.addEventListener("pywebviewready",boot);
 window.addEventListener("DOMContentLoaded",()=>setTimeout(()=>{if(!window.pywebview)boot()},400));

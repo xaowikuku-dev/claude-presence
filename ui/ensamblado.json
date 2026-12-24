@@ -18,6 +18,7 @@
     {"id": "status", "columnas": [["vista-previa", "presencia"], ["bienvenida", "ahora", "racha"]]},
     {"id": "custom", "columnas": [["actividad", "imagenes"], ["vista-previa", "boton", "prioridad"]]},
     {"id": "music", "columnas": [["estadisticas"], ["ahora-suena", "plataformas", "ajustes"]]},
+    {"id": "lyrics", "columnas": [["panel"], ["ajustes", "origen", "vista-discord"]]},
     {"id": "games", "columnas": [["ahora-jugando", "mostrar-en-discord"], ["vista-previa", "historial"]]},
     {"id": "claude", "columnas": [["activar", "contexto", "variables", "deteccion"], ["nombres", "estados-animo", "tiempos"]]},
     {"id": "adv", "columnas": [["estadisticas"], ["rendimiento", "datos", "discord-id", "acerca-de", "otros-proyectos"]]}
@@ -41,6 +42,7 @@
     "tabs/music/plataformas/card.css",
     "tabs/music/ahora-suena/card.css",
     "tabs/music/estadisticas/card.css",
+    "tabs/lyrics/panel/card.css",
     "tabs/games/ahora-jugando/card.css",
     "tabs/games/mostrar-en-discord/card.css",
     "tabs/games/historial/card.css",
@@ -53,6 +55,7 @@
   "js": [
     "shared/js/i18n.js",
     "shared/js/i18n2.js",
+    "shared/js/i18n3.js",
     "tabs/status/racha/flame.js",
     "tabs/adv/_comun/00-cabecera.js",
     "tabs/adv/estadisticas/card.js",
@@ -78,6 +81,7 @@
     "tabs/games/ahora-jugando/card.js",
     "tabs/games/historial/card.js",
     "tabs/music/estadisticas/card.js",
+    "tabs/lyrics/panel/card.js",
     "tabs/status/racha/card.js",
     "shared/js/app/07-sondeo.js",
     "shared/js/app/08-conexiones.js",

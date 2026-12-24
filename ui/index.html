@@ -8,7 +8,7 @@
   <div class="ghours off" id="ghours"><span class="gi">◷</span><div><b id="ghN">—</b><small data-t="gh_label"></small></div></div>
   <nav id="nav"><div class="pill" id="pill"></div>
     <button data-v="status" class="on" data-t="tab_status"></button><button data-v="custom" data-t="tab_custom"></button>
-    <button data-v="music" data-t="tab_music"></button><button data-v="games" data-t="tab_games"></button><button data-v="claude" data-t="tab_claude"></button><button data-v="adv" data-t="tab_adv"></button></nav>
+    <button data-v="music" data-t="tab_music"></button><button data-v="lyrics" data-t="tab_lyrics"></button><button data-v="games" data-t="tab_games"></button><button data-v="claude" data-t="tab_claude"></button><button data-v="adv" data-t="tab_adv"></button></nav>
   <div class="sp"></div>
   <div class="conn-wrap"><button class="live" id="live" aria-haspopup="true" aria-expanded="false"><i></i><span id="liveT"></span><b id="liveN">0</b><svg class="chev" viewBox="0 0 10 6" width="9" height="6"><path d="M1 1l4 4 4-4" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
     <div class="conn" id="conn" role="dialog">
@@ -80,6 +80,25 @@
       <div class="row"><label data-t="mus_plat_show"></label><label class="switch"><input type="checkbox" data-k="musicPlatform"><i></i></label></div>
       <div class="row"><label data-t="free_covers"></label><label class="switch"><input type="checkbox" data-k="freeCovers"><i></i></label></div>
       <div class="f" style="margin-top:12px"><span data-t="mus_only"></span><input data-k="musicOnly"><small class="hint" data-t="mus_only_d"></small></div></div>
+  </div>
+</div></section>
+
+<section class="view" id="v-lyrics"><div class="grid">
+  <div class="stack">
+    <div class="card ly-card" id="lyCard"><div class="ly-bg" id="lyBgA"></div><div class="ly-bg" id="lyBgB"></div><div class="ly-in" id="lyIn" hidden><div class="ly-head"><div class="np-art ly-art"><img id="lyArt" src="img/sin_portada.png" alt=""><span class="plogo" id="lyLogo"></span></div><div class="ly-meta"><small data-t="ly_now"></small><h2 id="lyT"></h2><p id="lyA"></p><p class="ly-plat" id="lyP"></p></div><span class="chip ly-chip" id="lyChip"></span></div><div class="ly-lines" id="lyLines"></div><div class="ly-prog"><span id="lyPos">0:00</span><div class="ly-bar"><i id="lyBar"></i></div><span id="lyDur">0:00</span></div></div><div class="ly-empty" id="lyEmpty"><img id="lyEmImg" src="img/clawd_durmiendo.png" alt=""><b id="lyEmT"></b><p id="lyEmD"></p></div></div>
+  </div>
+  <div class="stack">
+    <div class="card"><h3 data-t="ly_set_t"></h3><p class="d" data-t="ly_set_d"></p>
+      <div class="row"><label data-t="ly_show"></label><label class="switch"><input type="checkbox" data-k="lyricsShow"><i></i></label></div>
+      <div class="row"><label data-t="ly_dc"></label><label class="switch"><input type="checkbox" data-k="lyricsDiscord"><i></i></label></div>
+      <small class="hint" data-t="ly_dc_hint"></small>
+      <div class="row"><label data-t="ly_synced"></label><label class="switch"><input type="checkbox" data-k="lyricsSyncedOnly"><i></i></label></div>
+      <div class="row"><label data-t="ly_big"></label><label class="switch"><input type="checkbox" data-k="lyricsBig"><i></i></label></div></div>
+    <div class="card"><h3 data-t="ly_src_t"></h3><p class="d" data-t="ly_src_d"></p>
+      <div class="kv ly-kv"><span data-t="ly_src"></span><span><a href="#" id="lySrcLink">LRCLIB</a> <small class="ly-mut">lrclib.net</small></span><span data-t="ly_saved"></span><span id="lySaved">0</span><span data-t="ly_cur"></span><span id="lyCur">—</span></div>
+      <div style="margin-top:14px"><button class="btn ghost" id="lyClear" data-t="ly_clear"></button></div></div>
+    <div class="card"><h3 data-t="ly_dc_t"></h3><p class="d" id="lyDcNote"></p>
+      <div class="ly-dc"><small id="lyDcH"></small><div class="r"><div class="ly-dc-art"><img id="lyDcArt" src="img/sin_portada.png" alt=""><span class="ly-dc-sm" id="lyDcSm"></span></div><div class="ly-dc-t"><b id="lyDcT"></b><div id="lyDcL"></div><div class="ly-dc-bar"><span id="lyDcP">0:00</span><div><i id="lyDcB"></i></div><span id="lyDcD">0:00</span></div></div></div></div></div>
   </div>
 </div></section>
 

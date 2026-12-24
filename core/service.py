@@ -7,6 +7,7 @@ from . import media as media_mod
 from . import system as system_mod
 from . import usage as usage_mod
 from . import steam as steam_mod
+from . import lyrics as lyrics_mod
 from .config import Config
 from .detect import Detector
 from .discord import Rpc
@@ -47,6 +48,9 @@ class Service:
         self.steam_read = steam_mod.read_hours      # pruebas: se sustituye
         self._had_game = False              # había un juego abierto en la revisión anterior (para leer Steam al cerrarlo)
         self._song_ts = None                # (clave de la canción, inicio, fin) que se envió a Discord
+        self.lyrics = None                  # letras (pestaña Letras), se crea al usarse
+        self._lyric_next = None             # segundos hasta la próxima línea de la letra (Letra en Discord)
+        self._ly_read = -1e9                # última lectura fresca de la posición para la pestaña Letras
         self.rt = {
             "code": "starting", "shown": False, "detected": None, "mood": None, "activity": None,
             "music": None, "gameNow": None, "startUnix": self._start_unix, "lastCheck": 0,
@@ -101,6 +105,9 @@ class Service:
             base = max(base, 20)                       # Rendimiento: pocas revisiones, sin ráfagas
         if self.cfg.get("batterySaver") and self._low_battery():
             base = max(base, 15)                       # Ahorro automático con batería baja
+        if self._lyric_next is not None and not self._perf:
+            # Letra en Discord: despertar al cambiar de línea, pero nunca más de una vez cada 5 s (límite de Discord)
+            return max(5.0, min(float(base), self._lyric_next + 0.3))
         return min(max(base, base * 3), max(base, 15)) if self._idle_ticks >= 6 else base
 
     def _low_battery(self):
@@ -225,6 +232,7 @@ class Service:
                 except Exception:
                     pass
                 self._idle_ticks = 6
+                self._lyric_next = None
                 self._track(None, None, False, self.clock(), cfg)
                 return
             now = self.clock()
@@ -235,7 +243,13 @@ class Service:
             np_raw = self.media_fn(cfg["musicOnly"], cfg.get("musicApps")) if cfg["showMusic"] else None
             with self._rt_lock:      # el juego se conserva hasta que _tick_free lo actualice (la tarjeta de Juegos no parpadea)
                 old_l, old_i = self.rt.get("layers") or {}, self.rt.get("layerImg") or {}
-            self._set(music=np_raw, layers={"claude": _claude_label(st_raw, cfg),
+            if np_raw and cfg.get("lyricsShow", True):
+                try:
+                    self._lyrics().get(np_raw.get("title"), np_raw.get("artist", ""), np_raw.get("album", ""),
+                                       np_raw.get("duration") or 0)          # en segundo plano; queda en caché
+                except Exception:
+                    pass
+            self._set(music=np_raw, musicAt=now, layers={"claude": _claude_label(st_raw, cfg),
                                             "music": _song(np_raw) or None,
                                             "game": old_l.get("game")}, layersShown=[],
                       layerImg={"game": old_i.get("game", ""), "music": self._music_img(np_raw, cfg)})
@@ -279,6 +293,78 @@ class Service:
             from .musicstats import MusicStats
             self.music = MusicStats(getattr(self._games(), "dir", None))
         return self.music
+
+    def _lyrics(self):
+        if self.lyrics is None:
+            self.lyrics = lyrics_mod.Lyrics(self.cfg.path.parent / "lyrics", clock=self.clock)
+        return self.lyrics
+
+    def _lyric_np(self, cfg, np, st, game):
+        """Letra en Discord: añade a la canción la línea que suena (solo música, sin juego ni Claude)."""
+        self._lyric_next = None
+        if not np or game or st or not cfg.get("lyricsDiscord") or not cfg.get("lyricsShow", True):
+            return np
+        try:
+            ly = self._lyrics()
+            d = ly.cached(np.get("title"), np.get("artist", ""))
+            if not d or d.get("status") != "synced":
+                return np
+            pos = np.get("position")
+            self._lyric_next = lyrics_mod.next_change(d["lines"], pos)
+            line = ly.current_line(np)
+            return {**np, "lyric": line} if line else np
+        except Exception:
+            return np
+
+    def lyrics_state(self, have=""):
+        """Pestaña Letras: canción, posición, letra y colores de la portada."""
+        cfg = self.cfg.all()
+        ly = self._lyrics()
+        out = {"saved": ly.saved_count(), "source": "LRCLIB"}
+        if not cfg.get("lyricsShow", True):
+            return {**out, "state": "off"}
+        with self._rt_lock:
+            np, at, game = self.rt.get("music"), self.rt.get("musicAt") or self.clock(), self.rt.get("gameNow")
+            cover, logo = self.rt.get("cover") or "", self.rt.get("logo") or ""
+        if game:
+            return {**out, "state": "game", "game": game.get("name") or ""}
+        now = self.clock()
+        if np and not self._perf and now - self._ly_read >= 3:     # posición fresca (para seguir la letra al saltar)
+            self._ly_read = now
+            try:
+                fresh = self.media_fn(cfg["musicOnly"], cfg.get("musicApps"))
+                if fresh and fresh.get("title") == np.get("title"):
+                    np, at = fresh, now
+                    with self._rt_lock:
+                        self.rt["music"], self.rt["musicAt"] = fresh, now
+            except Exception:
+                pass
+        if not np or not np.get("title"):
+            return {**out, "state": "idle"}
+        pos = np.get("position")
+        if pos is not None:
+            pos = min(float(np.get("duration") or pos), float(pos) + max(0.0, now - at))
+        d = ly.get(np.get("title"), np.get("artist", ""), np.get("album", ""), np.get("duration") or 0)
+        status = d.get("status", "none")
+        if status == "plain" and cfg.get("lyricsSyncedOnly"):
+            status = "plain_hidden"
+        key = lyrics_mod._key(np.get("title"), np.get("artist", "")) + ":" + status
+        if not cover and cfg.get("freeCovers", True):
+            try:
+                cover = self._games().cover(np.get("title", ""), np.get("artist", ""))
+            except Exception:
+                cover = ""
+        res = {**out, "state": "ok", "title": np.get("title"), "artist": np.get("artist", ""), "album": np.get("album", ""),
+               "platform": np.get("platform") or "other", "cover": cover, "logo": logo, "position": pos,
+               "duration": np.get("duration") or 0, "status": status, "key": key, "palette": ly.palette(cover),
+               "discord": bool(cfg.get("lyricsDiscord")), "lyricNow": ly.current_line({**np, "position": pos})}
+        if key != have:
+            res["lines"] = (d.get("lines") or []) if status == "synced" else []
+            res["plain"] = d.get("plain", "") if status == "plain" else ""
+        return res
+
+    def clear_lyrics(self):
+        self._lyrics().clear()
 
     def _streak(self):
         if self.streak is None:
@@ -415,6 +501,7 @@ class Service:
 
     def _tick_free(self, cfg, st, np, now, hid=None, dnd=False):
         """Presence Libre: juego > Claude (si está activado, con la música) > música > texto propio. El nombre cambia solo."""
+        self._lyric_next = None
         games = self._games()
         game_raw = games.running() if cfg.get("freeGames", True) else None
         self._steam_on_close(game_raw)
@@ -459,7 +546,8 @@ class Service:
             self._cur_source = src
             self._start_unix = int(now)
         total = self._stats().total_seconds(game["name"], steam=self._steam_total()) if game and not game.get("anon") else None
-        act, mood = build_free_activity(det, cfg, self._stamp(np, now), game, cover, self._start_unix, now, logo=logo,
+        np_send = self._lyric_np(cfg, self._stamp(np, now), st, game)
+        act, mood = build_free_activity(det, cfg, np_send, game, cover, self._start_unix, now, logo=logo,
                                         game_total=total)
         if not act:
             self.clear_presence("nothing")
