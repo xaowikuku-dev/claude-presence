@@ -3,6 +3,7 @@ pub mod backup;
 pub mod config;
 pub mod counter;
 pub mod detect;
+pub mod discord;
 pub mod games;
 pub mod gamestats;
 pub mod net;
