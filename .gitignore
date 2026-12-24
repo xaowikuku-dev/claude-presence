@@ -21,3 +21,5 @@ Clawd_Feliz.ico
 # Contador (Cloudflare)
 node_modules/
 .wrangler/
+# Rust
+rust/target/

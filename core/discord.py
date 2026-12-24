@@ -1,8 +1,25 @@
-"""Conexión con Discord (Rich Presence por IPC) usando pypresence."""
+"""Conexión con Discord (Rich Presence por IPC).
+Motor principal: el módulo Rust `freepresence_core` (carpeta rust/); si no carga o falla, pypresence."""
 import errno
+import json
+import os
 import sys
 import threading
 import time
+
+from .config import data_dir
+
+try:
+    import freepresence_core as _rust
+    _rust_error = ""
+except Exception as _e:  # sin compilar o no carga: se usa Python
+    _rust = None
+    _rust_error = str(_e)
+
+# Fallos seguidos al enviar con Rust antes de pasarse a Python hasta reiniciar la app.
+RUST_MAX_FAILS = 3
+_rust_fails = 0
+_engine_logged = ""
 
 # Discord con el cliente «Phoenix» tarda ~50 ms en volver a aceptar conexiones en su pipe
 # después de que alguien lo abre y lo cierra. pypresence 4.6.x, al buscar el pipe, lo abre
@@ -95,6 +112,71 @@ def open_presence(client_id: str):
     raise last if last else RuntimeError("Discord no encontrado")
 
 
+def _log_engine(motor: str, detalle: str = ""):
+    """Apunta en discord-motor.log (carpeta de datos) qué motor se usa; solo cuando cambia."""
+    global _engine_logged
+    line = motor + (" (" + detalle + ")" if detalle else "")
+    if line == _engine_logged:
+        return
+    _engine_logged = line
+    try:
+        path = data_dir() / "discord-motor.log"
+        path.parent.mkdir(parents=True, exist_ok=True)
+        old = path.read_text(encoding="utf-8").splitlines()[-49:] if path.exists() else []
+        stamp = time.strftime("%Y-%m-%d %H:%M:%S")
+        path.write_text("\n".join(old + [stamp + " Motor de Discord: " + line]) + "\n", encoding="utf-8")
+    except Exception:
+        pass  # el registro nunca debe impedir la conexión
+
+
+class _RustPresence:
+    """El cliente Rust con la misma forma que el Presence de pypresence."""
+
+    def __init__(self, client):
+        self._c = client
+        self._user = client.user
+
+    def _send(self, fn, *args):
+        global _rust_fails
+        try:
+            fn(*args)
+        except BaseException:
+            _rust_fails += 1
+            raise
+        _rust_fails = 0
+
+    def update(self, **kw):
+        self._send(self._c.update, json.dumps(kw))
+
+    def clear(self):
+        self._send(self._c.clear)
+
+    def close(self):
+        self._c.close()
+
+
+def _use_rust() -> bool:
+    return (_rust is not None and sys.platform == "win32" and _rust_fails < RUST_MAX_FAILS
+            and not os.environ.get("FREEPRESENCE_NO_RUST"))
+
+
+def connect_presence(client_id: str):
+    """Conecta con el motor Rust y, si no se puede, con el código Python de siempre."""
+    reason = _rust_error
+    if _use_rust():
+        try:
+            p = _RustPresence(_rust.connect(client_id))
+            _log_engine("Rust")
+            return p
+        except Exception as e:
+            reason = str(e)
+    elif _rust is not None:
+        reason = "Rust desactivado"
+    p = open_presence(client_id)  # si Discord está cerrado, lanza el error y no se apunta nada
+    _log_engine("Python", reason)
+    return p
+
+
 class Rpc:
     def __init__(self):
         self._lock = threading.RLock()
@@ -109,7 +191,7 @@ class Rpc:
                 return True
             self.close()
             try:
-                p = open_presence(client_id)
+                p = connect_presence(client_id)
                 self._p = p
                 self.client_id = client_id
                 self.connected = True
