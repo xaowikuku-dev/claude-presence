@@ -13,9 +13,10 @@ use windows::Media::Control::{
     GlobalSystemMediaTransportControlsSessionPlaybackStatus as Status,
 };
 use windows::core::Ref;
-use windows::Media::Control::{MediaPropertiesChangedEventArgs as MpArgs, PlaybackInfoChangedEventArgs as PiArgs, SessionsChangedEventArgs as ScArgs, TimelinePropertiesChangedEventArgs as TlArgs};
+use windows::Media::Control::{MediaPropertiesChangedEventArgs as MpArgs, PlaybackInfoChangedEventArgs as PiArgs, SessionsChangedEventArgs as ScArgs};
 
-const SLOW_CHECK: Duration = Duration::from_secs(5);
+const SLOW_CHECK: Duration = Duration::from_secs(6);
+const DEBOUNCE: Duration = Duration::from_secs(1);
 const FILETIME_UNIX_EPOCH: i64 = 116_444_736_000_000_000; // 100 ns entre 1601 y 1970
 
 #[derive(Clone)]
@@ -96,14 +97,24 @@ fn matches_only(app: &str, only: &str) -> bool {
     items.is_empty() || items.iter().any(|i| app.contains(i.as_str()))
 }
 
-fn read_session(s: &Session) -> Option<Track> {
+fn read_session(s: &Session, cached: Option<&Track>, reload: bool) -> Option<Track> {
     let app = s.SourceAppUserModelId().ok()?.to_string();
     let playing = s.GetPlaybackInfo().ok()?.PlaybackStatus().ok()? == Status::Playing;
     let (mut title, mut artist, mut album) = (String::new(), String::new(), String::new());
-    if let Ok(p) = s.TryGetMediaPropertiesAsync().and_then(|o| o.get()) {
-        title = p.Title().map(|x| x.to_string()).unwrap_or_default();
-        artist = p.Artist().map(|x| x.to_string()).unwrap_or_default();
-        album = p.AlbumTitle().map(|x| x.to_string()).unwrap_or_default();
+    match cached {
+        // Sin avisos de cambio: se reutiliza el título (la canción dura lo que dura, no hace falta releerla).
+        Some(c) if !reload && c.app == app => {
+            title = c.title.clone();
+            artist = c.artist.clone();
+            album = c.album.clone();
+        }
+        _ => {
+            if let Ok(p) = s.TryGetMediaPropertiesAsync().and_then(|o| o.get()) {
+                title = p.Title().map(|x| x.to_string()).unwrap_or_default();
+                artist = p.Artist().map(|x| x.to_string()).unwrap_or_default();
+                album = p.AlbumTitle().map(|x| x.to_string()).unwrap_or_default();
+            }
+        }
     }
     let (mut pos, mut dur) = (None, 0.0);
     if let Ok(tl) = s.GetTimelineProperties() {
@@ -131,22 +142,21 @@ fn ping(sh: &Arc<Shared>) {
     sh.cv.notify_one();
 }
 
-type Regs = Vec<(Session, [i64; 3])>;
+type Regs = Vec<(Session, [i64; 2])>;
 
 fn register(mgr: &Manager, regs: &mut Regs, shared: &Arc<Shared>) {
     for (s, t) in regs.drain(..) {
         let _ = s.RemoveMediaPropertiesChanged(t[0]);
         let _ = s.RemovePlaybackInfoChanged(t[1]);
-        let _ = s.RemoveTimelinePropertiesChanged(t[2]);
     }
     let Ok(list) = mgr.GetSessions() else { return };
     for s in list {
-        let (a, b, c) = (shared.clone(), shared.clone(), shared.clone());
+        // No se escucha la línea de tiempo: Windows la avisa muy seguido y la posición se calcula sola.
+        let (a, b) = (shared.clone(), shared.clone());
         let t1 = s.MediaPropertiesChanged(&TypedEventHandler::<Session, MpArgs>::new(move |_: Ref<Session>, _: Ref<MpArgs>| { ping(&a); Ok(()) }));
         let t2 = s.PlaybackInfoChanged(&TypedEventHandler::<Session, PiArgs>::new(move |_: Ref<Session>, _: Ref<PiArgs>| { ping(&b); Ok(()) }));
-        let t3 = s.TimelinePropertiesChanged(&TypedEventHandler::<Session, TlArgs>::new(move |_: Ref<Session>, _: Ref<TlArgs>| { ping(&c); Ok(()) }));
-        if let (Ok(t1), Ok(t2), Ok(t3)) = (t1, t2, t3) {
-            regs.push((s, [t1, t2, t3]));
+        if let (Ok(t1), Ok(t2)) = (t1, t2) {
+            regs.push((s, [t1, t2]));
         }
     }
 }
@@ -157,6 +167,8 @@ fn worker(shared: Arc<Shared>) -> windows::core::Result<()> {
     let _t = mgr.SessionsChanged(&TypedEventHandler::<Manager, ScArgs>::new(move |_: Ref<Manager>, _: Ref<ScArgs>| { ping(&m_sessions); Ok(()) }))?;
     let mut regs: Regs = Vec::new();
     let mut need_register = true;
+    let mut reload = true;
+    let mut last: Vec<Track> = Vec::new();
     loop {
         if need_register {
             register(&mgr, &mut regs, &shared);
@@ -167,25 +179,35 @@ fn worker(shared: Arc<Shared>) -> windows::core::Result<()> {
         if let Ok(list) = mgr.GetSessions() {
             for s in list {
                 count += 1;
-                if let Some(t) = read_session(&s) {
+                let app = s.SourceAppUserModelId().map(|x| x.to_string()).unwrap_or_default();
+                let cached = last.iter().find(|t| t.app == app);
+                if let Some(t) = read_session(&s, cached, reload) {
                     snap.push(t);
                 }
             }
         }
         if count != regs.len() {
-            need_register = true;           // revisión lenta: la lista cambió sin aviso
+            need_register = true;           // la lista cambió sin aviso
         }
+        last = snap.clone();
         *shared.tracks.lock().unwrap() = Some(snap);
         shared.ready.notify_all();
-        // Espera un evento (o la revisión lenta de 5 s); avisos seguidos se juntan en una sola lectura.
-        {
+        // Espera un aviso de cambio (canción, pausa, sesión nueva) o la revisión lenta de 6 s.
+        let ev = {
             let mut d = shared.dirty.lock().unwrap();
             if !*d {
                 d = shared.cv.wait_timeout(d, SLOW_CHECK).unwrap().0;
             }
+            let ev = *d;
             *d = false;
+            ev
+        };
+        reload = true;                      // cada 6 s se comprueba que siga sonando lo mismo
+        if ev {
+            need_register = true;
+            std::thread::sleep(DEBOUNCE);   // avisos seguidos se juntan en una sola lectura
+            *shared.dirty.lock().unwrap() = false;
         }
-        std::thread::sleep(Duration::from_millis(150));
     }
 }
 
