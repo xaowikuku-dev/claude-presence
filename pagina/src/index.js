@@ -344,13 +344,16 @@ const T = {
     priv: 'Tus conversaciones nunca salen de tu PC: solo lee el nombre del juego, de la canción y, si activas Claude, del modelo y de la carpeta de trabajo. El contador global recibe únicamente minutos con el Presence encendido y un número al azar, y se apaga en Avanzado.',
     foot: 'Proyecto independiente de la comunidad. No está afiliado, patrocinado ni respaldado por Anthropic ni por Discord. «Claude» es marca de Anthropic; «Discord» es marca de Discord Inc.',
     other: 'Otro proyecto: FollowLog',
-    tabs: [['estado','Inicio'],['personalizar','Personalizar'],['musica','Música'],['juegos','Juegos'],['claude','Claude'],['avanzado','Avanzado']],
+    tabs: [['estado','Inicio'],['letras','Letras'],['musica','Música'],['fondos','Fondos'],['personalizar','Personalizar'],['juegos','Juegos'],['claude','Claude'],['avanzado','Avanzado']],
     feats: [
       ['Presence libre','Muestra el juego que tienes abierto, con su icono, sin configurar nada.'],
       ['Música con portada','Lo que suena en Spotify, Apple Music, YouTube y más, con portada, y eliges qué plataformas.'],
+      ['Letras sincronizadas','La letra de la canción al ritmo de la música, con el fondo del color de la portada.'],
+      ['Letra en Discord','Si quieres, la línea que suena sale en tu presence, como una vista previa en vivo.'],
       ['Tu propio texto','Cuando no hay juego ni música, tu perfil muestra el texto que tú escribas.'],
       ['Todo editable','Textos, imágenes y un botón propio, con vista previa antes de mostrarlo.'],
       ['Claude, opcional','Si lo usas, muestra Claude Code, Desktop o Web con su propia pestaña e interruptor.'],
+      ['Fondos animados','Galaxia, aurora, estrellas y más: aplícalos a tu Racha o a toda la app.'],
       ['Ligera y al día','Bandeja del sistema, inicio con Windows, 4 temas y actualizaciones automáticas.']
     ],
     months: ['ene','feb','mar','abr','may','jun','jul','ago','sep','oct','nov','dic'], locale: 'es-PE'
@@ -367,13 +370,16 @@ const T = {
     priv: 'Your conversations never leave your PC: it only reads the game and song names and, if you turn Claude on, the model and working folder names. The global counter only receives minutes with the Presence on and a random number, and you can turn it off in Advanced.',
     foot: 'Independent community project. Not affiliated with, sponsored or endorsed by Anthropic or Discord. "Claude" is a trademark of Anthropic; "Discord" is a trademark of Discord Inc.',
     other: 'Another project: FollowLog',
-    tabs: [['status-en','Home'],['music-en','Music']],
+    tabs: [['status-en','Home'],['lyrics-en','Lyrics'],['music-en','Music'],['backgrounds-en','Backgrounds']],
     feats: [
       ['Free Presence','Shows the game you have open, with its icon, with nothing to set up.'],
       ['Music with cover art','What is playing on Spotify, Apple Music, YouTube and more, with cover art, and you pick the platforms.'],
+      ['Synced lyrics','The song lyrics in time with the music, with a background in the colors of the cover art.'],
+      ['Lyrics on Discord','If you want, the current line shows in your presence, like a live preview.'],
       ['Your own text','When there is no game or music, your profile shows the text you write.'],
       ['Fully editable','Texts, images and your own button, with a preview before it shows.'],
       ['Claude, optional','If you use it, shows Claude Code, Desktop or Web with its own tab and switch.'],
+      ['Animated backgrounds','Galaxy, aurora, stars and more: apply them to your Streak card or the whole app.'],
       ['Light and up to date','System tray, start with Windows, 4 themes and automatic updates.']
     ],
     months: ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'], locale: 'en-US'
