@@ -286,7 +286,7 @@ function embersHTML(){return Array.from({length:16},(_,i)=>`<b style="left:${(i*
 
 /* ---------- aplicar al Inicio y a toda la app ---------- */
 function setVars(el,col){const c=col.c;["--f0","--f1","--f2","--i0","--i1","--fg","--acc"].forEach((k,i)=>el.style.setProperty(k,c[i]))}
-function ensureAppBg(){if(built)return;const box=$("#appBg");if(!box)return;built=true;box.innerHTML=BGS.filter(b=>b.id!=="normal").map(b=>bgLayer(b.id,40).replace("bgl ","bgl app "))}
+function ensureAppBg(){if(built)return;const box=$("#appBg");if(!box)return;built=true;box.innerHTML=BGS.filter(b=>b.id!=="normal").map(b=>bgLayer(b.id,40).replace("bgl ","bgl app ")).join("")}
 function apply(){const P_=P();if(!P_||!$("#streakCard"))return;const s=sel(),col=find(COLORS,s.color),card=$("#streakCard"),k=JSON.stringify(s)+days();
   setVars(card,col);card.dataset.flame=col.id;
   const fl=$("#skFlame");Object.keys(SPECIAL).forEach(k=>fl.classList.toggle(k,col.id===k));if(fl.dataset.sp!==col.id){fl.querySelectorAll(".gwarp,.gorbit,.gburst").forEach(x=>x.remove());if(SPECIAL[col.id])fl.insertAdjacentHTML("afterbegin",SPECIAL[col.id]());fl.dataset.sp=col.id}
