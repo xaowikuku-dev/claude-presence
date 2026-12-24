@@ -2,7 +2,7 @@
 
 Pendiente, pedido por Williams el 24-12-2026:
 
-1. **Ventana de bienvenida**: al abrir la app (al encender el PC o abierta a mano), una ventana de bienvenida de verdad en lugar del aviso corto de abajo que trae la 1.9.0 (`welcome()` en `ui/shared/js/app/13-arranque.js`; el backend ya manda `welcome` = "boot" / "start" en `get_state`). Falta decidir con Williams qué muestra y cómo se ve.
+1. **Ventana de bienvenida**: al abrir la app (al encender el PC o abierta a mano), una ventana de bienvenida de verdad en lugar del aviso corto de abajo que trae la 1.9.0 (`welcome()` en `ui/shared/js/app/13-arranque.js`; el backend ya manda `welcome` = "boot" / "start" en `get_state`). Propuesta de diseño (render): `propuestas/bienvenida/bienvenida.png` (+ `_en.png` y el `bienvenida.html` editable): saludo con el nombre de Discord y la hora del día, la canción que suena con su letra en vivo, «Todo en orden» (Discord, música, juegos, Claude), racha / horas de la semana / artista n.º 1, 3 tarjetas de novedades de la versión, interruptor «Mostrar al encender el PC», botones «Ver la letra» y «Personalizar», y «Listo · a la bandeja» con cuenta atrás. Falta el OK de Williams.
 
 Descartado (no hacer): letras centradas; aligerar la llama de Inicio.
 

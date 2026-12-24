@@ -10,6 +10,10 @@ Your **Discord** profile, your way. FreePresence shows what you're doing on your
 |---|---|
 | <img src="docs/img/musica.png" width="400"> | <img src="docs/img/juegos.png" width="400"> |
 
+| Lyrics | Backgrounds |
+|---|---|
+| <img src="docs/img/letras.png" width="400"> | <img src="docs/img/fondos.png" width="400"> |
+
 ## Download
 **[Download the installer (Windows)](../../releases/latest/download/FreePresence-Setup.exe)** · per-user install, no administrator rights needed. Windows may show a SmartScreen warning because the installer is not signed: *More info → Run anyway*.
 
