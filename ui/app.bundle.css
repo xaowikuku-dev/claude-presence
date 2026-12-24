@@ -473,6 +473,8 @@ html[data-bgall="1"] .prlist,html[data-bgall="1"] .sk-week{background:color-mix(
 .ly-dc-bar i{display:block;height:100%;width:0;background:#dbdee1}
 /* nota bajo «Letra en la presence de Discord» (gris, como las demás notas) */
 #v-lyrics .hint{display:block;color:var(--mut);font-size:11.5px;line-height:1.4;margin:-4px 0 8px}
+/* las columnas no crecen con textos largos (la línea de la letra en «Vista en Discord» se corta con «…») */
+#v-lyrics .grid>*{min-width:0}.ly-dc,.ly-dc .r{min-width:0}
 .layer.gnow{background:var(--panel2);border:1px solid var(--line);padding:10px 12px;margin-top:2px}
 .layer.gnow .ic{width:40px;height:40px;border-radius:10px;background:var(--panel)}
 .layer.gnow .tx b{font-size:14px}.layer.gnow .tx small{font-size:11.5px;margin-top:2px}
