@@ -51,3 +51,5 @@ html[data-bgall="1"] .prlist,html[data-bgall="1"] .sk-week{background:color-mix(
 .card{transition:border-color .2s,background .9s ease}
 /* estrellas en su propia capa: el parpadeo no repinta el fondo */
 .bgl .st{will-change:opacity}
+/* pestaña dormida: sin animaciones ni capas propias (se recuperan al volver) */
+.view.dormida,.view.dormida *{animation:none!important;will-change:auto!important}

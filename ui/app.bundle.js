@@ -725,6 +725,9 @@ const LY_PURPLE=["#7c5cff","#3b2a7a"];
 const lyFmt=s=>{s=Math.max(0,Math.floor(s||0));return Math.floor(s/60)+":"+String(s%60).padStart(2,"0")};
 const lyOn=()=>{const v=$("#v-lyrics");return !!v&&v.classList.contains("on")&&!document.hidden};
 function lyStart(){lyWire();lyStop();lyCine();lyLoad();LY.timer=setInterval(()=>{if(lyOn())lyLoad()},1500);LY.tick=setInterval(()=>{if(lyOn())lyStep()},250)}
+/* dormida (15 s fuera de Letras o minimizada): se suelta la letra, la portada y el fondo; al volver se piden otra vez */
+function lyUnload(){lyStop();LY.d=null;LY.key="";LY.lines=[];LY.plain="";LY.idx=-2;LY.body="";LY.bg="";
+  $("#lyLines").innerHTML="";$("#lyArt").src="img/sin_portada.png";$("#lyDcArt").src="img/sin_portada.png";["#lyBgA","#lyBgB"].forEach(s=>{const e=$(s);e.style.background="";e.classList.remove("on")});call("release_lyrics")}
 function lyStop(){clearInterval(LY.timer);clearInterval(LY.tick);LY.timer=LY.tick=null}
 function lyCine(){const c=$('[data-k="lyricsBig"]');$("#v-lyrics").classList.toggle("cine",c?c.checked:!!S.config.lyricsBig)}
 function lyWire(){if(LY.wired)return;LY.wired=true;
@@ -826,7 +829,13 @@ function fitHeader(){const r=document.documentElement,h=$(".app>header"),L=[1,2,
   for(const i of L){if(h.scrollWidth<=h.clientWidth)break;r.classList.add("hdr"+i)}if(r.className!==before)movePill(false)}
 let pillPos=null;function movePill(anim=true){const on=$("#nav button.on"),p=$("#pill");if(!on)return;
   p.style.left=on.offsetLeft+"px";p.style.width=on.offsetWidth+"px";if(anim){p.classList.remove("sq");void p.offsetWidth;p.classList.add("sq")}}
-function go(v){$$("#nav button").forEach(b=>b.classList.toggle("on",b.dataset.v===v));$$(".view").forEach(x=>x.classList.toggle("on",x.id==="v-"+v));movePill();
+/* pestañas «dormidas»: 15 s después de salir de una pestaña (o de minimizar) se descarga lo que pesa (Letras) y se
+   congelan sus animaciones; al volver se carga otra vez. Volver antes de 15 s no recarga nada. */
+const SLEEP_MS=15000,sleepT={};
+function sleepView(id){clearTimeout(sleepT[id]);sleepT[id]=setTimeout(()=>{const v=$("#v-"+id);if(!v||(v.classList.contains("on")&&!document.hidden))return;v.classList.add("dormida");if(id==="lyrics")lyUnload()},SLEEP_MS)}
+function wakeView(id){clearTimeout(sleepT[id]);const v=$("#v-"+id);if(v)v.classList.remove("dormida")}
+document.addEventListener("visibilitychange",()=>{const on=$(".view.on");if(!on)return;const id=on.id.slice(2);if(document.hidden)sleepView(id);else wakeView(id)});
+function go(v){const prev=$(".view.on");if(prev&&prev.id!=="v-"+v)sleepView(prev.id.slice(2));wakeView(v);$$("#nav button").forEach(b=>b.classList.toggle("on",b.dataset.v===v));$$(".view").forEach(x=>x.classList.toggle("on",x.id==="v-"+v));movePill();
   /* la misma Vista previa se ve en Inicio, en Personalizar (tu texto propio) y en Juegos (cómo se ve al jugar) */
   const pv=$(v==="custom"?"#pvCustom":v==="games"?"#pvGames":"#pvStatus"),card=$("#card");if(pv&&card.parentNode!==pv)pv.appendChild(card);
   if(v==="status"||v==="custom"||v==="games")schedulePreview();if(v==="games"){renderGameNow();loadGameStats(true)}if(v==="music")loadMusicStats(true);if(v==="lyrics")lyStart();else lyStop();if(v==="status")loadStreak(true);if(v==="adv"&&window.ADV)ADV.show()}

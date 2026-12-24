@@ -117,3 +117,12 @@ def test_migracion_v3_abre_la_ventana_al_encender(tmp_path):
     assert c.get("startMinimized") is False and CONFIG_VERSION == 3
     c.update({"startMinimized": True})                     # si luego lo vuelve a activar, se respeta
     assert Config(p).get("startMinimized") is True
+
+
+def test_soltar_memoria_sin_borrar_el_disco(tmp_path):
+    ly = L.Lyrics(tmp_path, fetch=lambda *a: {"synced": LRC}, threaded=False)
+    ly.get("Luces", "Demo")
+    ly._pal["u"] = ["#000000", "#000000"]
+    ly.release()
+    assert not ly._mem and not ly._pal and ly.saved_count() == 1
+    assert ly.get("Luces", "Demo")["status"] == "synced"          # vuelve del disco

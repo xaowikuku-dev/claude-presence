@@ -151,6 +151,11 @@ class Api:
         """Pestaña Letras: canción que suena, posición, letra (LRCLIB) y colores de la portada."""
         return self._service.lyrics_state(have or "")
 
+    def release_lyrics(self):
+        """La pestaña Letras se durmió: suelta lo que guarda en memoria (lo de disco sigue)."""
+        self._service.release_lyrics()
+        return True
+
     def clear_lyrics(self):
         self._service.clear_lyrics()
         return True

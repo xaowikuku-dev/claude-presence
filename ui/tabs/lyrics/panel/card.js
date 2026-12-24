@@ -5,6 +5,9 @@ const LY_PURPLE=["#7c5cff","#3b2a7a"];
 const lyFmt=s=>{s=Math.max(0,Math.floor(s||0));return Math.floor(s/60)+":"+String(s%60).padStart(2,"0")};
 const lyOn=()=>{const v=$("#v-lyrics");return !!v&&v.classList.contains("on")&&!document.hidden};
 function lyStart(){lyWire();lyStop();lyCine();lyLoad();LY.timer=setInterval(()=>{if(lyOn())lyLoad()},1500);LY.tick=setInterval(()=>{if(lyOn())lyStep()},250)}
+/* dormida (15 s fuera de Letras o minimizada): se suelta la letra, la portada y el fondo; al volver se piden otra vez */
+function lyUnload(){lyStop();LY.d=null;LY.key="";LY.lines=[];LY.plain="";LY.idx=-2;LY.body="";LY.bg="";
+  $("#lyLines").innerHTML="";$("#lyArt").src="img/sin_portada.png";$("#lyDcArt").src="img/sin_portada.png";["#lyBgA","#lyBgB"].forEach(s=>{const e=$(s);e.style.background="";e.classList.remove("on")});call("release_lyrics")}
 function lyStop(){clearInterval(LY.timer);clearInterval(LY.tick);LY.timer=LY.tick=null}
 function lyCine(){const c=$('[data-k="lyricsBig"]');$("#v-lyrics").classList.toggle("cine",c?c.checked:!!S.config.lyricsBig)}
 function lyWire(){if(LY.wired)return;LY.wired=true;

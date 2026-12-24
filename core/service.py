@@ -363,6 +363,10 @@ class Service:
             res["plain"] = d.get("plain", "") if status == "plain" else ""
         return res
 
+    def release_lyrics(self):
+        if self.lyrics is not None:
+            self.lyrics.release()
+
     def clear_lyrics(self):
         self._lyrics().clear()
 

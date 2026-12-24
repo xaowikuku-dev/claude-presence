@@ -163,6 +163,12 @@ class Lyrics:
                 self._count = 0
         return self._count
 
+    def release(self):
+        """Suelta la memoria (letras y colores); lo guardado en disco se queda. La letra que suena se vuelve a leer al usarse."""
+        with self._lock:
+            self._mem.clear()
+            self._pal.clear()
+
     def clear(self):
         with self._lock:
             for p in list(self.dir.glob("*.json")):

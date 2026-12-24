@@ -229,6 +229,8 @@ html[data-bgall="1"] .prlist,html[data-bgall="1"] .sk-week{background:color-mix(
 .card{transition:border-color .2s,background .9s ease}
 /* estrellas en su propia capa: el parpadeo no repinta el fondo */
 .bgl .st{will-change:opacity}
+/* pestaña dormida: sin animaciones ni capas propias (se recuperan al volver) */
+.view.dormida,.view.dormida *{animation:none!important;will-change:auto!important}
 /* skeletons: formas grises con brillo suave mientras llega el contenido; al llegar se funden (opacidad ~200 ms) */
 .sk-b{display:block;border-radius:7px;background:linear-gradient(100deg,var(--panel2) 30%,var(--line2) 50%,var(--panel2) 70%) 0 0/250% 100%;animation:skShine 1.5s linear infinite}
 @keyframes skShine{from{background-position:100% 0}to{background-position:-100% 0}}
