@@ -17,3 +17,5 @@ pub mod usage;
 pub mod wav;
 #[cfg(windows)]
 pub mod winsys;
+#[cfg(windows)]
+pub mod media;

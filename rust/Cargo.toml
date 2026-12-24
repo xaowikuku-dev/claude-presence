@@ -15,7 +15,6 @@ crate-type = ["cdylib"]
 fp_core = { path = "core" }
 serde_json = "1"
 pyo3 = { version = "0.30", features = ["extension-module", "abi3-py311"] }
-windows = { version = "0.61", features = ["Foundation", "Foundation_Collections", "Media_Control", "Win32_Foundation", "Win32_System_Diagnostics_ToolHelp", "Win32_System_Threading", "Win32_UI_WindowsAndMessaging"] }
 
 [profile.release]
 lto = true

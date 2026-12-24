@@ -295,7 +295,6 @@ dependencies = [
  "fp_core",
  "pyo3",
  "serde_json",
- "windows",
 ]
 
 [[package]]
