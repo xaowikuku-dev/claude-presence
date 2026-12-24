@@ -4,6 +4,7 @@ pub mod config;
 pub mod counter;
 pub mod gamestats;
 pub mod lrc;
+pub mod presence;
 pub mod musicstats;
 pub mod steam;
 pub mod streak;
