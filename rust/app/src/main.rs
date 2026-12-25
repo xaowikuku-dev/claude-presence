@@ -1,0 +1,466 @@
+// FreePresence con Tauri: la misma interfaz (carpeta ui/) sobre el núcleo de Rust, sin Python.
+#![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
+use base64::Engine;
+use fp_core::{config::Config, counter::Counter, detect::Detector, games::Games, gamestats::GameStats, musicstats::MusicStats, service::*, streak::Streak, winsys};
+use serde_json::{json, Value};
+use std::sync::{Arc, Mutex};
+use std::time::{Duration, Instant, SystemTime, UNIX_EPOCH};
+use tauri::menu::{MenuBuilder, MenuItemBuilder};
+use tauri::tray::{MouseButton, TrayIconBuilder, TrayIconEvent};
+use tauri::{AppHandle, Manager, RunEvent, WebviewUrl, WebviewWindowBuilder};
+
+const VERSION: &str = env!("CARGO_PKG_VERSION");
+const DEFAULT_CLIENT_ID: &str = "1576699801616121926";
+const SUPPORT_URL: &str = "https://link.mercadopago.com.pe/followlog";
+const REPO_URL: &str = "https://github.com/xaowikuku-dev/claude-presence";
+
+struct App {
+    svc: Mutex<Service>,
+    counter: Mutex<Counter>,
+    quit: Mutex<bool>,
+    update: Mutex<Option<Value>>,
+    update_checked: Mutex<bool>,
+    updating: Mutex<bool>,
+    welcome: Mutex<String>,
+}
+type Shared = Arc<App>;
+
+fn now() -> f64 {
+    SystemTime::now().duration_since(UNIX_EPOCH).map(|d| d.as_secs_f64()).unwrap_or(0.0)
+}
+
+// ---------- Discord de verdad ----------
+fn build_service() -> (Service, bool) {
+    let dir = fp_core::config::data_dir();
+    let _ = std::fs::create_dir_all(&dir);
+    let d = dir.to_string_lossy().to_string();
+    let cfg = Config::new(Some(&format!("{d}/config.json")));
+    let (games, need_refresh) = Games::new(&d, "", now());
+    let mut cache = winsys::ExeCache::default();
+    let hooks = Hooks {
+        now: Box::new(now),
+        media: Box::new(|only, apps| {
+            let allowed: Vec<(String, bool)> = apps.and_then(|a| a.as_object()).map(|o| o.iter().map(|(k, v)| (k.clone(), v.as_bool().unwrap_or(true))).collect()).unwrap_or_default();
+            fp_core::media::now_playing(only, &allowed).ok().flatten().map(|t| json!({"title": t.title, "artist": t.artist, "album": t.album, "app": t.app, "platform": t.platform, "position": t.position, "duration": t.duration}))
+        }),
+        processes: Box::new(|| winsys::snapshot().unwrap_or_default()),
+        exe_of: Box::new(move |pid, name| cache.exe_of(pid, name)),
+        cmdline_of: Box::new(|pid| vec![winsys::cmdline_of(pid)]),
+        windows: Box::new(|| winsys::visible_windows().into_iter().filter_map(|(p, t)| t.map(|t| (p, t))).collect()),
+        visible_pids: Box::new(|| Some(winsys::visible_windows().into_iter().map(|w| w.0).collect())),
+        battery: Box::new(|| None),
+    };
+    let svc = Service::new(cfg, Detector::from_process_env(), games, GameStats::new(Some(&d)), MusicStats::new(Some(&d)), Streak::new(Some(&d), 900.0), Box::new(fp_core::discord::DiscordRpc::new()), hooks);
+    (svc, need_refresh)
+}
+
+// ---------- imágenes: de archivo a data: URL (como hacía Python) ----------
+fn data_url(dir: Option<&std::path::Path>, name: &str) -> String {
+    let Some(dir) = dir else { return String::new() };
+    if name.is_empty() || name.starts_with("data:") || name.starts_with("http") {
+        return name.to_string();
+    }
+    let Ok(bytes) = std::fs::read(dir.join(name)) else { return String::new() };
+    let mime = match name.rsplit('.').next().unwrap_or("") {
+        "png" => "png",
+        "webp" => "webp",
+        _ => "jpeg",
+    };
+    format!("data:image/{mime};base64,{}", base64::engine::general_purpose::STANDARD.encode(bytes))
+}
+
+fn rows(list: &[fp_core::gamestats::Row], dir: Option<&std::path::Path>) -> Value {
+    Value::Array(
+        list.iter()
+            .map(|r| json!({"name": r.name, "totalSeconds": r.total_seconds, "periodSeconds": r.period_seconds, "lastPlayed": r.last_played, "sessions": r.sessions, "icon": data_url(dir, &r.icon), "steamMinutes": r.steam_minutes}))
+            .collect(),
+    )
+}
+
+fn game_stats(svc: &mut Service, rng: Option<&str>) -> Value {
+    let s = svc.game_stats(rng);
+    let dir = svc.stats.icons_dir().cloned();
+    json!({"recent": rows(&s.recent, dir.as_deref()), "top": rows(&s.top, dir.as_deref()), "total": s.total, "count": s.count, "range": s.range})
+}
+
+fn music_stats(svc: &mut Service, rng: Option<&str>) -> Value {
+    let (s, _art) = svc.music_stats(rng);
+    let dir = svc.music.art_dir().cloned();
+    json!({
+        "artists": s.artists.iter().map(|a| json!({"name": a.name, "plays": a.plays, "seconds": a.seconds, "img": data_url(dir.as_deref(), &a.img)})).collect::<Vec<_>>(),
+        "recent": s.recent.iter().map(|l| json!({"t": l.t, "artist": l.artist, "title": l.title, "album": l.album, "secs": l.secs, "cover": l.cover, "platform": l.platform})).collect::<Vec<_>>(),
+        "total": s.total, "range": s.range,
+    })
+}
+
+fn streak(svc: &Service) -> Value {
+    let s = svc.streak_summary();
+    json!({"current": s.current, "best": s.best, "todayDone": s.today_done, "todaySeconds": s.today_seconds, "minSeconds": s.min_seconds,
+           "week": s.week.iter().map(|w| json!({"day": w.day, "on": w.on, "today": w.today, "future": w.future})).collect::<Vec<_>>()})
+}
+
+fn arg<'a>(args: &'a Value, i: usize) -> &'a Value {
+    args.get(i).unwrap_or(&Value::Null)
+}
+
+// ---------- lo que la interfaz llama (equivale a la clase Api de app.py) ----------
+fn call(app: &AppHandle, st: &Shared, name: &str, args: &Value) -> Result<Value, String> {
+    let mut svc = st.svc.lock().map_err(|_| "servicio ocupado".to_string())?;
+    Ok(match name {
+        "get_state" => json!({
+            "version": VERSION, "config": svc.cfg.all(), "runtime": svc.snapshot(), "defaultClientId": DEFAULT_CLIENT_ID,
+            "supportUrl": SUPPORT_URL, "repoUrl": REPO_URL, "autostartReal": autostart_on(app), "update": st.update.lock().unwrap().clone(), "updateChecked": *st.update_checked.lock().unwrap(),
+            "welcome": std::mem::take(&mut *st.welcome.lock().unwrap()),
+        }),
+        "set_config" => {
+            let patch = arg(args, 0).clone();
+            let was_on = svc.cfg.get("enabled").and_then(|v| v.as_bool()).unwrap_or(true);
+            let cfg = svc.cfg.update(&patch);
+            if was_on && !cfg.get("enabled").and_then(|v| v.as_bool()).unwrap_or(true) {
+                svc.clear_presence("paused", true);
+            }
+            if let Some(a) = patch.get("autostart").and_then(|v| v.as_bool()) {
+                set_autostart(app, a);
+            }
+            svc.refresh();
+            json!({"config": cfg})
+        }
+        "set_ui" => {
+            let mut patch = arg(args, 0).as_object().cloned().unwrap_or_default();
+            let lang = patch.remove("lang");
+            if !patch.is_empty() {
+                svc.cfg.update(&json!({"ui": patch}));
+            }
+            if let Some(l) = lang.as_ref().and_then(|l| l.as_str()) {
+                svc.cfg.set_lang(l);
+                svc.refresh();
+            }
+            json!({"config": svc.cfg.all()})
+        }
+        "get_global_hours" => {
+            let mut c = st.counter.lock().unwrap();
+            let enabled = c.enabled(&svc.cfg);
+            match c.get(&mut svc.cfg, 120) {
+                Some(Some(n)) => json!({"online": true, "enabled": enabled, "minutes": n.minutes, "hours": n.hours, "people": n.people}),
+                _ => json!({"online": false, "enabled": enabled}),
+            }
+        }
+        "refresh" => {
+            svc.refresh();
+            json!(true)
+        }
+        "toggle_enabled" => {
+            let on = !svc.cfg.get("enabled").and_then(|v| v.as_bool()).unwrap_or(true);
+            svc.cfg.update(&json!({"enabled": on}));
+            if !on {
+                svc.clear_presence("paused", true);
+            }
+            svc.refresh();
+            json!(on)
+        }
+        "test_sound" => json!(true),
+        "preview" => svc.preview(arg(args, 0)),
+        "diagnostics" => json!(format!("FreePresence {VERSION}\nestado: {}\n", svc.rt.get("code").and_then(|c| c.as_str()).unwrap_or("?"))),
+        "reset_config" => {
+            let cfg = svc.cfg.reset();
+            set_autostart(app, cfg.get("autostart").and_then(|v| v.as_bool()).unwrap_or(false));
+            svc.refresh();
+            json!({"config": cfg})
+        }
+        "connect_steam" => {
+            let (ok, err, matched, skipped) = svc.steam_connect(arg(args, 0).as_bool().unwrap_or(true));
+            let cfg = svc.cfg.all();
+            json!({"ok": ok, "error": err, "matched": matched, "skipped": skipped, "config": cfg, "stats": game_stats(&mut svc, None)})
+        }
+        "get_game_stats" => game_stats(&mut svc, arg(args, 0).as_str()),
+        "get_music_stats" => music_stats(&mut svc, arg(args, 0).as_str()),
+        "get_lyrics" => json!({"has": false, "lines": [], "track": null}),
+        "release_lyrics" | "clear_lyrics" => json!(true),
+        "clear_music_stats" => {
+            svc.clear_music_stats();
+            music_stats(&mut svc, None)
+        }
+        "get_streak" => streak(&svc),
+        "clear_game_stats" => {
+            svc.clear_game_stats();
+            game_stats(&mut svc, None)
+        }
+        "get_game_names" => json!(svc.game_names().into_iter().map(|(n, i)| json!({"name": n, "icon": i})).collect::<Vec<_>>()),
+        "get_usage" => svc.usage_summary(arg(args, 0).as_str()),
+        "open_url" => {
+            if let Some(u) = arg(args, 0).as_str().filter(|u| u.starts_with("https://") || u.starts_with("http://")) {
+                let _ = tauri_plugin_opener::open_url(u, None::<&str>);
+            }
+            json!(true)
+        }
+        "open_data_folder" | "open_logs_folder" => {
+            let _ = tauri_plugin_opener::open_path(fp_core::config::data_dir(), None::<&str>);
+            json!(true)
+        }
+        "check_update" => {
+            drop(svc);
+            let mut r = fp_core::update::check(VERSION);
+            let newer = r["ok"].as_bool().unwrap_or(false) && r["newer"].as_bool().unwrap_or(false);
+            *st.update.lock().unwrap() = newer.then(|| r.clone());
+            if r["ok"].as_bool().unwrap_or(false) {
+                *st.update_checked.lock().unwrap() = true;
+            }
+            r["canInstall"] = json!(!cfg!(debug_assertions));
+            r["current"] = json!(VERSION);
+            r
+        }
+        "get_release_history" => {
+            drop(svc);
+            let mut r = fp_core::update::history();
+            r["current"] = json!(VERSION);
+            r
+        }
+        "start_update" => {
+            let en = svc.cfg.lang() == "en";
+            drop(svc);
+            start_update(app, st, en)
+        }
+        "hide_window" => {
+            if let Some(w) = app.get_webview_window("main") {
+                let _ = w.close();
+            }
+            json!(true)
+        }
+        "quit_app" => {
+            drop(svc);
+            quit(app, st);
+            json!(true)
+        }
+        other => return Err(format!("función no disponible todavía: {other}")),
+    })
+}
+
+fn update_event(app: &AppHandle, kind: &str, payload: Value) {
+    if let Some(w) = app.get_webview_window("main") {
+        let _ = w.eval(format!("window.onUpdateEvent && window.onUpdateEvent({}, {})", json!(kind), payload));
+    }
+}
+
+/// Descarga el instalador nuevo, comprueba que está completo y lo ejecuta en silencio: él cierra la app, la actualiza y la vuelve a abrir.
+fn start_update(app: &AppHandle, st: &Shared, en: bool) -> Value {
+    let info = st.update.lock().unwrap().clone();
+    let Some(info) = info else {
+        return json!({"ok": false, "error": if en { "No update is ready." } else { "No hay ninguna actualización preparada." }});
+    };
+    if let Err(code) = fp_core::update::download_ok(&info) {
+        return json!({"ok": false, "error": match (code, en) {
+            ("nodigest", true) => "This update has no checksum, so it won't be installed. Download it from GitHub instead.",
+            ("nodigest", false) => "Esta actualización no trae suma de verificación, así que no se instala. Descárgala desde GitHub.",
+            (_, true) => "No update is ready.",
+            _ => "No hay ninguna actualización preparada.",
+        }});
+    }
+    {
+        let mut u = st.updating.lock().unwrap();
+        if *u {
+            return json!({"ok": true});
+        }
+        *u = true;
+    }
+    let (app, st) = (app.clone(), st.clone());
+    std::thread::spawn(move || {
+        let a2 = app.clone();
+        match fp_core::update::download(&info, en, |got, total| update_event(&a2, "progress", json!({"got": got, "total": total}))) {
+            Ok(path) => {
+                update_event(&app, "installing", json!({}));
+                std::thread::sleep(Duration::from_millis(1200));
+                if let Ok(mut s) = st.svc.lock() {
+                    let mut c = st.counter.lock().unwrap();
+                    c.flush(&mut s.cfg);
+                    s.stop();
+                }
+                use std::os::windows::process::CommandExt;
+                let _ = std::process::Command::new(path).args(["/VERYSILENT", "/SUPPRESSMSGBOXES", "/NORESTART", "/CLOSEAPPLICATIONS"]).creation_flags(0x00000008).spawn();
+                std::thread::sleep(Duration::from_millis(800));
+                std::thread::spawn(|| {
+                    std::thread::sleep(Duration::from_secs(4));
+                    std::process::exit(0);
+                });
+                *st.quit.lock().unwrap() = true;
+                app.exit(0);
+            }
+            Err(e) => {
+                *st.updating.lock().unwrap() = false;
+                let msg = if en { "Couldn't download the update. Check your connection." } else { "No se pudo descargar la actualización. Revisa tu conexión." };
+                update_event(&app, "error", json!({"error": if e.contains("incomplet") || e.contains("coincide") || e.contains("confiable") || e.contains("incomplete") || e.contains("match") || e.contains("untrusted") { e.as_str() } else { msg }}));
+            }
+        }
+    });
+    json!({"ok": true})
+}
+
+#[tauri::command]
+async fn api_call(app: AppHandle, state: tauri::State<'_, Shared>, name: String, args: Value) -> Result<Value, String> {
+    let st = state.inner().clone();
+    tauri::async_runtime::spawn_blocking(move || call(&app, &st, &name, &args)).await.map_err(|e| e.to_string())?
+}
+
+// ---------- arranque con Windows ----------
+fn autostart_on(app: &AppHandle) -> bool {
+    use tauri_plugin_autostart::ManagerExt;
+    app.autolaunch().is_enabled().unwrap_or(false)
+}
+fn set_autostart(app: &AppHandle, on: bool) {
+    use tauri_plugin_autostart::ManagerExt;
+    let m = app.autolaunch();
+    let _ = if on { m.enable() } else { m.disable() };
+}
+
+// ---------- ventana y bandeja ----------
+fn open_window(app: &AppHandle) {
+    if let Some(w) = app.get_webview_window("main") {
+        let _ = w.show();
+        let _ = w.unminimize();
+        let _ = w.set_focus();
+        return;
+    }
+    let _ = WebviewWindowBuilder::new(app, "main", WebviewUrl::App("index.html".into()))
+        .title("FreePresence")
+        .inner_size(1120.0, 740.0)
+        .min_inner_size(900.0, 600.0)
+        .initialization_script(include_str!("shim.js"))
+        .build();
+}
+
+fn quit(app: &AppHandle, st: &Shared) {
+    *st.quit.lock().unwrap() = true;
+    if let Ok(mut s) = st.svc.lock() {
+        s.stop();
+    }
+    app.exit(0);
+}
+
+// ---------- el servicio en su hilo ----------
+fn run_service(st: Shared, need_refresh: bool) {
+    if need_refresh {
+        if let Ok(mut s) = st.svc.lock() {
+            s.games.refresh();
+        }
+    }
+    let mut last_live = Instant::now();
+    let mut last_min = Instant::now();
+    let mut flushed = Instant::now();
+    let mut next = Instant::now();
+    loop {
+        if *st.quit.lock().unwrap() {
+            return;
+        }
+        std::thread::sleep(Duration::from_millis(250));
+        let mut s = st.svc.lock().unwrap();
+        if last_live.elapsed() >= Duration::from_secs(2) {
+            last_live = Instant::now();
+            s.liveness_tick();
+        }
+        if s.wake || Instant::now() >= next {
+            s.wake = false;
+            s.tick();
+            next = Instant::now() + Duration::from_secs_f64(s.interval());
+        }
+        if last_min.elapsed() >= Duration::from_secs(60) {
+            last_min = Instant::now();
+            if s.rt.get("shown").and_then(|v| v.as_bool()).unwrap_or(false) {
+                let mut c = st.counter.lock().unwrap();
+                c.add_minute(&mut s.cfg);
+            }
+        }
+        if flushed.elapsed() >= Duration::from_secs(600) {
+            flushed = Instant::now();
+            let mut c = st.counter.lock().unwrap();
+            c.flush(&mut s.cfg);
+        }
+        if s.steam_auto_due() {
+            s.steam_sync(false, false);
+        }
+    }
+}
+
+/// Mutex que el instalador busca para cerrar la app antes de actualizar (el mismo nombre que usaba la versión de Python).
+fn hold_installer_mutex() {
+    use windows::core::w;
+    use windows::Win32::System::Threading::CreateMutexW;
+    unsafe {
+        if let Ok(h) = CreateMutexW(None, false, w!("ClaudePresenceAppMutex")) {
+            let _ = h; // no se cierra: vive mientras viva la app
+        }
+    }
+}
+
+fn main() {
+    hold_installer_mutex();
+    let first_run = !fp_core::config::data_dir().join("config.json").exists();
+    let (mut svc, need_refresh) = build_service();
+    if first_run {
+        if let Some(l) = winsys::install_lang() {
+            svc.cfg.set_lang(if l.starts_with("en") { "en" } else { "es" });
+        }
+    }
+    let args: Vec<String> = std::env::args().collect();
+    let after_update = args.iter().any(|a| a == "--after-update");
+    let boot = args.iter().any(|a| a == "--minimized" || a == "--boot") && !after_update;
+    let start_min = svc.cfg.get("startMinimized").and_then(|v| v.as_bool()).unwrap_or(false);
+    let welcome = if after_update || start_min { "" } else if boot { "boot" } else { "start" };
+    let start_hidden = boot && start_min;
+    let st: Shared = Arc::new(App {
+        svc: Mutex::new(svc), counter: Mutex::new(Counter::new(VERSION, None)), quit: Mutex::new(false),
+        update: Mutex::new(None), update_checked: Mutex::new(false), updating: Mutex::new(false), welcome: Mutex::new(welcome.to_string()),
+    });
+    let for_thread = st.clone();
+    let app = tauri::Builder::default()
+        .plugin(tauri_plugin_single_instance::init(|app, _, _| open_window(app)))
+        .plugin(tauri_plugin_autostart::init(tauri_plugin_autostart::MacosLauncher::LaunchAgent, Some(vec!["--minimized"])))
+        .plugin(tauri_plugin_dialog::init())
+        .plugin(tauri_plugin_opener::init())
+        .manage(st.clone())
+        .invoke_handler(tauri::generate_handler![api_call])
+        .setup(move |app| {
+            if st.svc.lock().unwrap().cfg.get("autostart").and_then(|v| v.as_bool()).unwrap_or(false) {
+                set_autostart(app.handle(), true); // refresca la ruta si la app se movió
+            }
+            let h = app.handle().clone();
+            let open = MenuItemBuilder::with_id("open", "Abrir FreePresence").build(app)?;
+            let toggle = MenuItemBuilder::with_id("toggle", "Pausar / reanudar").build(app)?;
+            let exit = MenuItemBuilder::with_id("exit", "Salir").build(app)?;
+            let menu = MenuBuilder::new(app).items(&[&open, &toggle, &exit]).build()?;
+            let st2 = st.clone();
+            TrayIconBuilder::new()
+                .icon(app.default_window_icon().cloned().ok_or("sin icono")?)
+                .tooltip("FreePresence")
+                .menu(&menu)
+                .show_menu_on_left_click(false)
+                .on_menu_event(move |app, ev| match ev.id().as_ref() {
+                    "open" => open_window(app),
+                    "toggle" => {
+                        let _ = call(app, &st2, "toggle_enabled", &Value::Null);
+                    }
+                    "exit" => quit(app, &st2),
+                    _ => {}
+                })
+                .on_tray_icon_event(|tray, ev| {
+                    if let TrayIconEvent::Click { button: MouseButton::Left, .. } = ev {
+                        open_window(tray.app_handle());
+                    }
+                })
+                .build(app)?;
+            std::thread::Builder::new().name("freepresence-service".into()).spawn(move || run_service(for_thread, need_refresh)).ok();
+            // abierta a mano: con ventana; con Windows (--boot): solo la bandeja
+            if !start_hidden {
+                open_window(&h);
+            }
+            Ok(())
+        })
+        .build(tauri::generate_context!())
+        .expect("no se pudo iniciar FreePresence");
+    app.run(|_h, ev| {
+        // al cerrar la ventana la app sigue en la bandeja (y la ventana libera su memoria)
+        if let RunEvent::ExitRequested { api, code, .. } = ev {
+            if code.is_none() {
+                api.prevent_exit();
+            }
+        }
+    });
+}

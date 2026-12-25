@@ -145,3 +145,15 @@ pub fn steam_path() -> Option<String> {
         std::path::Path::new(&p).is_dir().then_some(p)
     }
 }
+
+/// Idioma que eligió el instalador (HKCU\Software\ClaudePresence, InstallLang): "spanish"/"english".
+pub fn install_lang() -> Option<String> {
+    use windows::core::w;
+    use windows::Win32::System::Registry::{RegGetValueW, HKEY_CURRENT_USER, RRF_RT_REG_SZ};
+    unsafe {
+        let mut buf = vec![0u16; 64];
+        let mut len = (buf.len() * 2) as u32;
+        RegGetValueW(HKEY_CURRENT_USER, w!(r"Software\ClaudePresence"), w!("InstallLang"), RRF_RT_REG_SZ, None, Some(buf.as_mut_ptr() as *mut _), Some(&mut len)).ok().ok()?;
+        Some(String::from_utf16_lossy(&buf[..(len as usize / 2).saturating_sub(1)]))
+    }
+}

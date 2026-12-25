@@ -10,6 +10,7 @@ pub mod net;
 pub mod lrc;
 pub mod presence;
 pub mod service;
+pub mod update;
 pub mod musicstats;
 pub mod steam;
 pub mod streak;

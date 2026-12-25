@@ -441,6 +441,79 @@ impl Service {
         self.set(&[("code", json!("active")), ("shown", json!(true)), ("detected", detv), ("mood", json!(mood)), ("activity", act), ("startUnix", json!(self.start_unix)), ("layersShown", json!(shown))]);
     }
 
+    fn game_preview(&mut self, cfg: &Value, game: Option<Value>, np: Option<&Value>, cover: &str, logo: &str) -> Value {
+        let now = (self.hooks.now)();
+        let sample = game.is_none();
+        let (g, total) = match game {
+            Some(g) => {
+                let t = self.stats.total_seconds(s(&g, "name"), self.game_total_steam()) as f64;
+                (g, t)
+            }
+            None => (json!({"id": "sample", "name": "Minecraft", "icon": "img/demo/minecraft.png", "start": now as i64 - 25 * 60}), 120.0 * 3600.0),
+        };
+        let start = g.get("start").and_then(|v| v.as_i64()).unwrap_or(now as i64);
+        let (act, _) = build_free_activity(None, cfg, np, Some(&g), cover, start, now, logo, Some(total));
+        json!({"activity": act, "sample": sample})
+    }
+
+    /// Vista previa de Inicio (sin los ejemplos aleatorios de «nada que mostrar»).
+    pub fn preview(&mut self, patch: &Value) -> Value {
+        let mut cfg = self.cfg.all();
+        if let (Some(c), Some(p)) = (cfg.as_object_mut(), patch.as_object()) {
+            for (k, v) in p {
+                c.insert(k.clone(), v.clone());
+            }
+        }
+        let now = (self.hooks.now)();
+        let own = crate::presence::build_own_activity(&cfg, now as i64 - 60);
+        let gp0 = self.game_preview(&cfg, None, None, "", "");
+        if !b(&cfg, "enabled", true) {
+            return json!({"activity": null, "mood": null, "empty": "paused", "hidden": false, "ownPreview": own, "gamePreview": gp0});
+        }
+        if self.in_dnd(&cfg, now) {
+            return json!({"activity": null, "mood": null, "empty": "dnd", "hidden": false, "ownPreview": own, "gamePreview": gp0});
+        }
+        let g = |k: &str| self.rt.get(k).cloned().unwrap_or(Value::Null);
+        let (mut det, mut np, mut game) = (g("detected"), g("music"), g("game"));
+        let start0 = g("startUnix").as_i64();
+        let (mut cover, mut logo) = (s(&Value::Object(self.rt.clone()), "cover").to_string(), s(&Value::Object(self.rt.clone()), "logo").to_string());
+        let raw = g("layers");
+        let hid = cfg.get("hiddenLayers").cloned().unwrap_or(json!({}));
+        let claude_on = b(&cfg, "claudeEnabled", true);
+        if !claude_on {
+            det = Value::Null;
+        }
+        let has = |k: &str| !raw.get(k).map(|v| v.is_null()).unwrap_or(true);
+        let hidden_any = (b(&hid, "game", false) && has("game")) || (b(&hid, "music", false) && has("music")) || (claude_on && b(&hid, "claude", false) && has("claude"));
+        if b(&hid, "claude", false) {
+            det = Value::Null;
+        }
+        if b(&hid, "music", false) {
+            np = Value::Null;
+        }
+        if b(&hid, "game", false) {
+            game = Value::Null;
+        }
+        if np.is_null() {
+            cover.clear();
+            logo.clear();
+        }
+        let start = start0.unwrap_or(now as i64);
+        let npo = (!np.is_null()).then_some(np.clone());
+        let mut gp = self.game_preview(&cfg, (!game.is_null()).then_some(game.clone()), npo.as_ref(), &cover, &logo);
+        gp["hidden"] = json!(b(&hid, "game", false) && has("game"));
+        if !det.is_null() || !game.is_null() || !np.is_null() {
+            let (act, mood) = build_free_activity((!det.is_null()).then_some(&det), &cfg, npo.as_ref(), (!game.is_null()).then_some(&game), &cover, start - 60, now, &logo, None);
+            if let Some(act) = act {
+                return json!({"activity": act, "mood": mood, "gamePreview": gp});
+            }
+        }
+        if b(&cfg, "hideWhenNothing", true) {
+            return json!({"activity": null, "mood": null, "empty": if hidden_any { "hidden" } else { "nothing" }, "hidden": hidden_any, "ownPreview": crate::presence::build_own_activity(&cfg, start - 60), "examples": [], "gamePreview": gp});
+        }
+        json!({"activity": crate::presence::build_own_activity(&cfg, start - 60), "mood": "own", "own": true, "gamePreview": gp})
+    }
+
     // ---------- datos para la interfaz ----------
     pub fn streak_summary(&self) -> crate::streak::Summary {
         self.streak.summary((self.hooks.now)())
