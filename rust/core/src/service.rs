@@ -610,9 +610,146 @@ impl Service {
             }
         }
         if b(&cfg, "hideWhenNothing", true) {
-            return json!({"activity": null, "mood": null, "empty": if hidden_any { "hidden" } else { "nothing" }, "hidden": hidden_any, "ownPreview": crate::presence::build_own_activity(&cfg, start - 60), "examples": [], "gamePreview": gp});
+            return json!({"activity": null, "mood": null, "empty": if hidden_any { "hidden" } else { "nothing" }, "hidden": hidden_any, "ownPreview": crate::presence::build_own_activity(&cfg, start - 60), "examples": self.examples(&cfg), "gamePreview": gp});
         }
         json!({"activity": crate::presence::build_own_activity(&cfg, start - 60), "mood": "own", "own": true, "gamePreview": gp})
+    }
+
+
+    /// Vista previa viva: con nada que mostrar, hasta 6 presence de ejemplo en orden al azar (juegos, música y
+    /// plataforma reales; sin historial, de muestra).
+    fn examples(&mut self, cfg: &Value) -> Value {
+        const DEMO_GAMES: [(&str, &str, i64); 5] = [("Fortnite", "fortnite.png", 86), ("Counter-Strike 2", "cs2.png", 120), ("Minecraft", "minecraft.png", 215), ("Roblox", "roblox.png", 64), ("VALORANT", "valorant.png", 142)];
+        const DEMO_SONGS: [(&str, &str, &str); 6] = [("Blinding Lights", "The Weeknd", "spotify"), ("Cruel Summer", "Taylor Swift", "apple"), ("Espresso", "Sabrina Carpenter", "spotify"), ("Dance The Night", "Dua Lipa", "youtube"), ("Monaco", "Bad Bunny", "apple"), ("HEYA", "IVE", "apple")];
+        let now = (self.hooks.now)();
+        let en = self.cfg.lang() == "en";
+        let mut seed: u64 = (now * 1000.0) as u64 ^ 0x9E37_79B9_7F4A_7C15 ^ (std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map(|d| d.subsec_nanos() as u64).unwrap_or(1) << 17);
+        let mut rnd = move |n: usize| -> usize {
+            seed ^= seed << 13;
+            seed ^= seed >> 7;
+            seed ^= seed << 17;
+            if n == 0 { 0 } else { (seed % n as u64) as usize }
+        };
+        let steam = self.game_total_steam();
+        let mut games: Vec<(String, String, i64)> = if b(cfg, "freeGames", true) {
+            self.stats.summary(30, "total", steam, now).top.into_iter().map(|r| (r.name, r.icon, r.total_seconds)).collect()
+        } else {
+            vec![]
+        };
+        let mut songs: Vec<(String, String, String, String, String)> = if b(cfg, "showMusic", true) {
+            self.music.summary("total", 0, 40, now).0.recent.into_iter().map(|x| (x.title, x.artist, x.album, if x.platform.is_empty() { "apple".into() } else { x.platform }, x.cover)).collect()
+        } else {
+            vec![]
+        };
+        if games.is_empty() && b(cfg, "freeGames", true) {
+            games = DEMO_GAMES.iter().map(|(n, f, h)| (n.to_string(), format!("img/demo/{f}"), h * 3600)).collect();
+        }
+        if songs.is_empty() && b(cfg, "showMusic", true) {
+            songs = DEMO_SONGS.iter().map(|(t, a, p)| (t.to_string(), a.to_string(), String::new(), p.to_string(), String::new())).collect();
+        }
+        let mut last_game = String::new();
+        let mut last_song = String::new();
+        let mut pick_game = |rnd: &mut dyn FnMut(usize) -> usize| -> Option<(String, String, i64)> {
+            if games.is_empty() { return None; }
+            let c: Vec<&(String, String, i64)> = games.iter().filter(|g| g.0 != last_game).collect();
+            let g = if c.is_empty() { games[rnd(games.len())].clone() } else { c[rnd(c.len())].clone() };
+            last_game = g.0.clone();
+            Some(g)
+        };
+        let mut pick_song = |rnd: &mut dyn FnMut(usize) -> usize| -> Option<(String, String, String, String, String)> {
+            if songs.is_empty() { return None; }
+            let c: Vec<&(String, String, String, String, String)> = songs.iter().filter(|x| x.0 != last_song).collect();
+            let x = if c.is_empty() { songs[rnd(songs.len())].clone() } else { c[rnd(c.len())].clone() };
+            last_song = x.0.clone();
+            Some(x)
+        };
+        let mk_np = |sg: &Option<(String, String, String, String, String)>, progress: bool, rnd: &mut dyn FnMut(usize) -> usize| -> Option<Value> {
+            let x = sg.as_ref()?;
+            let mut np = json!({"title": x.0, "artist": x.1, "album": x.2, "platform": x.3});
+            if progress {
+                let dur = 170 + rnd(71) as i64;
+                let pos = 20 + rnd(101) as i64;
+                let n = now as i64;
+                np["duration"] = json!(dur);
+                np["position"] = json!(pos);
+                np["tsStart"] = json!(n - pos);
+                np["tsEnd"] = json!(n - pos + dur);
+            }
+            Some(np)
+        };
+        let base = {
+            let mut c = cfg.clone();
+            c["showMusic"] = json!(true);
+            c["musicWhileGaming"] = json!(true);
+            c["freeCovers"] = json!(true);
+            c
+        };
+        let with = |c: &Value, kv: &[(&str, Value)]| -> Value {
+            let mut c = c.clone();
+            for (k, v) in kv {
+                c[*k] = v.clone();
+            }
+            c
+        };
+        let mut out: Vec<Value> = vec![];
+        let n = now as i64;
+        let mut add = |out: &mut Vec<Value>, kind: &str, am: (Option<Value>, Option<&'static str>), game: &str, np: &Option<Value>| {
+            if let (Some(act), mood) = am {
+                let name = act.get("name").and_then(|v| v.as_str()).unwrap_or("").to_string();
+                let music = np.as_ref().map(|n| { let t = s(n, "title"); let a = s(n, "artist"); if a.is_empty() { t.to_string() } else { format!("{t} - {a}") } }).unwrap_or_default();
+                let platform = np.as_ref().map(|n| s(n, "platform").to_string()).unwrap_or_default();
+                out.push(json!({"activity": act, "mood": mood, "meta": {"kind": kind, "name": name, "game": game, "music": music, "platform": platform}}));
+            }
+        };
+        let logo_of = |np: &Option<Value>, games: &mut Games| -> String { np.as_ref().map(|n| games.player_logo(s(n, "platform"))).unwrap_or_default() };
+        let mk_game = |g: &(String, String, i64), rnd: &mut dyn FnMut(usize) -> usize| json!({"id": format!("ex:{}", g.0), "name": g.0, "icon": g.1, "start": n - (8 + rnd(83) as i64) * 60});
+        let cover_of = |sg: &Option<(String, String, String, String, String)>| sg.as_ref().map(|x| x.4.clone()).unwrap_or_default();
+
+        if !games.is_empty() {
+            let g = pick_game(&mut rnd).unwrap();
+            let sg = pick_song(&mut rnd);
+            let np = mk_np(&sg, false, &mut rnd);
+            let lg = logo_of(&np, &mut self.games);
+            let c = with(&base, &[("showGameTotal", json!(false))]);
+            add(&mut out, "game_music", build_free_activity(None, &c, np.as_ref(), Some(&mk_game(&g, &mut rnd)), &cover_of(&sg), n - 60, now, &lg, None), &g.0, &np);
+            let g = pick_game(&mut rnd).unwrap();
+            let sg = pick_song(&mut rnd);
+            let np = mk_np(&sg, false, &mut rnd);
+            let lg = logo_of(&np, &mut self.games);
+            let c = with(&base, &[("showGameTotal", json!(true)), ("gameDetails", json!("")), ("gameState", json!(""))]);
+            let total = g.2.max(3600 * (2 + rnd(299) as i64));
+            add(&mut out, "game_total", build_free_activity(None, &c, np.as_ref(), Some(&mk_game(&g, &mut rnd)), &cover_of(&sg), n - 60, now, &lg, Some(total as f64)), &g.0, &np);
+        }
+        if !songs.is_empty() {
+            let sg = pick_song(&mut rnd);
+            let np = mk_np(&sg, true, &mut rnd);
+            let lg = logo_of(&np, &mut self.games);
+            add(&mut out, "music", build_free_activity(None, &base, np.as_ref(), None, &cover_of(&sg), n - 60, now, &lg, None), "", &np);
+        }
+        if b(cfg, "claudeEnabled", true) {
+            let sg = pick_song(&mut rnd);
+            let np = mk_np(&sg, false, &mut rnd);
+            let lg = logo_of(&np, &mut self.games);
+            let st = json!({"source": "code", "status": "working", "model": "Opus 5.5", "project": if en { "MyProject" } else { "MiProyecto" }, "subagents": 0, "sessions": 1});
+            add(&mut out, "claude", build_free_activity(Some(&st), &base, np.as_ref(), None, &cover_of(&sg), n - 60, now, &lg, None), "", &np);
+        }
+        if !games.is_empty() {
+            let g = pick_game(&mut rnd).unwrap();
+            let sg = pick_song(&mut rnd);
+            let np = mk_np(&sg, false, &mut rnd);
+            let lg = logo_of(&np, &mut self.games);
+            let c = with(&base, &[("gameDetails", json!("{game} · {time}")), ("gameState", json!("♪ {title} - {artist} · {platform}")), ("showGameTotal", json!(false))]);
+            add(&mut out, "game_text", build_free_activity(None, &c, np.as_ref(), Some(&mk_game(&g, &mut rnd)), &cover_of(&sg), n - 60, now, &lg, None), &g.0, &np);
+        }
+        let label = cfg.get("buttonLabel").and_then(|v| v.as_str()).filter(|x| !x.is_empty()).unwrap_or("Descargar Presence").to_string();
+        let url = cfg.get("buttonUrl").and_then(|v| v.as_str()).filter(|x| !x.is_empty()).unwrap_or("https://claude-presence.willig.workers.dev").to_string();
+        let own = with(cfg, &[("ownName", json!("")), ("ownDetails", json!(if en { "My status" } else { "Mi estado" })), ("ownState", json!(if en { "Hanging out" } else { "Pasando el rato" })), ("showButton", json!(true)), ("buttonLabel", json!(label)), ("buttonUrl", json!(url)), ("showElapsed", json!(true))]);
+        out.push(json!({"activity": crate::presence::build_own_activity(&own, n - 60), "mood": "own", "meta": {"kind": "custom", "name": "", "game": "", "music": "", "platform": ""}}));
+        for i in (1..out.len()).rev() {
+            let j = rnd(i + 1);
+            out.swap(i, j);
+        }
+        Value::Array(out)
     }
 
     // ---------- datos para la interfaz ----------
