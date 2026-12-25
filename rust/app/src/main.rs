@@ -23,6 +23,7 @@ struct App {
     updating: Mutex<bool>,
     welcome: Mutex<String>,
     intro: Mutex<bool>,
+    events: Mutex<Vec<Value>>,
 }
 type Shared = Arc<App>;
 
@@ -136,7 +137,7 @@ fn call(app: &AppHandle, st: &Shared, name: &str, args: &Value) -> Result<Value,
         }
         "get_state" => json!({
             "version": VERSION, "config": svc.cfg.all(), "runtime": svc.snapshot(), "defaultClientId": DEFAULT_CLIENT_ID,
-            "supportUrl": SUPPORT_URL, "repoUrl": REPO_URL, "autostartReal": autostart_on(app), "update": st.update.lock().unwrap().clone(), "updateChecked": *st.update_checked.lock().unwrap(),
+            "supportUrl": SUPPORT_URL, "repoUrl": REPO_URL, "autostartReal": autostart_on(app), "update": st.update.lock().unwrap().clone(), "updateChecked": *st.update_checked.lock().unwrap(), "events": std::mem::take(&mut *st.events.lock().unwrap()),
             "welcome": if *st.intro.lock().unwrap() { String::new() } else { std::mem::take(&mut *st.welcome.lock().unwrap()) },
             "intro": intro_pending(st),
         }),
@@ -489,6 +490,9 @@ fn run_service(st: Shared, need_refresh: bool) {
     let mut notifier = fp_core::sounds::Notifier::default();
     let (tx, rx) = std::sync::mpsc::channel::<fp_core::fetch::Done>();
     let mut last_snd = Instant::now();
+    // hitos: horas ya avisadas por juego (se guardan aparte; la primera vez se anotan sin avisar)
+    let hitos_path = fp_core::config::data_dir().join("hitos.json");
+    let mut hitos: serde_json::Map<String, Value> = std::fs::read_to_string(&hitos_path).ok().and_then(|t| serde_json::from_str(t.trim_start_matches('\u{feff}')).ok()).unwrap_or_default();
     loop {
         if *st.quit.lock().unwrap() {
             return;
@@ -539,6 +543,35 @@ fn run_service(st: Shared, need_refresh: bool) {
             for ev in evs {
                 play(&s.cfg, ev);
             }
+            if s.cfg.get("gameSummary").and_then(|v| v.as_bool()).unwrap_or(true) {
+                if let Some((g, secs)) = s.stats.take_ended() {
+                    st.events.lock().unwrap().push(json!({"kind": "session", "game": g, "secs": secs as i64}));
+                }
+            } else {
+                let _ = s.stats.take_ended();
+            }
+            let mut changed = false;
+            for (key, name, secs) in s.stats.all_totals() {
+                let lvl = [100i64, 50, 10].iter().find(|h| secs >= **h * 3600).copied().unwrap_or(0);
+                match hitos.get(&key).and_then(|v| v.as_i64()) {
+                    None => {
+                        hitos.insert(key, json!(lvl));
+                        changed = true;
+                    }
+                    Some(prev) if lvl > prev => {
+                        hitos.insert(key, json!(lvl));
+                        changed = true;
+                        if s.cfg.get("milestones").and_then(|v| v.as_bool()).unwrap_or(true) {
+                            st.events.lock().unwrap().push(json!({"kind": "milestone", "game": name, "hours": lvl}));
+                            play(&s.cfg, "unlock");
+                        }
+                    }
+                    _ => {}
+                }
+            }
+            if changed {
+                let _ = std::fs::write(&hitos_path, Value::Object(hitos.clone()).to_string());
+            }
         }
         if s.steam_auto_due() {
             s.steam_sync(false, false);
@@ -574,7 +607,7 @@ fn main() {
     let start_hidden = boot && start_min;
     let st: Shared = Arc::new(App {
         svc: Mutex::new(svc), counter: Mutex::new(Counter::new(VERSION, None)), quit: Mutex::new(false),
-        update: Mutex::new(None), update_checked: Mutex::new(false), updating: Mutex::new(false), welcome: Mutex::new(welcome.to_string()), intro: Mutex::new(!first_run && !fp_core::config::data_dir().join("intro_2_0_visto").exists()),
+        update: Mutex::new(None), update_checked: Mutex::new(false), updating: Mutex::new(false), welcome: Mutex::new(welcome.to_string()), events: Mutex::new(vec![]), intro: Mutex::new(!first_run && !fp_core::config::data_dir().join("intro_2_0_visto").exists()),
     });
     let for_thread = st.clone();
     let for_updates = st.clone();

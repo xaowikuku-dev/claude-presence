@@ -111,6 +111,8 @@
   },
   "tutorialDone": false,
   "privacyAck": false,
+  "milestones": true,
+  "gameSummary": true,
   "onlineCounter": true,
   "anonId": "",
   "pendingMinutes": 0

@@ -2,7 +2,7 @@ const MOOD_IMG={hello:"clawd_feliz",subagents:"clawd_estrellas",working:"clawd_p
 const esc=x=>String(x??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const LOC=()=>lang==="en"?"en-US":"es-PE";
 const call=async(n,...a)=>{try{return api?await api[n](...a):null}catch(e){return null}};
-function toast(m){const e=$("#toast");e.textContent=m;e.classList.add("on");clearTimeout(e._t);e._t=setTimeout(()=>e.classList.remove("on"),1800)}
+function toast(m,ms){const e=$("#toast");e.textContent=m;e.classList.add("on");clearTimeout(e._t);e._t=setTimeout(()=>e.classList.remove("on"),ms||1800)}
 const httpsUrl=u=>/^(https:\/\/|data:image\/)/.test(u||"");
 const gIcon=(url,name)=>httpsUrl(url)||/^data:image\//.test(url||"")?`<img src="${esc(url)}" alt="" onerror="this.remove()">`:esc((name||"?").trim().charAt(0).toUpperCase());
 /* solo copia de desarrollo (capturas): imágenes de ejemplo dibujadas en SVG */

@@ -72,6 +72,8 @@ pub struct GameStats {
     icons_dir: Option<PathBuf>,
     games: IndexMap<String, Game>,
     cur: Option<(String, f64)>,
+    sess_start: f64,
+    ended: Option<(String, f64)>,
     dirty: bool,
     last_save: f64,
     icon_busy: IndexMap<String, f64>,
@@ -84,6 +86,8 @@ impl GameStats {
             icons_dir: data_dir.map(|d| PathBuf::from(d).join("icons")),
             games: IndexMap::new(),
             cur: None,
+            sess_start: 0.0,
+            ended: None,
             dirty: false,
             last_save: 0.0,
             icon_busy: IndexMap::new(),
@@ -154,7 +158,7 @@ impl GameStats {
         let key = game.map(|g| g.0.trim().to_lowercase()).unwrap_or_default();
         if self.cur.is_some() && (key.is_empty() || self.cur.as_ref().unwrap().0 != key) {
             self.save(now);
-            self.cur = None;
+            self.end_session();
         }
         if key.is_empty() {
             return None;
@@ -162,6 +166,7 @@ impl GameStats {
         let (name, url) = game.unwrap();
         if self.cur.is_none() {
             self.cur = Some((key.clone(), now));
+            self.sess_start = now;
             let g = self.games.entry(key.clone()).or_insert_with(|| Game { name: clip(name.trim(), 100), ..Default::default() });
             g.sessions += 1;
             g.last_played = now;
@@ -234,10 +239,32 @@ impl GameStats {
     }
 
     pub fn close(&mut self, now: f64) {
-        self.cur = None;
+        self.end_session();
         if self.dirty {
             self.save(now);
         }
+    }
+
+    /// Cierra la sesión en curso y, si duró al menos 1 min, la deja lista para el resumen «Jugaste X a Y».
+    fn end_session(&mut self) {
+        if let Some((key, last)) = self.cur.take() {
+            let secs = last - self.sess_start;
+            if secs >= 60.0 {
+                if let Some(g) = self.games.get(&key) {
+                    self.ended = Some((g.name.clone(), secs));
+                }
+            }
+        }
+    }
+
+    /// Última sesión terminada (nombre, segundos), una sola vez.
+    pub fn take_ended(&mut self) -> Option<(String, f64)> {
+        self.ended.take()
+    }
+
+    /// (clave, nombre, segundos jugados) de todos los juegos.
+    pub fn all_totals(&self) -> Vec<(String, String, i64)> {
+        self.games.iter().map(|(k, g)| (k.clone(), g.name.clone(), g.total_seconds as i64)).collect()
     }
 
     fn prune(&mut self) {
