@@ -643,6 +643,18 @@ async function showUpToDate(){
   if(!list.length){box.innerHTML=`<p>${t("upd_nohist")}</p>`;return}
   const fecha=iso=>{const d=new Date(iso);return isNaN(d)?"":d.toLocaleDateString(LOC(),{day:"numeric",month:"short",year:"numeric"})};
   box.classList.toggle("multi",list.length>1);box.innerHTML=list.map(v=>`<div class="hcard${v.version===S.version?" cur":""}"><div class="hv">v${esc(v.version)}${v.version===S.version?" · "+t("upd_cur"):""}</div><div class="hd">${esc(fecha(v.date))}</div><ul>${notesOf(v).map(noteLi).join("")}</ul></div>`).join("")}
+/* Anuncio de la 2.0 (Rust): una sola vez, 10 s, sin poder saltarlo (ni Esc ni clic fuera) */
+function showIntro(done){
+  const en=(S.config.ui&&S.config.ui.lang)==="en",box=$("#dIntro");if(!box){done&&done();return}
+  const R=en?[["Memory (window closed)",182,54,"MB","−70%"],["Installer size",25.2,6.9,"MB","−73%"],["Idle CPU",2,0.85,"%","−58%"]]
+            :[["Memoria sin ventana",182,54,"MB","−70%"],["Tamaño del instalador",25.2,6.9,"MB","−73%"],["CPU en reposo",2,0.85,"%","−58%"]];
+  $("#inTitle").textContent=en?"FreePresence 2.0 · Now in Rust":"FreePresence 2.0 · Ahora en Rust";
+  $("#inSub").textContent=en?"Same app, rebuilt: lighter and faster.":"La misma app, reconstruida: más ligera y más rápida.";
+  $("#inCmp").innerHTML=R.map(r=>`<div class="crow"><b>${r[0]}<em>${r[4]}</em></b><div class="bar2 py"><i data-w="100"></i></div><small>Python · ${r[1]} ${r[3]}</small><div class="bar2 rs"><i data-w="${(r[2]/r[1]*100).toFixed(1)}"></i></div><small>Rust · ${r[2]} ${r[3]}</small></div>`).join("");
+  box.classList.add("on");
+  setTimeout(()=>{$$("#dIntro .bar2 i").forEach(i=>i.style.width=i.dataset.w+"%");$("#inBar").style.transform="scaleX(0)"},60);
+  let n=10;const tx=$("#inTxt"),tick=()=>{tx.textContent=en?`Closing in ${n} s`:`Se cierra en ${n} s`};tick();
+  const iv=setInterval(()=>{n--;if(n<=0){clearInterval(iv);box.classList.remove("on");done&&done()}else tick()},1000)}
 const MOODS=[["smallHello","mood_hello","clawd_feliz"],["smallSubagents","mood_subagents","clawd_estrellas"],["smallWorking","mood_working","clawd_programacion"],["smallIdle","mood_idle","clawd_durmiendo"],["smallOpen","mood_open","clawd_vebien"],["smallWeb","mood_web","clawd_conlentes"]];
 function renderSprites(){$("#sprites").innerHTML=MOODS.map(([k,lab,img])=>`<div class="sprite"><img src="img/${img}.png" alt=""><small>${t(lab)}</small><input data-k="${k}" value="${(S.config[k]||"").replace(/"/g,"&quot;")}"></div>`).join("");
   $$("#sprites [data-k]").forEach(e=>e.addEventListener("input",onEdit))}
@@ -962,11 +974,12 @@ async function boot(){if(booted)return;booted=true;api=window.pywebview&&window.
   /* solo al minimizar (o ir a la bandeja) se pausan animaciones y refrescos; abierta sin foco sigue igual */
   document.addEventListener("visibilitychange",()=>{document.documentElement.classList.toggle("paused",document.hidden);if(!document.hidden){poll();loadHours();schedulePreview()}});
   smoothScroll($("main"));smoothScroll($(".drawer .body"));
-  if(!S.config.tutorialDone)setTimeout(tutStart,700);else if(s&&s.welcome)setTimeout(()=>welcome(s.welcome),600);
+  if(s&&s.intro)setTimeout(()=>showIntro(()=>{if(!S.config.tutorialDone)tutStart();else if(s.welcome)welcome(s.welcome)}),500);
+  else if(!S.config.tutorialDone)setTimeout(tutStart,700);else if(s&&s.welcome)setTimeout(()=>welcome(s.welcome),600);
   if(!api&&location.hash){const h=location.hash.slice(1).split(",");   /* solo copia de desarrollo: capturas para el README */
     if(h.includes("demo")){DEMO=true;S.runtime={...S.runtime,code:"active",mood:"game",layersShown:["game","music"],layers:{game:"Minecraft",music:"LOVE DIVE - IVE"},gameNow:{name:"Minecraft",icon:mockArt("M",110),exe:"javaw.exe"}};S.config.showGameTotal=true;renderState();renderPreview()}
     if(h.includes("en"))setUi({lang:"en"});const v=h.find(x=>["custom","music","lyrics","games","claude","adv"].includes(x));if(v)setTimeout(()=>go(v),100);
-    if(h.includes("settings"))drawer(true);if(h.includes("support"))openD("#dSupport")}}
+    if(h.includes("intro"))showIntro();if(h.includes("settings"))drawer(true);if(h.includes("support"))openD("#dSupport")}}
 window.addEventListener("pywebviewready",boot);
 window.addEventListener("DOMContentLoaded",()=>setTimeout(()=>{if(!window.pywebview)boot()},400));
 })();

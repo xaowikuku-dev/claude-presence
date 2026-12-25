@@ -22,6 +22,7 @@ struct App {
     update_checked: Mutex<bool>,
     updating: Mutex<bool>,
     welcome: Mutex<String>,
+    intro: Mutex<bool>,
 }
 type Shared = Arc<App>;
 
@@ -115,6 +116,17 @@ fn png_bytes(v: &Value) -> Option<Vec<u8>> {
     base64::engine::general_purpose::STANDARD.decode(b64).ok().filter(|b| b.len() < 20 * 1024 * 1024)
 }
 
+/// Anuncio de la 2.0: una sola vez (si ya había datos de una versión anterior). Se apunta con un archivo en la carpeta de datos.
+fn take_intro(st: &Shared) -> bool {
+    let mut i = st.intro.lock().unwrap();
+    if !*i {
+        return false;
+    }
+    *i = false;
+    let _ = std::fs::write(fp_core::config::data_dir().join("intro_2_0_visto"), "1");
+    true
+}
+
 fn arg<'a>(args: &'a Value, i: usize) -> &'a Value {
     args.get(i).unwrap_or(&Value::Null)
 }
@@ -126,7 +138,8 @@ fn call(app: &AppHandle, st: &Shared, name: &str, args: &Value) -> Result<Value,
         "get_state" => json!({
             "version": VERSION, "config": svc.cfg.all(), "runtime": svc.snapshot(), "defaultClientId": DEFAULT_CLIENT_ID,
             "supportUrl": SUPPORT_URL, "repoUrl": REPO_URL, "autostartReal": autostart_on(app), "update": st.update.lock().unwrap().clone(), "updateChecked": *st.update_checked.lock().unwrap(),
-            "welcome": std::mem::take(&mut *st.welcome.lock().unwrap()),
+            "welcome": if *st.intro.lock().unwrap() { String::new() } else { std::mem::take(&mut *st.welcome.lock().unwrap()) },
+            "intro": take_intro(st),
         }),
         "set_config" => {
             let patch = arg(args, 0).clone();
@@ -410,8 +423,8 @@ fn open_window(app: &AppHandle) {
     }
     let _ = WebviewWindowBuilder::new(app, "main", WebviewUrl::App("index.html".into()))
         .title("FreePresence")
-        .inner_size(1120.0, 740.0)
-        .min_inner_size(900.0, 600.0)
+        .inner_size(1200.0, 760.0)
+        .min_inner_size(960.0, 620.0)
         .initialization_script(include_str!("shim.js"))
         .build();
 }
@@ -545,7 +558,7 @@ fn main() {
     let start_hidden = boot && start_min;
     let st: Shared = Arc::new(App {
         svc: Mutex::new(svc), counter: Mutex::new(Counter::new(VERSION, None)), quit: Mutex::new(false),
-        update: Mutex::new(None), update_checked: Mutex::new(false), updating: Mutex::new(false), welcome: Mutex::new(welcome.to_string()),
+        update: Mutex::new(None), update_checked: Mutex::new(false), updating: Mutex::new(false), welcome: Mutex::new(welcome.to_string()), intro: Mutex::new(!first_run && !fp_core::config::data_dir().join("intro_2_0_visto").exists()),
     });
     let for_thread = st.clone();
     let app = tauri::Builder::default()

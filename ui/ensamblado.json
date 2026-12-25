@@ -13,6 +13,7 @@
     "tabs/status/racha/dialogo.html",
     "tabs/adv/compartir-resumen/dialogo.html",
     "shared/html/actualizacion.html",
+    "shared/html/intro-rust.html",
     "shared/html/fin.html"
   ],
   "tabs": [
@@ -31,6 +32,7 @@
     "shared/css/componentes.css",
     "shared/css/superposiciones.css",
     "shared/css/actualizacion.css",
+    "shared/css/intro-rust.css",
     "shared/css/tutorial.css",
     "shared/css/utilidades.css",
     "shared/css/fondo.css",
@@ -74,6 +76,7 @@
     "tabs/music/plataformas/card.js",
     "shared/js/app/04-horas-globales.js",
     "shared/js/app/05-actualizaciones.js",
+    "shared/js/app/05b-intro-rust.js",
     "tabs/claude/estados-animo/card.js",
     "tabs/claude/variables/card.js",
     "tabs/games/mostrar-en-discord/card.js",
