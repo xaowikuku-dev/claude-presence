@@ -10,7 +10,7 @@ async function boot(){if(booted)return;booted=true;api=window.pywebview&&window.
   /* solo al minimizar (o ir a la bandeja) se pausan animaciones y refrescos; abierta sin foco sigue igual */
   document.addEventListener("visibilitychange",()=>{document.documentElement.classList.toggle("paused",document.hidden);if(!document.hidden){poll();loadHours();schedulePreview()}});
   smoothScroll($("main"));smoothScroll($(".drawer .body"));
-  if(s&&s.intro)setTimeout(()=>showIntro(()=>{if(!S.config.tutorialDone)tutStart();else if(s.welcome)welcome(s.welcome)}),500);
+  if(s&&s.intro)setTimeout(()=>showIntro(async()=>{if(!S.config.tutorialDone){tutStart();return}const w=await call("get_state");if(w&&w.welcome)welcome(w.welcome)}),500);
   else if(!S.config.tutorialDone)setTimeout(tutStart,700);else if(s&&s.welcome)setTimeout(()=>welcome(s.welcome),600);
   if(!api&&location.hash){const h=location.hash.slice(1).split(",");   /* solo copia de desarrollo: capturas para el README */
     if(h.includes("demo")){DEMO=true;S.runtime={...S.runtime,code:"active",mood:"game",layersShown:["game","music"],layers:{game:"Minecraft",music:"LOVE DIVE - IVE"},gameNow:{name:"Minecraft",icon:mockArt("M",110),exe:"javaw.exe"}};S.config.showGameTotal=true;renderState();renderPreview()}

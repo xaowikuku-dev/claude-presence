@@ -116,15 +116,9 @@ fn png_bytes(v: &Value) -> Option<Vec<u8>> {
     base64::engine::general_purpose::STANDARD.decode(b64).ok().filter(|b| b.len() < 20 * 1024 * 1024)
 }
 
-/// Anuncio de la 2.0: una sola vez (si ya había datos de una versión anterior). Se apunta con un archivo en la carpeta de datos.
-fn take_intro(st: &Shared) -> bool {
-    let mut i = st.intro.lock().unwrap();
-    if !*i {
-        return false;
-    }
-    *i = false;
-    let _ = std::fs::write(fp_core::config::data_dir().join("intro_2_0_visto"), "1");
-    true
+/// Anuncio de la 2.0: sale una vez, si ya había datos de una versión anterior. Se marca como visto solo cuando termina (intro_seen).
+fn intro_pending(st: &Shared) -> bool {
+    *st.intro.lock().unwrap()
 }
 
 fn arg<'a>(args: &'a Value, i: usize) -> &'a Value {
@@ -135,11 +129,16 @@ fn arg<'a>(args: &'a Value, i: usize) -> &'a Value {
 fn call(app: &AppHandle, st: &Shared, name: &str, args: &Value) -> Result<Value, String> {
     let mut svc = st.svc.lock().map_err(|_| "servicio ocupado".to_string())?;
     Ok(match name {
+        "intro_seen" => {
+            *st.intro.lock().unwrap() = false;
+            let _ = std::fs::write(fp_core::config::data_dir().join("intro_2_0_visto"), "1");
+            json!(true)
+        }
         "get_state" => json!({
             "version": VERSION, "config": svc.cfg.all(), "runtime": svc.snapshot(), "defaultClientId": DEFAULT_CLIENT_ID,
             "supportUrl": SUPPORT_URL, "repoUrl": REPO_URL, "autostartReal": autostart_on(app), "update": st.update.lock().unwrap().clone(), "updateChecked": *st.update_checked.lock().unwrap(),
             "welcome": if *st.intro.lock().unwrap() { String::new() } else { std::mem::take(&mut *st.welcome.lock().unwrap()) },
-            "intro": take_intro(st),
+            "intro": intro_pending(st),
         }),
         "set_config" => {
             let patch = arg(args, 0).clone();

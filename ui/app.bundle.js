@@ -654,7 +654,7 @@ function showIntro(done){
   box.classList.add("on");
   setTimeout(()=>{$$("#dIntro .bar2 i").forEach(i=>i.style.width=i.dataset.w+"%");$("#inBar").style.transform="scaleX(0)"},60);
   let n=10;const tx=$("#inTxt"),tick=()=>{tx.textContent=en?`Closing in ${n} s`:`Se cierra en ${n} s`};tick();
-  const iv=setInterval(()=>{n--;if(n<=0){clearInterval(iv);box.classList.remove("on");done&&done()}else tick()},1000)}
+  const iv=setInterval(()=>{n--;if(n<=0){clearInterval(iv);box.classList.remove("on");call("intro_seen");done&&done()}else tick()},1000)}
 const MOODS=[["smallHello","mood_hello","clawd_feliz"],["smallSubagents","mood_subagents","clawd_estrellas"],["smallWorking","mood_working","clawd_programacion"],["smallIdle","mood_idle","clawd_durmiendo"],["smallOpen","mood_open","clawd_vebien"],["smallWeb","mood_web","clawd_conlentes"]];
 function renderSprites(){$("#sprites").innerHTML=MOODS.map(([k,lab,img])=>`<div class="sprite"><img src="img/${img}.png" alt=""><small>${t(lab)}</small><input data-k="${k}" value="${(S.config[k]||"").replace(/"/g,"&quot;")}"></div>`).join("");
   $$("#sprites [data-k]").forEach(e=>e.addEventListener("input",onEdit))}
@@ -974,7 +974,7 @@ async function boot(){if(booted)return;booted=true;api=window.pywebview&&window.
   /* solo al minimizar (o ir a la bandeja) se pausan animaciones y refrescos; abierta sin foco sigue igual */
   document.addEventListener("visibilitychange",()=>{document.documentElement.classList.toggle("paused",document.hidden);if(!document.hidden){poll();loadHours();schedulePreview()}});
   smoothScroll($("main"));smoothScroll($(".drawer .body"));
-  if(s&&s.intro)setTimeout(()=>showIntro(()=>{if(!S.config.tutorialDone)tutStart();else if(s.welcome)welcome(s.welcome)}),500);
+  if(s&&s.intro)setTimeout(()=>showIntro(async()=>{if(!S.config.tutorialDone){tutStart();return}const w=await call("get_state");if(w&&w.welcome)welcome(w.welcome)}),500);
   else if(!S.config.tutorialDone)setTimeout(tutStart,700);else if(s&&s.welcome)setTimeout(()=>welcome(s.welcome),600);
   if(!api&&location.hash){const h=location.hash.slice(1).split(",");   /* solo copia de desarrollo: capturas para el README */
     if(h.includes("demo")){DEMO=true;S.runtime={...S.runtime,code:"active",mood:"game",layersShown:["game","music"],layers:{game:"Minecraft",music:"LOVE DIVE - IVE"},gameNow:{name:"Minecraft",icon:mockArt("M",110),exe:"javaw.exe"}};S.config.showGameTotal=true;renderState();renderPreview()}

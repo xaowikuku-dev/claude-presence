@@ -9,4 +9,4 @@ function showIntro(done){
   box.classList.add("on");
   setTimeout(()=>{$$("#dIntro .bar2 i").forEach(i=>i.style.width=i.dataset.w+"%");$("#inBar").style.transform="scaleX(0)"},60);
   let n=10;const tx=$("#inTxt"),tick=()=>{tx.textContent=en?`Closing in ${n} s`:`Se cierra en ${n} s`};tick();
-  const iv=setInterval(()=>{n--;if(n<=0){clearInterval(iv);box.classList.remove("on");done&&done()}else tick()},1000)}
+  const iv=setInterval(()=>{n--;if(n<=0){clearInterval(iv);box.classList.remove("on");call("intro_seen");done&&done()}else tick()},1000)}
