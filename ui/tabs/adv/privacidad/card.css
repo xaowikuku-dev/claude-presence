@@ -3,3 +3,7 @@
 .prow .gi{width:30px;height:30px;border-radius:8px;background:var(--panel);display:grid;place-items:center;overflow:hidden;flex:none;font-weight:700;color:var(--mut)}.prow .gi img{width:100%;height:100%;object-fit:cover}
 .prow b{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:13px;font-weight:600}.prow select{width:auto;max-width:170px;padding:5px 8px;font-size:12px}
 .dnd-times{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:8px 0 16px}.dnd-times .f{margin:0}input[type=time]{color-scheme:dark}
+
+/* tarjeta Privacidad (estado de lo que lee la app) */
+.pv-list{margin:0 0 6px}.pv-row{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:8px 0;border-top:1px solid var(--line);font-size:13px}.pv-row:first-child{border-top:0}
+.pv-row .chip.on{background:#2ecc7122;color:var(--ok);border-color:transparent}

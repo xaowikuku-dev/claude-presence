@@ -110,6 +110,7 @@
     "motion": "full"
   },
   "tutorialDone": false,
+  "privacyAck": false,
   "onlineCounter": true,
   "anonId": "",
   "pendingMinutes": 0

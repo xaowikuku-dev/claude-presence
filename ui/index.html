@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="es"><head><meta charset="utf-8"><title>FreePresence</title>
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<link rel="stylesheet" href="app.bundle.css?v=1.9.0"></head>
+<link rel="stylesheet" href="app.bundle.css?v=2.0.0"></head>
 <body><div id="appBg" aria-hidden="true"></div><div class="app" id="app">
 <header>
   <div class="brand"><img src="img/logo.png" alt=""><div><b>FreePresence</b><small id="ver"></small></div></div>
@@ -174,6 +174,9 @@
     <div class="card"><h3 data-t="pf_t"></h3><p class="d" data-t="pf_d"></p>
     <div class="opts" id="pfOpts"><button class="opt" data-sec="2" data-t="pf_fast"></button><button class="opt" data-sec="5" data-t="pf_normal"></button><button class="opt" data-sec="15" data-t="pf_saver"></button></div>
     <div class="row" style="margin-top:10px"><div class="l"><label data-t="pf_bat"></label><small data-t="pf_bat_d"></small></div><label class="switch"><input type="checkbox" data-k="batterySaver"><i></i></label></div></div>
+    <div class="card pv-card"><h3 data-t="pv_t2"></h3><p class="d" data-t="pv_d2"></p><div class="pv-list" id="pvList"></div>
+    <div class="row"><div class="l"><label data-t="gh_set"></label><small data-t="pv_cnt_d"></small></div><label class="switch"><input type="checkbox" data-k="onlineCounter"><i></i></label></div>
+    <div class="btns"><button class="btn ghost" data-pv="policy" data-t="pv_policy"></button><button class="btn ghost" data-pv="folder" data-t="pv_folder"></button><button class="btn ghost" data-pv="wipe" data-t="pv_wipe"></button></div></div>
     <div class="card"><h3 data-t="dt_t"></h3><p class="d" data-t="dt_d"></p>
     <div class="btns"><button class="btn" data-act="export" data-t="dt_export"></button><button class="btn ghost" data-act="import" data-t="dt_import"></button><button class="btn ghost" data-act="report" data-t="dt_report"></button><button class="btn ghost" data-act="folder" data-t="dt_folder"></button></div></div>
     <div class="card"><div class="f"><span data-t="cid"></span><input data-k="clientId" id="cid" inputmode="numeric"></div><p class="d" data-t="cid_d"></p><button class="btn ghost" id="btnPortal" data-t="cid_open"></button></div>
@@ -215,7 +218,11 @@
 <div class="dialog" id="dConfirm"><div class="box"><p id="cfQ" style="color:var(--txt)"></p><div class="btns"><button class="btn" id="cfOk">OK</button><button class="btn ghost" data-close data-t="close"></button></div></div></div>
 <div class="tut" id="tut"><div class="tut-spot" id="tutSpot"></div><div class="tut-card" id="tutCard"><h4 id="tutH"></h4><p id="tutP"></p>
   <div class="tut-foot"><span id="tutN"></span><span class="btns"><button class="tut-btn" id="tutSkip"></button><button class="tut-btn" id="tutPrev"></button><button class="tut-btn" id="tutNext"></button></span></div></div></div>
-<div class="dialog" id="dWel"><div class="box wel-box"><div class="wel-logo"><img src="img/logo.png" alt=""></div><h3 id="welH"></h3><p id="welD"></p><div class="wel-st" id="welSt"></div><div class="btns"><button class="btn w" id="welGo" data-t="wl_go"></button></div></div></div>
+<div class="dialog" id="dWel"><div class="box wel-box"><div id="welP1"><div class="wel-logo"><img src="img/logo.png" alt=""></div><h3 id="welH"></h3><p id="welD"></p><div class="wel-st" id="welSt"></div></div>
+<div id="welP2" hidden><div class="wel-shield"><svg viewBox="0 0 24 24" width="30" height="30" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l7 3v5c0 4.5-3 8.4-7 10-4-1.6-7-5.5-7-10V6z"/><path d="M9 12l2.2 2.2L15 10.4"/></svg></div><h3 data-t="pv_wt"></h3><p data-t="pv_wd"></p>
+<div class="wel-st wel-rd"><div><b data-t="pv_s_games"></b><span data-t="pv_s_games_d"></span></div><div><b data-t="pv_s_hours"></b><span data-t="pv_s_hours_d"></span></div><div><b data-t="pv_s_music"></b><span data-t="pv_s_music_d"></span></div><div><b data-t="pv_s_dc"></b><span data-t="pv_s_dc_d"></span></div></div>
+<div class="wel-tags"><i class="ok" data-t="pv_tag1"></i><i class="pu" data-t="pv_tag2"></i></div></div>
+<div class="btns"><button class="btn w" id="welGo"></button><a class="wel-link" id="welPol" href="#" hidden data-t="pv_policy"></a></div><div class="wel-dots" id="welDots" hidden><i class="on"></i><i></i></div></div></div>
 <div class="tip" id="tip" hidden><div class="tx"><b data-t="tip_t"></b><span id="tipX"></span></div><button class="btn ghost" id="tipGo" data-t="tip_go"></button><button class="x" id="tipClose" aria-label="Cerrar">✕</button><i class="tip-bar" id="tipBar"></i></div>
 <div class="dialog" id="dFlame"><div class="box flame-box" id="flBox"></div></div>
 <div class="dialog" id="dShare"><div class="box share-box"><div class="sh-prev"><canvas id="shCanvas" width="10" height="10"></canvas></div>
@@ -234,4 +241,4 @@
   <div class="cmp" id="inCmp"></div>
   <div class="cd"><i id="inBar"></i></div><div class="cdt" id="inTxt"></div>
 </div></div>
-<script src="app.bundle.js?v=1.9.0"></script></body></html>
+<script src="app.bundle.js?v=2.0.0"></script></body></html>

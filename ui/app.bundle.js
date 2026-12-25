@@ -200,6 +200,7 @@ ly_synced:"Solo letras sincronizadas",ly_big:"Letra grande (modo cine)",
 ly_src_t:"Origen de las letras",ly_src_d:"Se guardan en tu PC para no descargarlas otra vez.",ly_src:"Fuente",ly_saved:"Letras guardadas",ly_cur:"Canción actual",
 ly_clear:"Borrar letras guardadas",ly_clear_q:"¿Borrar las letras guardadas? Se volverán a descargar cuando suenen.",
 ly_dc_t:"Vista en Discord",ly_dc_on:"Así ven tus amigos tu presence con la letra.",ly_dc_off:"«Letra en la presence de Discord» está apagado: así se vería al activarlo.",ly_dc_none:"Cuando suene música verás aquí cómo queda en Discord.",
+pv_wt:"Tu privacidad",pv_wd:"Para mostrar tu actividad, FreePresence lee esto solo en tu PC:",pv_s_games:"Juegos abiertos",pv_s_games_d:"Nombre de los procesos con ventana, para saber a qué juegas.",pv_s_hours:"Horas de Steam y Epic",pv_s_hours_d:"Tu tiempo jugado, leído de sus archivos locales. Sin cuenta ni contraseña.",pv_s_music:"Música de Windows",pv_s_music_d:"Canción, artista y portada que ya muestra Windows.",pv_s_dc:"Discord",pv_s_dc_d:"Se conecta a Discord en tu PC solo para enviar tu estado.",pv_tag1:"Todo se queda en tu PC",pv_tag2:"Solo sale un contador anónimo",pv_policy:"Ver política completa",pv_ok:"Entendido",pv_t2:"Privacidad",pv_d2:"Lo que FreePresence lee. Todo se queda en tu PC.",pv_s_steam:"Horas de Steam (localconfig.vdf)",pv_s_epic:"Horas de Epic Games",pv_on:"Activo",pv_off:"No conectado",pv_local:"Local",pv_cnt_d:"El contador solo envía un número de minutos, sin tu nombre, juegos ni canciones.",pv_folder:"Abrir carpeta de datos",pv_wipe:"Borrar mis datos",pv_wipe_q:"Se borrarán tu historial de juegos, música y letras y tus ajustes. No se puede deshacer. ¿Continuar?",pv_wipe_ok:"Datos borrados",
 wl_morning:"¡Buenos días",wl_afternoon:"¡Buenas tardes",wl_evening:"¡Buenas noches",wl_boot:"FreePresence se abrió con Windows.",wl_start:"Bienvenido a FreePresence.",wl_on:"Tu Presence ya se está mostrando en Discord.",wl_ready:"Está listo: cuando haya algo que mostrar, saldrá en Discord.",wl_discord:"Discord",wl_music:"Música",wl_game:"Juego",wl_claude:"Claude",wl_conn:"Conectado",wl_noconn:"Sin conexión",wl_claude_idle:"Sin abrir",wl_go:"Empezar",tips_set:"Consejos de vez en cuando",tip_t:"Consejo",tip_go:"Ver cómo",tip_own_app:"Puedes cambiar la foto y el nombre de tu Presence con tu propia app de Discord (Avanzado → ID de Discord).",tip_move:"Mantén presionado cualquier cuadro para ordenarlo u ocultarlo.",tip_bgall:"El fondo animado de tu Racha se puede aplicar a toda la app con el interruptor de su tarjeta.",tip_lyrics_dc:"La línea de la canción que suena puede salir en tu presence: actívalo en Letras.",tip_share:"Puedes compartir un resumen de tus horas, juegos y artistas como imagen (Avanzado → Estadísticas).",tip_eyes:"En «Conexiones» puedes ocultar el juego, la música o Claude con el ojo.",tip_steam:"Conecta las horas de Steam para ver el tiempo total de tus juegos (Juegos → Historial).",tip_own_text:"Cuando no hay juego ni música, tu perfil puede mostrar tu propio texto (Personalizar).",tip_theme:"En ⚙ puedes cambiar el tema, el tamaño de la app y el idioma.",
 ly_dc_listen:"Escuchando {p}",ly_dc_song:"Tu canción",ly_dc_line:"la línea que suena",ly_dc_artist:"Artista",
 };
@@ -217,6 +218,7 @@ ly_synced:"Synced lyrics only",ly_big:"Big lyrics (cinema mode)",
 ly_src_t:"Lyrics source",ly_src_d:"Saved on your PC so they aren't downloaded again.",ly_src:"Source",ly_saved:"Saved lyrics",ly_cur:"Current song",
 ly_clear:"Delete saved lyrics",ly_clear_q:"Delete the saved lyrics? They'll be downloaded again when they play.",
 ly_dc_t:"Discord view",ly_dc_on:"This is how your friends see your presence with lyrics.",ly_dc_off:"«Lyrics in the Discord presence» is off: this is how it would look.",ly_dc_none:"When music plays you'll see here how it looks on Discord.",
+pv_wt:"Your privacy",pv_wd:"To show your activity, FreePresence reads this only on your PC:",pv_s_games:"Open games",pv_s_games_d:"Names of processes with a window, to know what you play.",pv_s_hours:"Steam and Epic hours",pv_s_hours_d:"Your play time, read from their local files. No account or password.",pv_s_music:"Windows music",pv_s_music_d:"Song, artist and cover that Windows already shows.",pv_s_dc:"Discord",pv_s_dc_d:"Connects to Discord on your PC only to send your status.",pv_tag1:"Everything stays on your PC",pv_tag2:"Only an anonymous counter leaves",pv_policy:"View full policy",pv_ok:"Got it",pv_t2:"Privacy",pv_d2:"What FreePresence reads. Everything stays on your PC.",pv_s_steam:"Steam hours (localconfig.vdf)",pv_s_epic:"Epic Games hours",pv_on:"Active",pv_off:"Not connected",pv_local:"Local",pv_cnt_d:"The counter only sends a number of minutes, without your name, games or songs.",pv_folder:"Open data folder",pv_wipe:"Delete my data",pv_wipe_q:"This deletes your game, music and lyrics history and your settings. It cannot be undone. Continue?",pv_wipe_ok:"Data deleted",
 wl_morning:"Good morning",wl_afternoon:"Good afternoon",wl_evening:"Good evening",wl_boot:"FreePresence started with Windows.",wl_start:"Welcome to FreePresence.",wl_on:"Your Presence is already showing on Discord.",wl_ready:"It's ready: when there's something to show, it will appear on Discord.",wl_discord:"Discord",wl_music:"Music",wl_game:"Game",wl_claude:"Claude",wl_conn:"Connected",wl_noconn:"Not connected",wl_claude_idle:"Not open",wl_go:"Let's go",tips_set:"Tips from time to time",tip_t:"Tip",tip_go:"Show me",tip_own_app:"You can change your Presence's picture and name with your own Discord app (Advanced → Discord ID).",tip_move:"Press and hold any card to reorder or hide it.",tip_bgall:"Your Streak's animated background can cover the whole app with the switch on its card.",tip_lyrics_dc:"The current song line can show in your presence: turn it on in Lyrics.",tip_share:"You can share a summary of your hours, games and artists as an image (Advanced → Statistics).",tip_eyes:"In «Connections» you can hide the game, the music or Claude with the eye.",tip_steam:"Connect your Steam hours to see the total time of your games (Games → History).",tip_own_text:"When there's no game or music, your profile can show your own text (Customize).",tip_theme:"In ⚙ you can change the theme, the app size and the language.",
 ly_dc_listen:"Listening to {p}",ly_dc_song:"Your song",ly_dc_line:"the current line",ly_dc_artist:"Artist",
 };
@@ -472,6 +474,15 @@ function renderPriv(){const box=$("#prGames");if(!box)return;const map=P().S().c
 async function setPriv(name,v){const cfg=P().S().config,map={...(cfg.gamePrivacy||{})},k=name.toLowerCase();if(v)map[k]=v;else delete map[k];cfg.gamePrivacy=map;renderPriv();
   const r=await P().call("set_config",{gamePrivacy:map});if(r)P().S().config=r.config;P().schedulePreview()}
 
+
+/* ---------- tarjeta Privacidad: estado de las fuentes y acciones ---------- */
+function renderPv(){const box=$("#pvList");if(!box)return;const S=P().S(),c=S.config||{},rt=S.runtime||{};
+  const rows=[["pv_s_games",T("pv_on"),1],["pv_s_steam",c.steamConnected?T("wl_conn"):T("pv_off"),c.steamConnected],["pv_s_epic",T("pv_local"),1],["pv_s_music",T("pv_on"),1],["pv_s_dc",rt.discord?T("wl_conn"):T("wl_noconn"),rt.discord]];
+  box.innerHTML=rows.map(r=>`<div class="pv-row"><span>${T(r[0])}</span><span class="chip${r[2]?" on":""}">${r[1]}</span></div>`).join("")}
+function privAction(k){if(k==="policy")P().call("open_url",(P().S().repoUrl||"https://github.com/xaowikuku-dev/FreePresence")+"/blob/main/PRIVACIDAD.md");
+  if(k==="folder")P().call("open_data_folder");
+  if(k==="wipe")P().confirmBox(T("pv_wipe_q"),async()=>{await P().call("clear_game_stats");await P().call("clear_music_stats");await P().call("clear_lyrics");
+    const r=await P().call("reset_config");if(r){P().S().config=r.config;P().applyAll()}P().toast(T("pv_wipe_ok"));load()})}
 /* ---------- rendimiento y datos ---------- */
 function renderPerf(){const sec=+P().S().config.updateSeconds||5;$$("#pfOpts [data-sec]").forEach(b=>b.classList.toggle("on",+b.dataset.sec===sec))}
 async function dataAction(kind){const api=P().api();if(!api){P().toast(T("dt_export_ok"));return}
@@ -490,10 +501,11 @@ function wire(){
   $("#prGames")&&$("#prGames").addEventListener("change",e=>{const s=e.target.closest("[data-pg]");if(s)setPriv(s.dataset.pg,s.value)});
   $("#prAdd")&&$("#prAdd").addEventListener("keydown",e=>{if(e.key==="Enter"){const v=e.target.value.trim();if(v){e.target.value="";setPriv(v,"anon")}}});
   $("#pfOpts").onclick=async e=>{const b=e.target.closest("[data-sec]");if(!b)return;P().S().config.updateSeconds=+b.dataset.sec;renderPerf();const r=await P().call("set_config",{updateSeconds:+b.dataset.sec});if(r)P().S().config=r.config;renderPerf()};
+  $$("[data-pv]").forEach(b=>b.onclick=()=>privAction(b.dataset.pv));
   $$("[data-act]").forEach(b=>b.onclick=()=>dataAction(b.dataset.act))}
 let wired=false;
-function show(){if(!wired){wired=true;wire()}renderPerf();load(P().S().config.usageRange);loadPriv()}
-window.ADV={show,render:()=>{renderStats();renderPriv();renderPerf();if($("#dShare")&&$("#dShare").classList.contains("on"))drawShare()}};
+function show(){if(!wired){wired=true;wire()}renderPerf();renderPv();load(P().S().config.usageRange);loadPriv()}
+window.ADV={show,render:()=>{renderStats();renderPriv();renderPv();renderPerf();if($("#dShare")&&$("#dShare").classList.contains("on"))drawShare()}};
 })();
 (()=>{
 const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
@@ -917,9 +929,18 @@ function wire(){wireGames();
 /* Ventana de bienvenida: al abrir la app (con Windows o a mano), si «Iniciar minimizado» está apagado.
    Saluda con tu nombre de Discord y resume lo que se está mostrando; se actualiza sola mientras está abierta. */
 let welT=null,welKind="";
-function welcome(kind){welKind=kind;welRender();openD("#dWel");clearInterval(welT);
+let welStep=1,welCd=null;
+function welBtn(txt,secs,fn){const b=$("#welGo");clearInterval(welCd);b.onclick=fn;b.disabled=secs>0;b.textContent=secs>0?txt+" ("+secs+")":txt;
+  if(secs>0){let n=secs;welCd=setInterval(()=>{n--;b.textContent=n>0?txt+" ("+n+")":txt;if(n<=0){clearInterval(welCd);b.disabled=false}},1000)}}
+function welStep1(){const first=!(S.config||{}).privacyAck;welStep=1;$("#welP1").hidden=false;$("#welP2").hidden=true;$("#dWel .box").classList.remove("two");$("#welPol").hidden=true;$("#welDots").hidden=!first;
+  $("#welDots").children[0].className="on";$("#welDots").children[1].className="";
+  if(first)welBtn(t("pv_ok"),7,welStep2);else welBtn(t("wl_go"),0,()=>$("#dWel").classList.remove("on"))}
+function welStep2(){welStep=2;$("#welP1").hidden=true;$("#welP2").hidden=false;$("#dWel .box").classList.add("two");$("#welPol").hidden=false;
+  $("#welDots").children[0].className="";$("#welDots").children[1].className="on";
+  welBtn(t("pv_ok"),7,async()=>{$("#dWel").classList.remove("on");S.config.privacyAck=true;await call("set_config",{privacyAck:true})})}
+function welcome(kind){welKind=kind;welStep1();welRender();openD("#dWel");clearInterval(welT);
   welT=setInterval(()=>{if(!$("#dWel").classList.contains("on")){clearInterval(welT);return}welRender()},1000)}
-function welRender(){const rt=S.runtime||{},c=S.config||{},h=new Date().getHours(),name=(rt.discordUser||"").trim();
+function welRender(){if(welStep!==1)return;const rt=S.runtime||{},c=S.config||{},h=new Date().getHours(),name=(rt.discordUser||"").trim();
   const g=t(h<12?"wl_morning":h<19?"wl_afternoon":"wl_evening");$("#welH").textContent=name?g+", "+name+"!":g+"!";
   $("#welD").textContent=t(welKind==="boot"?"wl_boot":"wl_start")+" "+t(rt.code==="active"?"wl_on":"wl_ready");
   const L=rt.layers||{},row=(dot,k,v)=>`<div><i class="${dot}"></i>${esc(t(k))}<span>${esc(v)}</span></div>`;
@@ -927,7 +948,8 @@ function welRender(){const rt=S.runtime||{},c=S.config||{},h=new Date().getHours
   const html=row(rt.discord?"":"bad","wl_discord",rt.discord?t("wl_conn"):t("wl_noconn"))+row(L.music?"":"off","wl_music",L.music||"—")+
     row(L.game?"":"off","wl_game",L.game||"—")+row(c.claudeEnabled!==false&&L.claude?"":"off","wl_claude",cl);
   const st=$("#welSt");if(st._h!==html){st._h=html;st.innerHTML=html}}
-function wireWelcome(){$("#welGo").onclick=()=>$("#dWel").classList.remove("on")}
+const policyUrl=()=>(S.repoUrl||"https://github.com/xaowikuku-dev/FreePresence")+"/blob/main/PRIVACIDAD.md";
+function wireWelcome(){$("#welPol").onclick=e=>{e.preventDefault();call("open_url",policyUrl())}}
 /* Consejos abajo al centro: con la ventana abierta, de vez en cuando uno sobre algo que conviene probar.
    El primero a los 2 min, luego uno cada 8 min; no se repiten (config.tipsSeen) y se apagan en Ajustes (config.tips). */
 const TIPS=[

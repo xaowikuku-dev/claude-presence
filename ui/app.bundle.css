@@ -316,6 +316,16 @@ html[data-bgall="1"] .prlist,html[data-bgall="1"] .sk-week{background:color-mix(
 .tip .btn{padding:7px 12px;font-size:12.5px;flex:none}.tip .btn[hidden]{display:none}
 .tip .x{background:none;border:0;color:var(--mut);font-size:15px;padding:4px 6px}.tip .x:hover{color:var(--txt)}
 .tip-hl{outline:2px solid var(--main-hi);outline-offset:3px;transition:outline-color .6s;border-radius:16px}
+/* Paso «Tu privacidad» y cuenta atrás del botón */
+.dialog .box.wel-box.two{width:440px}
+.wel-shield{width:62px;height:62px;margin:0 auto 12px;border-radius:16px;background:var(--panel2);border:1px solid var(--line);display:grid;place-items:center;color:var(--ok)}
+.wel-rd{gap:0;padding:4px 14px}.wel-rd div{display:block;padding:9px 0;border-top:1px solid var(--line)}.wel-rd div:first-child{border-top:0}
+.wel-rd b{display:block;font-size:13px}.wel-rd span{display:block;margin:2px 0 0;max-width:none;white-space:normal;font-size:12px}
+.wel-tags{display:flex;gap:8px;justify-content:center;flex-wrap:wrap;margin:0 0 16px}.wel-tags i{font-style:normal;font-size:12px;padding:5px 11px;border-radius:99px}
+.wel-tags .ok{background:#2ecc7122;color:var(--ok)}.wel-tags .pu{background:#8b6cff22;color:#b9a6ff}
+.wel-box .btn.w:disabled{opacity:.45;cursor:default}
+.wel-link{font-size:12.5px;color:var(--mut);text-decoration:underline;margin-left:14px;align-self:center}.wel-link:hover{color:var(--txt)}
+.wel-dots{display:flex;gap:6px;justify-content:center;margin-top:14px}.wel-dots i{width:7px;height:7px;border-radius:99px;background:var(--line2)}.wel-dots i.on{width:22px;background:var(--ok)}
 /* tarjeta estilo Discord */
 .dc{background:#1e1f22;border-radius:12px;padding:14px;border:1px solid #2b2d31;font-family:"gg sans","Segoe UI",sans-serif}
 .dc h4{font-size:12px;color:#b5bac1;text-transform:uppercase;letter-spacing:.4px;margin-bottom:10px;font-weight:700}
@@ -565,6 +575,10 @@ html[data-bgall="1"] .prlist,html[data-bgall="1"] .sk-week{background:color-mix(
 .prow .gi{width:30px;height:30px;border-radius:8px;background:var(--panel);display:grid;place-items:center;overflow:hidden;flex:none;font-weight:700;color:var(--mut)}.prow .gi img{width:100%;height:100%;object-fit:cover}
 .prow b{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:13px;font-weight:600}.prow select{width:auto;max-width:170px;padding:5px 8px;font-size:12px}
 .dnd-times{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:8px 0 16px}.dnd-times .f{margin:0}input[type=time]{color-scheme:dark}
+
+/* tarjeta Privacidad (estado de lo que lee la app) */
+.pv-list{margin:0 0 6px}.pv-row{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:8px 0;border-top:1px solid var(--line);font-size:13px}.pv-row:first-child{border-top:0}
+.pv-row .chip.on{background:#2ecc7122;color:var(--ok);border-color:transparent}
 /* Compartir resumen */
 .share-box{width:min(1000px,96vw)!important;max-height:92vh!important;display:grid;grid-template-columns:minmax(0,1fr) 300px;gap:22px;padding:18px!important;overflow:hidden!important}
 .sh-prev{overflow:auto;max-height:calc(92vh - 40px);border-radius:14px}.sh-prev canvas{display:block;width:100%;height:auto;border-radius:12px}

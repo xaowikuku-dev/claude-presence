@@ -21,3 +21,13 @@
 .tip .btn{padding:7px 12px;font-size:12.5px;flex:none}.tip .btn[hidden]{display:none}
 .tip .x{background:none;border:0;color:var(--mut);font-size:15px;padding:4px 6px}.tip .x:hover{color:var(--txt)}
 .tip-hl{outline:2px solid var(--main-hi);outline-offset:3px;transition:outline-color .6s;border-radius:16px}
+/* Paso «Tu privacidad» y cuenta atrás del botón */
+.dialog .box.wel-box.two{width:440px}
+.wel-shield{width:62px;height:62px;margin:0 auto 12px;border-radius:16px;background:var(--panel2);border:1px solid var(--line);display:grid;place-items:center;color:var(--ok)}
+.wel-rd{gap:0;padding:4px 14px}.wel-rd div{display:block;padding:9px 0;border-top:1px solid var(--line)}.wel-rd div:first-child{border-top:0}
+.wel-rd b{display:block;font-size:13px}.wel-rd span{display:block;margin:2px 0 0;max-width:none;white-space:normal;font-size:12px}
+.wel-tags{display:flex;gap:8px;justify-content:center;flex-wrap:wrap;margin:0 0 16px}.wel-tags i{font-style:normal;font-size:12px;padding:5px 11px;border-radius:99px}
+.wel-tags .ok{background:#2ecc7122;color:var(--ok)}.wel-tags .pu{background:#8b6cff22;color:#b9a6ff}
+.wel-box .btn.w:disabled{opacity:.45;cursor:default}
+.wel-link{font-size:12.5px;color:var(--mut);text-decoration:underline;margin-left:14px;align-self:center}.wel-link:hover{color:var(--txt)}
+.wel-dots{display:flex;gap:6px;justify-content:center;margin-top:14px}.wel-dots i{width:7px;height:7px;border-radius:99px;background:var(--line2)}.wel-dots i.on{width:22px;background:var(--ok)}

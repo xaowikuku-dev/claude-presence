@@ -9,3 +9,12 @@ function renderPriv(){const box=$("#prGames");if(!box)return;const map=P().S().c
 async function setPriv(name,v){const cfg=P().S().config,map={...(cfg.gamePrivacy||{})},k=name.toLowerCase();if(v)map[k]=v;else delete map[k];cfg.gamePrivacy=map;renderPriv();
   const r=await P().call("set_config",{gamePrivacy:map});if(r)P().S().config=r.config;P().schedulePreview()}
 
+
+/* ---------- tarjeta Privacidad: estado de las fuentes y acciones ---------- */
+function renderPv(){const box=$("#pvList");if(!box)return;const S=P().S(),c=S.config||{},rt=S.runtime||{};
+  const rows=[["pv_s_games",T("pv_on"),1],["pv_s_steam",c.steamConnected?T("wl_conn"):T("pv_off"),c.steamConnected],["pv_s_epic",T("pv_local"),1],["pv_s_music",T("pv_on"),1],["pv_s_dc",rt.discord?T("wl_conn"):T("wl_noconn"),rt.discord]];
+  box.innerHTML=rows.map(r=>`<div class="pv-row"><span>${T(r[0])}</span><span class="chip${r[2]?" on":""}">${r[1]}</span></div>`).join("")}
+function privAction(k){if(k==="policy")P().call("open_url",(P().S().repoUrl||"https://github.com/xaowikuku-dev/FreePresence")+"/blob/main/PRIVACIDAD.md");
+  if(k==="folder")P().call("open_data_folder");
+  if(k==="wipe")P().confirmBox(T("pv_wipe_q"),async()=>{await P().call("clear_game_stats");await P().call("clear_music_stats");await P().call("clear_lyrics");
+    const r=await P().call("reset_config");if(r){P().S().config=r.config;P().applyAll()}P().toast(T("pv_wipe_ok"));load()})}

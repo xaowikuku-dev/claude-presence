@@ -23,7 +23,7 @@
     {"id": "lyrics", "columnas": [["panel"], ["ajustes", "origen", "vista-discord"]]},
     {"id": "games", "columnas": [["ahora-jugando", "mostrar-en-discord"], ["vista-previa", "historial"]]},
     {"id": "claude", "columnas": [["activar", "contexto", "variables", "deteccion"], ["nombres", "estados-animo", "tiempos"]]},
-    {"id": "adv", "columnas": [["estadisticas"], ["rendimiento", "datos", "discord-id", "acerca-de", "otros-proyectos"]]}
+    {"id": "adv", "columnas": [["estadisticas"], ["rendimiento", "privacidad", "datos", "discord-id", "acerca-de", "otros-proyectos"]]}
   ],
   "css": [
     "shared/css/00-base.css",

@@ -1,0 +1,16 @@
+# Política de privacidad de FreePresence
+
+Lo que FreePresence lee, solo en tu PC:
+- **Juegos abiertos**: nombres de procesos con ventana, para saber a qué juegas.
+- **Horas de Steam y Epic**: leídas de sus archivos locales. No pide cuenta ni contraseña.
+- **Música de Windows**: canción, artista y portada que Windows ya muestra.
+- **Discord**: se conecta al Discord de tu PC solo para enviar tu estado.
+
+Todo queda en tu PC (carpeta de datos, accesible desde Avanzado → Privacidad → «Abrir carpeta de datos»).
+
+Lo único que sale es un **contador anónimo de minutos**: un número, sin tu nombre, juegos ni canciones. Puedes apagarlo en Avanzado → Privacidad.
+Puedes borrar tus datos locales cuando quieras con «Borrar mis datos».
+
+# Privacy policy (English)
+
+FreePresence reads open game processes, local Steam/Epic hours, the music Windows already shows, and connects to the local Discord client. Everything stays on your PC. Only an anonymous minutes counter (a single number, no name, games or songs) is sent, and you can turn it off in Advanced → Privacy.
