@@ -19,6 +19,12 @@ const DESCARGAS_ACTIVAS = true;
 // Al publicar una version nueva, anadirla aqui arriba y redesplegar.
 const FALLBACK_RELEASES = [
   {
+    version: "2.0.1",
+    date: "2026-12-25T05:00:00Z",
+    es: ["Nuevo: al abrir por primera vez, la bienvenida tiene un segundo paso «Tu privacidad» que explica qué lee la app", "Nuevo: tarjeta «Privacidad» en Avanzado con el estado de cada fuente, el interruptor del contador anónimo, la política completa, la carpeta de datos y «Borrar mis datos»"],
+    en: ["New: on first launch, the welcome has a second step, \"Your privacy\", explaining what the app reads", "New: \"Privacy\" card in Advanced with each source's status, the anonymous counter switch, the full policy, the data folder and \"Delete my data\""],
+  },
+  {
     version: "2.0.0",
     date: "2026-12-25T03:30:00Z",
     es: ["Nuevo: FreePresence ahora está hecha en Rust: usa de 20 a 37 MB de memoria (antes 180 a 500 MB) y un instalador de 7 MB (antes 25 MB)", "Nuevo: al actualizar y reabrir, un aviso de 10 segundos (una sola vez) muestra lo que mejoró", "Mejora: menos CPU en reposo", "Arreglo: la vista previa del Inicio muestra ejemplos cuando no hay nada que mostrar", "Arreglo: el cuadro de Minutos Totales Globales vuelve a mostrar su texto"],
