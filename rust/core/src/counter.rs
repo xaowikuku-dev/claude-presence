@@ -51,7 +51,8 @@ impl Counter {
     pub fn add_minute(&self, cfg: &mut Config) {
         if self.enabled(cfg) {
             let n = (Self::pending(cfg) + 1).min(MAX_PENDING);
-            cfg.update(&json!({"pendingMinutes": n}));
+            let mine = cfg.get("myMinutes").and_then(|v| v.as_i64()).unwrap_or(0) + 1;
+            cfg.update(&json!({"pendingMinutes": n, "myMinutes": mine}));
         }
     }
 

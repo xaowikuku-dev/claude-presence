@@ -114,6 +114,7 @@
   "milestones": true,
   "gameSummary": true,
   "onlineCounter": true,
+  "myMinutes": 0,
   "anonId": "",
   "pendingMinutes": 0
 }
