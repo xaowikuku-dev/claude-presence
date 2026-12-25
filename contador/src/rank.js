@@ -5,7 +5,7 @@
  *   GET  /auth/callback?code=&state=              -> guarda nombre y foto; página «ya puedes volver»
  *   GET  /auth/status?n=<nonce>                   -> {done, name, avatar, err}
  *   POST /rank/join  {id}                         -> entra como anónimo
- *   POST /rank/me    {id, action: anon|named|leave}
+ *   POST /rank/me    {id, action: anon|named|leave|delete}   (leave = ocultarse y conservar datos; delete = borrar todo)
  *   GET  /rank?range=week|month|total&id=         -> {people, top[], me}
  *
  * Se necesita el secreto DISCORD_CLIENT_SECRET (wrangler secret put) y la variable DISCORD_CLIENT_ID.
@@ -35,7 +35,7 @@ async function body(request) {
 
 /** Minutos sumados por /hours: si la instalación está en el ranking, también cuentan ahí. */
 export async function rankAdd(env, uid, day, add, streak) {
-  const u = await env.DB.prepare("SELECT 1 AS x FROM rank_users WHERE uid = ?").bind(uid).first();
+  const u = await env.DB.prepare("SELECT 1 AS x FROM rank_users WHERE uid = ? AND active = 1").bind(uid).first();
   if (!u) return;
   const st = [];
   if (add > 0) {
@@ -100,8 +100,8 @@ async function authCallback(url, env) {
     // si la misma cuenta ya estaba en otra instalación (reinstalaste), se queda la nueva
     env.DB.prepare("DELETE FROM rank_users WHERE did = ? AND uid <> ?").bind(did, row.uid),
     env.DB.prepare(
-      "INSERT INTO rank_users (uid, did, name, avatar, anon, joined) VALUES (?, ?, ?, ?, 0, date('now')) " +
-      "ON CONFLICT(uid) DO UPDATE SET did = excluded.did, name = excluded.name, avatar = excluded.avatar, anon = 0"
+      "INSERT INTO rank_users (uid, did, name, avatar, anon, active, joined) VALUES (?, ?, ?, ?, 0, 1, date('now')) " +
+      "ON CONFLICT(uid) DO UPDATE SET did = excluded.did, name = excluded.name, avatar = excluded.avatar, anon = 0, active = 1"
     ).bind(row.uid, did, name, avatar),
     env.DB.prepare("UPDATE auth_pending SET done = 1, name = ?, avatar = ? WHERE nonce = ?").bind(name, avatar, state),
   ]);
@@ -126,7 +126,7 @@ async function rankJoin(request, env) {
   const b = await body(request), id = String(b?.id || "").toLowerCase();
   if (!(await installOk(env, id))) return json({ error: "bad id" }, 400);
   await env.DB.prepare(
-    "INSERT INTO rank_users (uid, did, name, avatar, anon, joined) VALUES (?, NULL, NULL, NULL, 1, date('now')) ON CONFLICT(uid) DO UPDATE SET anon = 1"
+    "INSERT INTO rank_users (uid, did, name, avatar, anon, active, joined) VALUES (?, NULL, NULL, NULL, 1, 1, date('now')) ON CONFLICT(uid) DO UPDATE SET anon = 1, active = 1"
   ).bind(id).run();
   return json({ ok: true, anon: true });
 }
@@ -135,6 +135,11 @@ async function rankMe(request, env) {
   const b = await body(request), id = String(b?.id || "").toLowerCase(), action = String(b?.action || "");
   if (!UUID_RE.test(id)) return json({ error: "bad id" }, 400);
   if (action === "leave") {
+    // salir = dejar de aparecer; los minutos y la racha se conservan por si vuelves
+    await env.DB.prepare("UPDATE rank_users SET active = 0 WHERE uid = ?").bind(id).run();
+    return json({ ok: true });
+  }
+  if (action === "delete") {
     await env.DB.batch([
       env.DB.prepare("DELETE FROM rank_users WHERE uid = ?").bind(id),
       env.DB.prepare("DELETE FROM rank_days WHERE uid = ?").bind(id),
@@ -152,28 +157,28 @@ async function rankGet(url, env, dayOf) {
   const range = ["week", "month", "total"].includes(url.searchParams.get("range")) ? url.searchParams.get("range") : "week";
   const id = String(url.searchParams.get("id") || "").toLowerCase();
   const from = range === "week" ? dayOf(-6) : dayOf(-29);
-  const people = (await env.DB.prepare("SELECT COUNT(*) AS c FROM rank_users").first())?.c || 0;
+  const people = (await env.DB.prepare("SELECT COUNT(*) AS c FROM rank_users WHERE active = 1").first())?.c || 0;
   const sel = "u.uid AS uid, u.name AS name, u.avatar AS avatar, u.anon AS anon, u.streak AS streak";
   const topRows = range === "total"
-    ? await env.DB.prepare(`SELECT ${sel}, t.n AS m FROM rank_users u JOIN rank_total t ON t.uid = u.uid WHERE t.n > 0 ORDER BY t.n DESC, u.uid LIMIT ?`).bind(TOP).all()
-    : await env.DB.prepare(`SELECT ${sel}, SUM(d.n) AS m FROM rank_users u JOIN rank_days d ON d.uid = u.uid WHERE d.day >= ? GROUP BY u.uid ORDER BY m DESC, u.uid LIMIT ?`).bind(from, TOP).all();
+    ? await env.DB.prepare(`SELECT ${sel}, t.n AS m FROM rank_users u JOIN rank_total t ON t.uid = u.uid WHERE u.active = 1 AND t.n > 0 ORDER BY t.n DESC, u.uid LIMIT ?`).bind(TOP).all()
+    : await env.DB.prepare(`SELECT ${sel}, SUM(d.n) AS m FROM rank_users u JOIN rank_days d ON d.uid = u.uid WHERE u.active = 1 AND d.day >= ? GROUP BY u.uid ORDER BY m DESC, u.uid LIMIT ?`).bind(from, TOP).all();
   const sumAll = range === "total"
-    ? (await env.DB.prepare("SELECT COALESCE(SUM(n), 0) AS s FROM rank_total").first())?.s || 0
-    : (await env.DB.prepare("SELECT COALESCE(SUM(n), 0) AS s FROM rank_days WHERE day >= ?").bind(from).first())?.s || 0;
+    ? (await env.DB.prepare("SELECT COALESCE(SUM(t.n), 0) AS s FROM rank_total t JOIN rank_users u ON u.uid = t.uid WHERE u.active = 1").first())?.s || 0
+    : (await env.DB.prepare("SELECT COALESCE(SUM(d.n), 0) AS s FROM rank_days d JOIN rank_users u ON u.uid = d.uid WHERE u.active = 1 AND d.day >= ?").bind(from).first())?.s || 0;
   const list = topRows.results || [];
   const top = list.map((r, i) => ({
     rank: i + 1, name: r.anon ? null : r.name, avatar: r.anon ? null : r.avatar, minutes: r.m, streak: r.streak, me: !!id && r.uid === id,
   }));
   let me = null;
   if (UUID_RE.test(id)) {
-    const u = await env.DB.prepare("SELECT name, avatar, anon, streak FROM rank_users WHERE uid = ?").bind(id).first();
+    const u = await env.DB.prepare("SELECT name, avatar, anon, streak FROM rank_users WHERE uid = ? AND active = 1").bind(id).first();
     if (u) {
       const mine = range === "total"
         ? (await env.DB.prepare("SELECT n AS m FROM rank_total WHERE uid = ?").bind(id).first())?.m || 0
         : (await env.DB.prepare("SELECT COALESCE(SUM(n), 0) AS m FROM rank_days WHERE uid = ? AND day >= ?").bind(id, from).first())?.m || 0;
       const better = range === "total"
-        ? (await env.DB.prepare("SELECT COUNT(*) AS c FROM rank_total WHERE n > ?").bind(mine).first())?.c || 0
-        : (await env.DB.prepare("SELECT COUNT(*) AS c FROM (SELECT uid, SUM(n) AS m FROM rank_days WHERE day >= ? GROUP BY uid HAVING m > ?)").bind(from, mine).first())?.c || 0;
+        ? (await env.DB.prepare("SELECT COUNT(*) AS c FROM rank_total t JOIN rank_users u ON u.uid = t.uid WHERE u.active = 1 AND t.n > ?").bind(mine).first())?.c || 0
+        : (await env.DB.prepare("SELECT COUNT(*) AS c FROM (SELECT d.uid, SUM(d.n) AS m FROM rank_days d JOIN rank_users u ON u.uid = d.uid WHERE u.active = 1 AND d.day >= ? GROUP BY d.uid HAVING m > ?)").bind(from, mine).first())?.c || 0;
       me = {
         rank: mine > 0 ? better + 1 : null, name: u.name, avatar: u.avatar, anon: !!u.anon, streak: u.streak, minutes: mine,
         pct: sumAll > 0 ? Math.round((mine / sumAll) * 1000) / 10 : 0,

@@ -325,7 +325,7 @@ fn call(app: &AppHandle, st: &Shared, name: &str, args: &Value) -> Result<Value,
             drop(c);
             if r.as_ref().map(|r| r["ok"].as_bool().unwrap_or(false)).unwrap_or(false) {
                 match action.as_str() {
-                    "leave" => svc.cfg.update(&json!({"rankJoined": false, "rankAnon": false, "rankName": "", "rankAvatar": ""})),
+                    "leave" | "delete" => svc.cfg.update(&json!({"rankJoined": false, "rankAnon": false, "rankName": "", "rankAvatar": ""})),
                     "anon" => svc.cfg.update(&json!({"rankAnon": true})),
                     _ => svc.cfg.update(&json!({"rankAnon": false})),
                 };

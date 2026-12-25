@@ -32,6 +32,7 @@ CREATE TABLE IF NOT EXISTS rank_users (
   avatar TEXT,
   anon   INTEGER NOT NULL DEFAULT 0,
   streak INTEGER NOT NULL DEFAULT 0,
+  active INTEGER NOT NULL DEFAULT 1,   -- 0 = salió del ranking (se conservan sus minutos)
   joined TEXT
 );
 CREATE UNIQUE INDEX IF NOT EXISTS rank_users_did ON rank_users (did) WHERE did IS NOT NULL;
@@ -56,3 +57,5 @@ CREATE TABLE IF NOT EXISTS auth_pending (
   avatar  TEXT,
   err     TEXT
 );
+
+-- Migración (una sola vez, solo si rank_users ya existía sin la columna): ALTER TABLE rank_users ADD COLUMN active INTEGER NOT NULL DEFAULT 1;
