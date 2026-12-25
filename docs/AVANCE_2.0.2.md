@@ -36,3 +36,8 @@
 5. Desplegar la página: `cd pagina; ..\..\IGTracker\contador\node_modules\.bin\wrangler.cmd deploy`.
 6. Respaldo: copiar a `C:\ClaudeCode\_Apps\ClaudePresence_Traspaso\codigo_fuente` y actualizar `01_ESTADO_APP.md`.
 Antes de probar, cerrar otras copias de FreePresence (instancia única).
+
+
+## Pausa (25-12-2026, noche)
+Cambios locales SIN desplegar del Top Global (commits en `update-auto-202`): login de Discord sin `prompt=none` (causaba el error), «Salir del ranking» solo oculta y conserva datos (columna nueva `active` en `rank_users`; «Borrar mis datos» sí borra), calendario fluido, sin Canción del día, Inicio reordenado, Minutos Globales con texto.
+Pendiente con OK de Williams: `ALTER TABLE rank_users ADD COLUMN active INTEGER NOT NULL DEFAULT 1` en la D1 real y `wrangler deploy` en `contador/`; luego probar login de punta a punta. La app de la rama (modo desarrollo) puede seguir abierta en su PC.
