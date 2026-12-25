@@ -14,8 +14,15 @@
 4. `40df84d` Avanzado: iconos de juegos y artistas vuelven a salir (`get_usage` y `get_game_names` pasan a `data:` URL) y ventana fija 1120×740 sin redimensionar.
 5. `8803e97` Textos de privacidad corregidos: de Epic solo se leen nombres de juegos instalados, no horas.
 
+6. Hitos: aviso con sonido (evento `unlock`) y mensaje al llegar a 10, 50 y 100 h de un juego. Estado en `hitos.json` (la primera vez se anota en silencio). Ajuste `milestones`. Cola de avisos `events` que lee la interfaz con `get_state`.
+7. Resumen al cerrar un juego («Jugaste X a Y», mín. 1 min). Ajuste `gameSummary`. `GameStats::take_ended`.
+8. Calendario de actividad en Avanzado (53 semanas, como GitHub): `calendar` dentro de `get_usage`.
+9. Canción del día en Inicio (la más escuchada hoy, con portada): comando `get_song_of_day`, `MusicStats::song_of_day`.
+10. «Tú aportaste: N min (X %)» bajo Minutos Totales Globales: ajuste `myMinutes`, suma cada minuto que cuenta el contador (solo con el contador encendido); se conserva al restablecer.
+
 ## Pendiente / ideas
-- **Hitos** (aviso con sonido a las 10, 50 y 100 h de un juego): elegido para la 2.0.2, solo diseño, sin programar.
+- **Top Global** (render `ranking_top_global_v3.png`): opcional y apagado por defecto; Discord OAuth o anónimo; podio, filtro Semana/Mes/Total, racha, «Aparecer como anónimo», «Salir del ranking»; puestos libres en vez de gente inventada. SIN programar: toca el worker del contador y la política (se enviaría nombre, foto y racha). Desplegar el worker y crear la app OAuth necesitan el OK de Williams en ese momento.
+- Puntos 7–12 de la lista del hilo de ideas: no los recibí (solo vi los puntos 1–6); falta anotarlos.
 - Posible: añadir a la política que se lee el nombre de Discord para el saludo (se saca de `global_name`/`username` y no se guarda).
 - Las instalaciones 2.0.0/2.0.1 no buscan solas: actualizar una vez a mano con «Buscar actualizaciones».
 - Imagen del Presence personalizado: no se aloja nada; se pega un enlace https o la clave de la app de Discord. Botón de subir: descartado por ahora (riesgo de abuso).
