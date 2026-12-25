@@ -1,5 +1,5 @@
 /* calendario de actividad (53 semanas, como el de GitHub) */
-.cal-wrap{overflow-x:auto;padding-bottom:4px}.cal{display:grid;grid-auto-flow:column;grid-template-rows:repeat(7,11px);grid-auto-columns:11px;gap:3px;width:max-content}
-.cal i{display:block;width:11px;height:11px;border-radius:3px;background:#ffffff0d}.cal i.l1,.cal-leg i.l1{background:#2ecc7138}.cal i.l2,.cal-leg i.l2{background:#2ecc7166}.cal i.l3,.cal-leg i.l3{background:#2ecc7199}.cal i.l4,.cal-leg i.l4{background:var(--ok)}
+.cal-wrap{padding-bottom:4px;min-width:0}.cal{display:grid;grid-auto-flow:column;grid-template-rows:repeat(7,auto);grid-auto-columns:minmax(0,1fr);gap:2px;width:100%;max-width:100%}
+.cal i{display:block;aspect-ratio:1;border-radius:2px;background:#ffffff0d}.cal i.l1,.cal-leg i.l1{background:#2ecc7138}.cal i.l2,.cal-leg i.l2{background:#2ecc7166}.cal i.l3,.cal-leg i.l3{background:#2ecc7199}.cal i.l4,.cal-leg i.l4{background:var(--ok)}
 .cal i.fut{background:transparent}.cal i.today{outline:1px solid var(--txt);outline-offset:1px}
 .cal-leg{display:flex;align-items:center;gap:4px;justify-content:flex-end;margin-top:8px;font-size:11px;color:var(--mut)}.cal-leg i{width:11px;height:11px;border-radius:3px;background:#ffffff0d}

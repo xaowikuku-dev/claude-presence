@@ -18,7 +18,7 @@
     "shared/html/fin.html"
   ],
   "tabs": [
-    {"id": "status", "columnas": [["vista-previa", "presencia"], ["bienvenida", "ahora", "cancion-del-dia", "top-global", "racha"]]},
+    {"id": "status", "columnas": [["vista-previa", "ahora", "presencia"], ["bienvenida", "racha", "top-global"]]},
     {"id": "custom", "columnas": [["actividad", "imagenes"], ["vista-previa", "boton", "prioridad"]]},
     {"id": "music", "columnas": [["estadisticas"], ["ahora-suena", "plataformas", "ajustes"]]},
     {"id": "lyrics", "columnas": [["panel"], ["ajustes", "origen", "vista-discord"]]},
@@ -86,7 +86,6 @@
     "tabs/games/mostrar-en-discord/card.js",
     "shared/js/app/06-estado.js",
     "tabs/status/ahora/card.js",
-    "tabs/status/cancion-del-dia/card.js",
     "tabs/status/top-global/card.js",
     "tabs/music/ahora-suena/card.js",
     "tabs/games/ahora-jugando/card.js",

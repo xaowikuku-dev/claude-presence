@@ -65,7 +65,7 @@ async function authStart(url, env) {
   if (!inst) return page("Enlace no válido", "Deja FreePresence abierta unos minutos y vuelve a intentarlo.", false);
   await env.DB.prepare("INSERT OR REPLACE INTO auth_pending (nonce, uid, created) VALUES (?, ?, ?)").bind(n, uid, Math.floor(Date.now() / 1000)).run();
   const redirect = `${url.origin}/auth/callback`;
-  const to = `https://discord.com/oauth2/authorize?client_id=${encodeURIComponent(env.DISCORD_CLIENT_ID)}&response_type=code&scope=identify&prompt=none&state=${n}&redirect_uri=${encodeURIComponent(redirect)}`;
+  const to = `https://discord.com/oauth2/authorize?client_id=${encodeURIComponent(env.DISCORD_CLIENT_ID)}&response_type=code&scope=identify&state=${n}&redirect_uri=${encodeURIComponent(redirect)}`;
   return Response.redirect(to, 302);
 }
 
