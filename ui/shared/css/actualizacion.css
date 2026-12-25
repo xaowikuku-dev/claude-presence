@@ -12,3 +12,9 @@
 /* aviso en rojo en las novedades (nota que empieza con «⚠») y botón de actualizar en cuenta atrás */
 .dialog .notes li.warn,.vhist li.warn{color:var(--bad);font-weight:600;list-style:none;margin-left:-18px}
 #uGo:disabled{opacity:.55;cursor:default}
+
+/* carga «Verificando si hay actualizaciones…» */
+.dialog .box.upd-load{width:340px;max-width:92vw;text-align:center;padding:30px 28px 26px}
+.upd-spin{width:44px;height:44px;margin:0 auto 18px;border-radius:50%;border:3px solid var(--line2);border-top-color:var(--txt);animation:updSpin .9s linear infinite}
+.upd-load h3{margin-bottom:6px}.upd-load p{color:var(--mut);font-size:13px;margin:0}
+@keyframes updSpin{to{transform:rotate(360deg)}}

@@ -6,8 +6,12 @@ const notesOf=v=>{const l=lang==="en"&&v.notesEn&&v.notesEn.length?v.notesEn:v.n
 function updBox(html,cls){const b=$("#updBox");b.className="box"+(cls?" "+cls:"");b.innerHTML=html;openD("#dUpd");return b}
 function setVersionLabel(){const b=$("#vbtn");if(!b)return;$("#vbtnT").textContent=t("ver_lbl")+" "+(S.version||"—");$("#vbtnDot").hidden=!UPD;
   b.title=UPD?t("ver_tip_new")+" · v"+UPD.latest:t("ver_tip");requestAnimationFrame(()=>document.documentElement.style.setProperty("--helpx",(b.offsetLeft+b.offsetWidth+10)+"px"))}
-async function versionClick(){if(UPD){showUpdate(UPD);return}if(UPD_CHECKED||!api){showUpToDate();return}const r=await call("check_update");if(!r||!r.ok){if(!api)showUpToDate();else toast(t("upd_fail"));return}
-  if(r.newer){UPD=r;setVersionLabel();showUpdate(r)}else showUpToDate()}
+async function versionClick(){if(!api){showUpToDate();return}
+  /* siempre sale primero la carga «Verificando…» (mínimo ~1 s para que se vea) y al terminar, la ventana con lo nuevo */
+  updBox(`<div class="upd-spin"></div><h3>${t("upd_checking")}</h3><p>${t("upd_cur_v")} ${esc(S.version||"")}</p>`,"upd-load");
+  const t0=Date.now(),r=await call("check_update");await new Promise(f=>setTimeout(f,Math.max(0,1000-(Date.now()-t0))));
+  if(!r||!r.ok){$("#dUpd").classList.remove("on");toast(t("upd_fail"));return}
+  UPD_CHECKED=true;if(r.newer){UPD=r;setVersionLabel();showUpdate(r)}else{UPD=null;setVersionLabel();showUpToDate()}}
 function showUpdate(info){UPD=info;setVersionLabel();
   const b=updBox(`<h3>${t("upd_title")} · v${esc(info.latest)}</h3><p>${t("version")} ${esc(S.version||"")} → ${esc(info.latest)}${info.sizeMB?" · "+info.sizeMB+" MB":""}</p>
     <ul class="notes">${notesOf(info).map(noteLi).join("")}</ul>
