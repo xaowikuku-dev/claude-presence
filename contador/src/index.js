@@ -9,6 +9,8 @@
  * Solo se guardan numeros. Por dia (para frenar trampas): el id anonimo (numero al azar creado por la app)
  * y una huella de la IP mezclada con una sal que cambia cada dia (no se puede volver a la IP).
  */
+import { rankAdd, rankCleanup, rankRoute } from "./rank.js";
+
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/;
 
 function cfg(env) {
@@ -96,6 +98,9 @@ async function hours(request, env) {
       ).bind(day, ipHash, add),
     ]);
   }
+  // Top Global: si esta instalación se unió, sus minutos (y su racha) también cuentan ahí
+  const streak = body?.s === undefined ? NaN : Number(body.s);
+  await rankAdd(env, id, day, Math.max(0, add), streak);
   return json({ ...(await counters(env)), added: Math.max(0, add) });
 }
 
@@ -106,12 +111,15 @@ async function cleanup(env) {
     env.DB.prepare("DELETE FROM ids WHERE day < ?").bind(limit),
     env.DB.prepare("DELETE FROM ips WHERE day < ?").bind(limit),
   ]);
+  await rankCleanup(env, dayOf(c, -35));
 }
 
 export default {
   async fetch(request, env, ctx) {
     const { pathname } = new URL(request.url);
     try {
+      const r = await rankRoute(request, env, new URL(request.url), (d) => dayOf(cfg(env), d));
+      if (r) return r;
       if (pathname === "/hours" && request.method === "POST") return await hours(request, env);
       if (pathname === "/count" && request.method === "GET") return json(await counters(env));
       if (pathname === "/") return json({ ok: true, service: "claude-presence-contador" });
