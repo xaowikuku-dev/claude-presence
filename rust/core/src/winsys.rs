@@ -128,3 +128,20 @@ pub fn cmdline_of(pid: u32) -> String {
         r.unwrap_or_default()
     }
 }
+
+/// Carpeta de Steam según el registro (HKCU\Software\Valve\Steam, SteamPath); None si no está.
+pub fn steam_path() -> Option<String> {
+    use windows::core::w;
+    use windows::Win32::System::Registry::{RegGetValueW, HKEY_CURRENT_USER, RRF_RT_REG_SZ};
+    unsafe {
+        let mut buf = vec![0u16; 1024];
+        let mut len = (buf.len() * 2) as u32;
+        let r = RegGetValueW(HKEY_CURRENT_USER, w!(r"Software\Valve\Steam"), w!("SteamPath"), RRF_RT_REG_SZ, None, Some(buf.as_mut_ptr() as *mut _), Some(&mut len));
+        if r.is_err() {
+            return None;
+        }
+        let n = (len as usize / 2).saturating_sub(1);
+        let p = String::from_utf16_lossy(&buf[..n]);
+        std::path::Path::new(&p).is_dir().then_some(p)
+    }
+}

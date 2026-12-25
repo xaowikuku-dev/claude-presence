@@ -61,6 +61,22 @@ pub struct Service {
     bat: (f64, Option<(f64, bool)>),
     pub lyric_next: Option<f64>,
     pub wake: bool,
+    had_game: bool,
+    snap: Vec<(u32, u32, String)>,
+    /// Segundos tras los que la app debe llamar a `steam_sync(on_close=true)` (se acaba de cerrar un juego).
+    pub steam_after: Option<f64>,
+    /// Ruta de Steam (si no se da, la que diga el registro de Windows).
+    pub steam_dir: Option<String>,
+}
+
+pub const STEAM_COOLDOWN: f64 = 300.0;
+pub const STEAM_CLOSE_GAP: f64 = 20.0;
+pub const STEAM_CLOSE_DELAY: f64 = 8.0;
+
+/// ¿Toca leer Steam? gap = tiempo mínimo desde la última lectura.
+pub fn steam_due(last: Option<f64>, now: f64, force: bool, gap: Option<f64>) -> bool {
+    let gap = gap.unwrap_or(STEAM_COOLDOWN);
+    force || last.map(|l| l == 0.0 || now - l >= gap || now < l).unwrap_or(true)
 }
 
 fn minutes(hhmm: &str, default: i64) -> i64 {
@@ -94,7 +110,7 @@ impl Service {
         }
         Service {
             cfg, detector, games, stats, music, streak, rpc, hooks, rt, perf: false, idle_ticks: 0, last_json: String::new(), sent: false, last_try: 0.0,
-            cur_source: String::new(), start_unix: now as i64, last_alive: None, song_ts: None, bat: (-1e9, None), lyric_next: None, wake: false,
+            cur_source: String::new(), start_unix: now as i64, last_alive: None, song_ts: None, bat: (-1e9, None), lyric_next: None, wake: false, had_game: false, snap: Vec::new(), steam_after: None, steam_dir: None,
         }
     }
 
@@ -174,6 +190,10 @@ impl Service {
 
     pub fn process_state(&mut self, cfg: &Value) -> ProcState {
         let snap = (self.hooks.processes)();
+        self.process_state_from(cfg, snap)
+    }
+
+    fn process_state_from(&mut self, cfg: &Value, snap: Vec<(u32, u32, String)>) -> ProcState {
         let mut procs: Vec<Proc> = Vec::with_capacity(snap.len());
         for (pid, ppid, name) in snap {
             let short = name.to_lowercase();
@@ -193,8 +213,8 @@ impl Service {
         ps
     }
 
-    fn detect_state(&mut self, cfg: &Value, now: f64) -> Option<Candidate> {
-        let ps = self.process_state(cfg);
+    fn detect_state(&mut self, cfg: &Value, now: f64, snap: Vec<(u32, u32, String)>) -> Option<Candidate> {
+        let ps = self.process_state_from(cfg, snap);
         let items = self.detector.recent_transcripts(cfg, now - 6.0 * 3600.0);
         self.detector.state_from(cfg, now, &ps, &items)
     }
@@ -281,7 +301,9 @@ impl Service {
         }
         let hid = cfg.get("hiddenLayers").cloned().unwrap_or(json!({}));
         let claude_on = b(&cfg, "claudeEnabled", true);
-        let st_raw = if claude_on { self.detect_state(&cfg, now) } else { None };
+        let snap = (self.hooks.processes)();     // una sola foto de procesos por revisión (Claude y juegos la comparten)
+        self.snap = snap.clone();
+        let st_raw = if claude_on { self.detect_state(&cfg, now, snap) } else { None };
         let np_raw: Option<Value> = if b(&cfg, "showMusic", false) {
             (self.hooks.media)(s(&cfg, "musicOnly"), cfg.get("musicApps"))
         } else {
@@ -332,13 +354,14 @@ impl Service {
     fn tick_free(&mut self, cfg: &Value, st: Option<&Candidate>, np: Option<Value>, now: f64, hid: &Value, dnd: bool) {
         self.lyric_next = None;
         let game_raw = if b(cfg, "freeGames", true) {
-            let procs = (self.hooks.processes)();
+            let procs = std::mem::take(&mut self.snap);
             let visible = (self.hooks.visible_pids)();
             let exe_of = &mut self.hooks.exe_of;
             self.games.running(now, &procs, visible.as_ref(), &mut **exe_of)
         } else {
             None
         };
+        self.steam_on_close(game_raw.is_some());
         let game_raw_v = game_raw.as_ref().map(|g| json!({"id": g.id, "name": g.name, "icon": g.icon, "start": g.start, "exe": g.exe}));
         let obs = game_raw.as_ref().map(|g| (g.name.clone(), g.icon.clone()));
         let _ = self.stats.observe(obs.as_ref().map(|(n, i)| (n.as_str(), i.as_str())), now);
@@ -416,6 +439,103 @@ impl Service {
             }
         }
         self.set(&[("code", json!("active")), ("shown", json!(true)), ("detected", detv), ("mood", json!(mood)), ("activity", act), ("startUnix", json!(self.start_unix)), ("layersShown", json!(shown))]);
+    }
+
+    // ---------- datos para la interfaz ----------
+    pub fn streak_summary(&self) -> crate::streak::Summary {
+        self.streak.summary((self.hooks.now)())
+    }
+
+    /// Historial de juegos (pestaña Juegos); el filtro se recuerda en la configuración.
+    pub fn game_stats(&mut self, rng: Option<&str>) -> crate::gamestats::Summary {
+        if let Some(r) = rng.filter(|r| Some(*r) != self.cfg.get("gameRange").and_then(|v| v.as_str())) {
+            self.cfg.update(&json!({"gameRange": r}));
+        }
+        let r = self.cfg.get("gameRange").and_then(|v| v.as_str()).unwrap_or("total").to_string();
+        let steam = self.game_total_steam();
+        self.stats.summary(10, &r, steam, (self.hooks.now)())
+    }
+
+    /// Artistas más escuchados y últimas canciones (pestaña Música); el filtro se recuerda.
+    pub fn music_stats(&mut self, rng: Option<&str>) -> (crate::musicstats::Summary, Vec<crate::musicstats::ArtRequest>) {
+        if let Some(r) = rng.filter(|r| Some(*r) != self.cfg.get("musicRange").and_then(|v| v.as_str())) {
+            self.cfg.update(&json!({"musicRange": r}));
+        }
+        let r = self.cfg.get("musicRange").and_then(|v| v.as_str()).unwrap_or("week").to_string();
+        self.music.summary(&r, 8, 8, (self.hooks.now)())
+    }
+
+    /// Estadísticas de uso (Avanzado); el filtro se recuerda.
+    pub fn usage_summary(&mut self, rng: Option<&str>) -> Value {
+        if let Some(r) = rng.filter(|r| ["today", "week", "month", "year", "total"].contains(r) && Some(*r) != self.cfg.get("usageRange").and_then(|v| v.as_str())) {
+            self.cfg.update(&json!({"usageRange": r}));
+        }
+        let r = self.cfg.get("usageRange").and_then(|v| v.as_str()).unwrap_or("week").to_string();
+        let steam = self.game_total_steam();
+        crate::usage::summary(&self.streak, &self.stats, &mut self.music, &r, (self.hooks.now)(), steam)
+    }
+
+    /// Juegos del historial (nombre e icono) para elegir su privacidad en Avanzado.
+    pub fn game_names(&self) -> Vec<(String, String)> {
+        self.stats.summary(200, "total", false, (self.hooks.now)()).top.into_iter().map(|g| (g.name, g.icon)).collect()
+    }
+
+    pub fn clear_game_stats(&mut self) {
+        self.stats.clear();
+    }
+
+    pub fn clear_music_stats(&mut self) {
+        self.music.clear();
+    }
+
+    // ---------- horas de Steam ----------
+    /// Lee las horas de Steam del PC para los juegos ya registrados. Devuelve (ok, error, coincidencias, omitido).
+    pub fn steam_sync(&mut self, force: bool, on_close: bool) -> (bool, String, usize, bool) {
+        let now = (self.hooks.now)();
+        let last = self.cfg.get("steamSyncAt").and_then(|v| v.as_f64());
+        if !steam_due(last, now, force, if on_close { Some(STEAM_CLOSE_GAP) } else { None }) {
+            return (true, String::new(), 0, true);
+        }
+        let names = self.stats.names();
+        if names.is_empty() {
+            return (false, "nogames".into(), 0, false);
+        }
+        let dir = self.steam_dir.clone().or_else(crate::winsys::steam_path);
+        let Some(dir) = dir else { return (false, "nosteam".into(), 0, false) };
+        let r = crate::steam::read_hours(&names, std::path::Path::new(&dir));
+        if r.ok {
+            self.stats.set_steam(&r.matches);
+            self.cfg.update(&json!({"steamSyncAt": now as i64}));
+        }
+        (r.ok, r.error.to_string(), r.matches.len(), false)
+    }
+
+    /// Conecta (lee ya) o desconecta Steam.
+    pub fn steam_connect(&mut self, on: bool) -> (bool, String, usize, bool) {
+        if !on {
+            self.cfg.update(&json!({"steamConnected": false}));
+            return (true, String::new(), 0, false);
+        }
+        let already = b(&self.cfg.all(), "steamConnected", false);
+        let r = self.steam_sync(!already, false);
+        if r.0 || r.1 == "nogames" {
+            self.cfg.update(&json!({"steamConnected": true}));
+        }
+        r
+    }
+
+    /// ¿Hay que releer Steam en segundo plano? (conectado y toca; la app lo ejecuta en un hilo)
+    pub fn steam_auto_due(&self) -> bool {
+        let c = self.cfg.all();
+        b(&c, "steamConnected", false) && steam_due(c.get("steamSyncAt").and_then(|v| v.as_f64()), (self.hooks.now)(), false, None)
+    }
+
+    fn steam_on_close(&mut self, game_open: bool) {
+        let had = self.had_game;
+        self.had_game = game_open;
+        if had && !game_open && b(&self.cfg.all(), "steamConnected", false) {
+            self.steam_after = Some(STEAM_CLOSE_DELAY);
+        }
     }
 
     /// Cierra y guarda los historiales (la app se apaga).
@@ -529,5 +649,18 @@ mod tests {
             s.tick();
         }
         assert_eq!(s.interval(), 15.0);
+    }
+}
+
+#[cfg(test)]
+mod steam_tests {
+    use super::*;
+
+    #[test]
+    fn cuando_toca_leer_steam() {
+        assert!(steam_due(Some(0.0), 100.0, false, None) && steam_due(None, 100.0, false, None));
+        assert!(!steam_due(Some(1000.0), 1000.0 + 299.0, false, None) && steam_due(Some(1000.0), 1300.0, false, None));
+        assert!(!steam_due(Some(1000.0), 1019.0, false, Some(STEAM_CLOSE_GAP)) && steam_due(Some(1000.0), 1020.0, false, Some(STEAM_CLOSE_GAP)));
+        assert!(steam_due(Some(1000.0), 1010.0, true, None) && steam_due(Some(5000.0), 100.0, false, None));
     }
 }
