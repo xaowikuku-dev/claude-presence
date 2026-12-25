@@ -203,6 +203,23 @@ impl MusicStats {
         }
     }
 
+    /// La canción más escuchada hoy (por reproducciones, luego por tiempo): (título, artista, portada, reproducciones, segundos).
+    pub fn song_of_day(&self, now: f64) -> Option<(String, String, String, i64, i64)> {
+        use chrono::{Local, TimeZone};
+        let day = Local.timestamp_opt(now as i64, 0).single()?.date_naive().and_hms_opt(0, 0, 0)?;
+        let start = Local.from_local_datetime(&day).earliest()?.timestamp() as f64;
+        let mut m: IndexMap<(String, String), (String, String, String, i64, f64)> = IndexMap::new();
+        for l in self.listens.iter().filter(|l| l.t >= start) {
+            let e = m.entry((l.title.to_lowercase(), l.artist.to_lowercase())).or_insert((l.title.clone(), l.artist.clone(), String::new(), 0, 0.0));
+            e.3 += 1;
+            e.4 += l.secs;
+            if e.2.is_empty() && !l.cover.is_empty() {
+                e.2 = l.cover.clone();
+            }
+        }
+        m.into_values().max_by(|a, b| (a.3, a.4 as i64).cmp(&(b.3, b.4 as i64))).map(|a| (a.0, a.1, a.2, a.3, a.4 as i64))
+    }
+
     pub fn close(&mut self, now: f64) {
         self.cur = None;
         if self.dirty {

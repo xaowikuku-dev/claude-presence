@@ -275,6 +275,10 @@ fn call(app: &AppHandle, st: &Shared, name: &str, args: &Value) -> Result<Value,
             svc.clear_music_stats();
             music_stats(&mut svc, None)
         }
+        "get_song_of_day" => match svc.music.song_of_day(now()) {
+            Some((title, artist, cover, plays, secs)) => json!({"title": title, "artist": artist, "cover": cover, "plays": plays, "secs": secs}),
+            None => Value::Null,
+        },
         "get_streak" => streak(&svc),
         "clear_game_stats" => {
             svc.clear_game_stats();
