@@ -560,6 +560,7 @@ fn main() {
         update: Mutex::new(None), update_checked: Mutex::new(false), updating: Mutex::new(false), welcome: Mutex::new(welcome.to_string()), intro: Mutex::new(!first_run && !fp_core::config::data_dir().join("intro_2_0_visto").exists()),
     });
     let for_thread = st.clone();
+    let for_updates = st.clone();
     let app = tauri::Builder::default()
         .plugin(tauri_plugin_single_instance::init(|app, _, _| open_window(app)))
         .plugin(tauri_plugin_autostart::init(tauri_plugin_autostart::MacosLauncher::LaunchAgent, Some(vec!["--minimized"])))
@@ -597,6 +598,17 @@ fn main() {
                 })
                 .build(app)?;
             std::thread::Builder::new().name("freepresence-service".into()).spawn(move || run_service(for_thread, need_refresh)).ok();
+            // busca actualizaciones al abrir y luego cada 30 min; si hay una nueva, la luz naranja y el sonido salen solos
+            {
+                let (ah, ast) = (h.clone(), for_updates);
+                std::thread::Builder::new().name("freepresence-updates".into()).spawn(move || {
+                    std::thread::sleep(Duration::from_secs(20));
+                    loop {
+                        let _ = call(&ah, &ast, "check_update", &Value::Null);
+                        std::thread::sleep(Duration::from_secs(30 * 60));
+                    }
+                }).ok();
+            }
             // abierta a mano: con ventana; con Windows (--boot): solo la bandeja
             if !start_hidden {
                 open_window(&h);
