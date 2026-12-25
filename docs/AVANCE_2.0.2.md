@@ -22,7 +22,7 @@
 
 ## Pendiente / ideas
 - **Top Global** (render `ranking_top_global_v3.png`): opcional y apagado por defecto; Discord OAuth o anónimo; podio, filtro Semana/Mes/Total, racha, «Aparecer como anónimo», «Salir del ranking»; puestos libres en vez de gente inventada. SIN programar: toca el worker del contador y la política (se enviaría nombre, foto y racha). Desplegar el worker y crear la app OAuth necesitan el OK de Williams en ese momento.
-- Puntos 7–12 de la lista del hilo de ideas: no los recibí (solo vi los puntos 1–6); falta anotarlos.
+- Numeración de la lista del hilo de ideas (puntos 7–12): 7 Hitos, 8 Resumen al cerrar un juego, 9 Calendario de actividad, 10 Canción del día, 11 «Tú aportaste», 12 Top Global. Los puntos 7–11 están programados; el 12 (Top Global) está sin programar.
 - Posible: añadir a la política que se lee el nombre de Discord para el saludo (se saca de `global_name`/`username` y no se guarda).
 - Las instalaciones 2.0.0/2.0.1 no buscan solas: actualizar una vez a mano con «Buscar actualizaciones».
 - Imagen del Presence personalizado: no se aloja nada; se pega un enlace https o la clave de la app de Discord. Botón de subir: descartado por ahora (riesgo de abuso).
