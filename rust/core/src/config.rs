@@ -282,7 +282,7 @@ impl Config {
     }
 
     pub fn reset(&mut self) -> Value {
-        let keep: Vec<(String, Value)> = ["clientId", "tutorialDone", "privacyAck", "ui", "anonId", "pendingMinutes", "myMinutes", "onlineCounter"]
+        let keep: Vec<(String, Value)> = ["clientId", "tutorialDone", "privacyAck", "ui", "anonId", "pendingMinutes", "myMinutes", "onlineCounter", "rankJoined", "rankAnon", "rankName", "rankAvatar", "rankStreak"]
             .iter()
             .filter_map(|k| self.data.get(*k).map(|v| (k.to_string(), v.clone())))
             .collect();

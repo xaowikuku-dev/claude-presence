@@ -279,6 +279,71 @@ fn call(app: &AppHandle, st: &Shared, name: &str, args: &Value) -> Result<Value,
             Some((title, artist, cover, plays, secs)) => json!({"title": title, "artist": artist, "cover": cover, "plays": plays, "secs": secs}),
             None => Value::Null,
         },
+        // ---------- Top Global (opcional; solo si el usuario se une) ----------
+        "rank_login" => {
+            let mut c = st.counter.lock().unwrap();
+            c.ensure_registered(&mut svc.cfg);
+            let (id, url, n) = (c.anon_id(&mut svc.cfg), c.url.clone(), Counter::nonce());
+            drop(c);
+            drop(svc);
+            let _ = tauri_plugin_opener::open_url(format!("{url}/auth/start?uid={id}&n={n}"), None::<&str>);
+            json!({"nonce": n})
+        }
+        "rank_status" => {
+            let n = arg(args, 0).as_str().unwrap_or("").to_string();
+            let c = st.counter.lock().unwrap();
+            let r = c.rank_call(&format!("/auth/status?n={}", n.chars().filter(|c| c.is_ascii_hexdigit()).collect::<String>()), None);
+            drop(c);
+            match r {
+                Some(r) if r["done"].as_bool().unwrap_or(false) && r["err"].as_str().unwrap_or("").is_empty() => {
+                    svc.cfg.update(&json!({"rankJoined": true, "rankAnon": false, "rankName": r["name"], "rankAvatar": r["avatar"]}));
+                    json!({"done": true, "ok": true, "name": r["name"], "avatar": r["avatar"]})
+                }
+                Some(r) if r["done"].as_bool().unwrap_or(false) => json!({"done": true, "ok": false, "err": r["err"]}),
+                Some(r) => json!({"done": false, "gone": r["gone"]}),
+                None => json!({"done": false, "offline": true}),
+            }
+        }
+        "rank_join_anon" => {
+            let mut c = st.counter.lock().unwrap();
+            c.ensure_registered(&mut svc.cfg);
+            let id = c.anon_id(&mut svc.cfg);
+            let r = c.rank_call("/rank/join", Some(json!({"id": id})));
+            drop(c);
+            if r.as_ref().map(|r| r["ok"].as_bool().unwrap_or(false)).unwrap_or(false) {
+                svc.cfg.update(&json!({"rankJoined": true, "rankAnon": true, "rankName": "", "rankAvatar": ""}));
+                json!({"ok": true})
+            } else {
+                json!({"ok": false})
+            }
+        }
+        "rank_set" => {
+            let action = arg(args, 0).as_str().unwrap_or("").to_string();
+            let mut c = st.counter.lock().unwrap();
+            let id = c.anon_id(&mut svc.cfg);
+            let r = c.rank_call("/rank/me", Some(json!({"id": id, "action": action})));
+            drop(c);
+            if r.as_ref().map(|r| r["ok"].as_bool().unwrap_or(false)).unwrap_or(false) {
+                match action.as_str() {
+                    "leave" => svc.cfg.update(&json!({"rankJoined": false, "rankAnon": false, "rankName": "", "rankAvatar": ""})),
+                    "anon" => svc.cfg.update(&json!({"rankAnon": true})),
+                    _ => svc.cfg.update(&json!({"rankAnon": false})),
+                };
+                json!({"ok": true, "config": svc.cfg.all()})
+            } else {
+                json!({"ok": false})
+            }
+        }
+        "rank_get" => {
+            let range = arg(args, 0).as_str().filter(|r| ["week", "month", "total"].contains(r)).unwrap_or("week").to_string();
+            let joined = svc.cfg.get("rankJoined").and_then(|v| v.as_bool()).unwrap_or(false);
+            let mut c = st.counter.lock().unwrap();
+            let id = if joined { c.anon_id(&mut svc.cfg) } else { String::new() };
+            let r = c.rank_call(&format!("/rank?range={range}&id={id}"), None);
+            drop(c);
+            drop(svc);
+            r.unwrap_or(Value::Null)
+        }
         "get_streak" => streak(&svc),
         "clear_game_stats" => {
             svc.clear_game_stats();
@@ -543,6 +608,9 @@ fn run_service(st: Shared, need_refresh: bool) {
             let code = s.rt.get("code").and_then(|c| c.as_str()).unwrap_or("").to_string();
             let on = s.cfg.get("enabled").and_then(|v| v.as_bool()).unwrap_or(true);
             let sm = s.streak_summary();
+            if s.cfg.get("rankJoined").and_then(|v| v.as_bool()).unwrap_or(false) && s.cfg.get("rankStreak").and_then(|v| v.as_i64()) != Some(sm.current as i64) {
+                s.cfg.update(&json!({"rankStreak": sm.current as i64}));
+            }
             let evs = notifier.check(&mut s.cfg, &code, on, sm.current as i64, sm.best as i64);
             for ev in evs {
                 play(&s.cfg, ev);

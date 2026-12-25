@@ -69,6 +69,28 @@ impl Counter {
         Some(Counts { minutes: g("minutes"), hours: g("hours"), people: g("people") })
     }
 
+    /// Top Global: llamada JSON al worker (GET si no hay cuerpo). None = sin conexión o error.
+    pub fn rank_call(&self, path: &str, body: Option<Value>) -> Option<Value> {
+        let url = format!("{}{}", self.url, path);
+        let ua = format!("FreePresence/{}", self.version);
+        let mut resp = match body {
+            Some(b) => self.agent.post(&url).header("User-Agent", &ua).send_json(b).ok()?,
+            None => self.agent.get(&url).header("User-Agent", &ua).call().ok()?,
+        };
+        resp.body_mut().read_json().ok()
+    }
+
+    pub fn nonce() -> String {
+        uuid::Uuid::new_v4().simple().to_string()
+    }
+
+    /// Registra esta instalación en el contador (hace falta antes de unirse al ranking).
+    pub fn ensure_registered(&mut self, cfg: &mut Config) {
+        cfg.update(&json!({"onlineCounter": true}));
+        let id = self.anon_id(cfg);
+        let _ = self.call("/hours", Some(json!({"id": id, "v": self.version, "m": 1})));
+    }
+
     /// Envía los minutos pendientes; devuelve los contadores o None.
     pub fn flush(&mut self, cfg: &mut Config) -> Option<Counts> {
         if !self.enabled(cfg) {
@@ -79,7 +101,11 @@ impl Counter {
             return None;
         }
         let id = self.anon_id(cfg);
-        let res = self.call("/hours", Some(json!({"id": id, "v": self.version, "m": pending})))?;
+        let mut body = json!({"id": id, "v": self.version, "m": pending});
+        if cfg.get("rankJoined").and_then(|v| v.as_bool()).unwrap_or(false) {
+            body["s"] = json!(cfg.get("rankStreak").and_then(|v| v.as_i64()).unwrap_or(0));   // racha, solo si te uniste al Top Global
+        }
+        let res = self.call("/hours", Some(body))?;
         let rest = (Self::pending(cfg) - pending).max(0);
         cfg.update(&json!({"pendingMinutes": rest}));
         self.last = Some((res, Instant::now()));

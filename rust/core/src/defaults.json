@@ -115,6 +115,11 @@
   "gameSummary": true,
   "onlineCounter": true,
   "myMinutes": 0,
+  "rankJoined": false,
+  "rankAnon": false,
+  "rankName": "",
+  "rankAvatar": "",
+  "rankStreak": 0,
   "anonId": "",
   "pendingMinutes": 0
 }
