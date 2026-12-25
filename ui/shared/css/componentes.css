@@ -30,5 +30,5 @@ main{flex:1;overflow:auto;padding:24px 28px 70px}
 @keyframes float{50%{transform:translateY(-6px)}}
 .hero h2{font-size:20px}.hero p{color:var(--mut);margin-top:4px}
 .dot{display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:7px;background:var(--mut)}.dot.ok{background:var(--ok)}.dot.bad{background:var(--bad)}.dot.warn{background:#e0b25f}
-.kv{display:grid;grid-template-columns:130px 1fr;gap:8px 12px;font-size:13px}.kv span:nth-child(odd){color:var(--mut)}
+.kv{display:grid;grid-template-columns:130px minmax(0,1fr);gap:8px 12px;font-size:13px}.kv span:nth-child(odd){color:var(--mut)}.kv span:nth-child(even){min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .vars{width:100%;border-collapse:collapse;font-size:12.5px}.vars td{padding:6px 8px;border-top:1px solid var(--line)}.vars td:first-child{font-family:Consolas,monospace;color:var(--info);white-space:nowrap}.vars td:last-child{color:var(--mut)}
