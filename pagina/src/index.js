@@ -19,6 +19,12 @@ const DESCARGAS_ACTIVAS = true;
 // Al publicar una version nueva, anadirla aqui arriba y redesplegar.
 const FALLBACK_RELEASES = [
   {
+    version: "2.0.0",
+    date: "2026-12-25T03:30:00Z",
+    es: ["Nuevo: FreePresence ahora está hecha en Rust: usa de 20 a 37 MB de memoria (antes 180 a 500 MB) y un instalador de 7 MB (antes 25 MB)", "Nuevo: al actualizar y reabrir, un aviso de 10 segundos (una sola vez) muestra lo que mejoró", "Mejora: menos CPU en reposo", "Arreglo: la vista previa del Inicio muestra ejemplos cuando no hay nada que mostrar", "Arreglo: el cuadro de Minutos Totales Globales vuelve a mostrar su texto"],
+    en: ["New: FreePresence is now built in Rust: it uses 20 to 37 MB of memory (was 180 to 500 MB) and a 7 MB installer (was 25 MB)", "New: after updating and reopening, a 10-second notice (shown once) explains what got better", "Improved: less idle CPU", "Fix: the Home preview shows examples when there is nothing to show", "Fix: the Global Total Minutes box shows its label again"],
+  },
+  {
     version: "1.9.0",
     date: "2026-12-24T18:39:00Z",
     es: ["⚠ FreePresence se seguirá optimizando en las próximas actualizaciones", "Nueva pestaña «Letras»: la letra de la canción sincronizada (LRCLIB), con la línea actual resaltada, la portada y una barra de progreso", "El fondo de Letras toma los colores de la portada y cambia suave con cada canción", "Opción para mostrar la línea que suena en tu presence de Discord, además de «Solo letras sincronizadas» y «Letra grande (modo cine)»", "Al encender el PC, la app se abre con un saludo (puedes volver a iniciarla oculta en Ajustes)", "Mucha menos CPU con la ventana abierta (~1 % en casi todas las pestañas), y las pestañas que no usas se duermen a los 15 s", "El menú de pestañas cabe en una sola línea", "Arreglado: ya no salen las comas «,,,,,,,» arriba a la izquierda"],
