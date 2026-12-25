@@ -279,8 +279,24 @@ fn call(app: &AppHandle, st: &Shared, name: &str, args: &Value) -> Result<Value,
             svc.clear_game_stats();
             game_stats(&mut svc, None)
         }
-        "get_game_names" => json!(svc.game_names().into_iter().map(|(n, i)| json!({"name": n, "icon": i})).collect::<Vec<_>>()),
-        "get_usage" => svc.usage_summary(arg(args, 0).as_str()),
+        "get_game_names" => {
+            let dir = svc.stats.icons_dir().cloned();
+            json!(svc.game_names().into_iter().map(|(n, i)| json!({"name": n, "icon": data_url(dir.as_deref(), &i)})).collect::<Vec<_>>())
+        }
+        "get_usage" => {
+            // el resumen trae solo nombres de archivo: aquí se pasan a data: URL para que la interfaz los muestre
+            let mut u = svc.usage_summary(arg(args, 0).as_str());
+            let (gd, md) = (svc.stats.icons_dir().cloned(), svc.music.art_dir().cloned());
+            for (key, field, dir) in [("games", "icon", gd), ("artists", "img", md)] {
+                if let Some(list) = u.get_mut(key).and_then(|v| v.as_array_mut()) {
+                    for it in list {
+                        let n = it[field].as_str().unwrap_or("").to_string();
+                        it[field] = json!(data_url(dir.as_deref(), &n));
+                    }
+                }
+            }
+            u
+        }
         "open_url" => {
             if let Some(u) = arg(args, 0).as_str().filter(|u| u.starts_with("https://") || u.starts_with("http://")) {
                 let _ = tauri_plugin_opener::open_url(u, None::<&str>);
@@ -422,8 +438,9 @@ fn open_window(app: &AppHandle) {
     }
     let _ = WebviewWindowBuilder::new(app, "main", WebviewUrl::App("index.html".into()))
         .title("FreePresence")
-        .inner_size(1200.0, 760.0)
-        .min_inner_size(960.0, 620.0)
+        .inner_size(1120.0, 740.0)
+        .resizable(false)
+        .maximizable(false)
         .initialization_script(include_str!("shim.js"))
         .build();
 }
