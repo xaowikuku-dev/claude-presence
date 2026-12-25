@@ -86,3 +86,22 @@ pub fn export_zip(data_dir: &str, dest: &str, version: &str, now: i64) -> std::i
         Ok(names)
     }
 }
+
+/// Escribe los archivos ya validados. Antes guarda lo que había en backups/antes-de-importar-<fecha>/.
+pub fn apply_import(data_dir: &str, files: &[(String, Vec<u8>)]) -> std::io::Result<Vec<String>> {
+    let dir = std::path::Path::new(data_dir);
+    let old = dir.join("backups").join(format!("antes-de-importar-{}", chrono::Local::now().format("%Y%m%d-%H%M%S")));
+    let mut done = vec![];
+    for (n, raw) in files {
+        let cur = dir.join(n);
+        if cur.is_file() {
+            std::fs::create_dir_all(&old)?;
+            std::fs::copy(&cur, old.join(n))?;
+        }
+        let tmp = cur.with_extension("tmp");
+        std::fs::write(&tmp, raw)?;
+        std::fs::rename(&tmp, &cur)?;
+        done.push(n.clone());
+    }
+    Ok(done)
+}

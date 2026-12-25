@@ -50,7 +50,8 @@ fn build_service() -> (Service, bool) {
         visible_pids: Box::new(|| Some(winsys::visible_windows().into_iter().map(|w| w.0).collect())),
         battery: Box::new(|| None),
     };
-    let svc = Service::new(cfg, Detector::from_process_env(), games, GameStats::new(Some(&d)), MusicStats::new(Some(&d)), Streak::new(Some(&d), 900.0), Box::new(fp_core::discord::DiscordRpc::new()), hooks);
+    let mut svc = Service::new(cfg, Detector::from_process_env(), games, GameStats::new(Some(&d)), MusicStats::new(Some(&d)), Streak::new(Some(&d), 900.0), Box::new(fp_core::discord::DiscordRpc::new()), hooks);
+    svc.lyrics = Some(fp_core::lyrics::Lyrics::new(dir.join("lyrics")));
     (svc, need_refresh)
 }
 
@@ -80,7 +81,8 @@ fn rows(list: &[fp_core::gamestats::Row], dir: Option<&std::path::Path>) -> Valu
 fn game_stats(svc: &mut Service, rng: Option<&str>) -> Value {
     let s = svc.game_stats(rng);
     let dir = svc.stats.icons_dir().cloned();
-    json!({"recent": rows(&s.recent, dir.as_deref()), "top": rows(&s.top, dir.as_deref()), "total": s.total, "count": s.count, "range": s.range})
+    let (steam, with_steam) = (svc.cfg.get("steamConnected").and_then(|v| v.as_bool()).unwrap_or(false), svc.game_total_steam());
+    json!({"recent": rows(&s.recent, dir.as_deref()), "top": rows(&s.top, dir.as_deref()), "total": s.total, "count": s.count, "range": s.range, "steam": steam, "withSteam": with_steam})
 }
 
 fn music_stats(svc: &mut Service, rng: Option<&str>) -> Value {
@@ -97,6 +99,20 @@ fn streak(svc: &Service) -> Value {
     let s = svc.streak_summary();
     json!({"current": s.current, "best": s.best, "todayDone": s.today_done, "todaySeconds": s.today_seconds, "minSeconds": s.min_seconds,
            "week": s.week.iter().map(|w| json!({"day": w.day, "on": w.on, "today": w.today, "future": w.future})).collect::<Vec<_>>()})
+}
+
+fn chrono_day() -> String {
+    // AAAA-MM-DD en hora local, sin traer otra librería a la app
+    let t = now() as i64;
+    let tm = fp_core::config::local_day(t);
+    tm
+}
+
+/// «data:image/png;base64,…» -> bytes del PNG.
+fn png_bytes(v: &Value) -> Option<Vec<u8>> {
+    let s = v.as_str()?;
+    let b64 = s.strip_prefix("data:image/png;base64,")?;
+    base64::engine::general_purpose::STANDARD.decode(b64).ok().filter(|b| b.len() < 20 * 1024 * 1024)
 }
 
 fn arg<'a>(args: &'a Value, i: usize) -> &'a Value {
@@ -158,9 +174,68 @@ fn call(app: &AppHandle, st: &Shared, name: &str, args: &Value) -> Result<Value,
             svc.refresh();
             json!(on)
         }
-        "test_sound" => json!(true),
+        "test_sound" => {
+            play(&svc.cfg, arg(args, 0).as_str().filter(|e| ["update", "unlock", "streak", "disconnect", "connect", "on", "off"].contains(e)).unwrap_or("unlock"));
+            json!(true)
+        }
         "preview" => svc.preview(arg(args, 0)),
-        "diagnostics" => json!(format!("FreePresence {VERSION}\nestado: {}\n", svc.rt.get("code").and_then(|c| c.as_str()).unwrap_or("?"))),
+        "diagnostics" => json!(svc.diagnostics(VERSION)),
+        "export_backup" => {
+            use tauri_plugin_dialog::DialogExt;
+            let name = format!("FreePresence-copia-{}.zip", chrono_day());
+            let Some(dest) = app.dialog().file().add_filter("Zip", &["zip"]).set_file_name(name).blocking_save_file() else { return Ok(json!({"ok": false, "cancelled": true})) };
+            let mut dest = dest.to_string();
+            if !dest.to_lowercase().ends_with(".zip") {
+                dest.push_str(".zip");
+            }
+            svc.flush_data();
+            match fp_core::backup::export_zip(&fp_core::config::data_dir().to_string_lossy(), &dest, VERSION, now() as i64) {
+                Ok(names) if names.is_empty() => json!({"ok": false, "error": "nodata", "files": []}),
+                Ok(names) => json!({"ok": true, "files": names, "error": ""}),
+                Err(e) => json!({"ok": false, "error": e.to_string(), "files": []}),
+            }
+        }
+        "import_backup" => {
+            use tauri_plugin_dialog::DialogExt;
+            let Some(src) = app.dialog().file().add_filter("Zip", &["zip"]).blocking_pick_file() else { return Ok(json!({"ok": false, "cancelled": true})) };
+            let files = match fp_core::backup::read_zip(&src.to_string()) {
+                Ok(f) => f,
+                Err(e) => return Ok(json!({"ok": false, "error": e})),
+            };
+            let dir = fp_core::config::data_dir().to_string_lossy().to_string();
+            let keep: Vec<(&str, Value)> = ["anonId", "pendingMinutes"].iter().map(|k| (*k, svc.cfg.get(k).cloned().unwrap_or(Value::Null))).collect();
+            svc.flush_data();
+            let done = fp_core::backup::apply_import(&dir, &files).map_err(|e| e.to_string())?;
+            svc.reload_data(&dir);
+            let patch: serde_json::Map<String, Value> = keep.into_iter().filter(|(_, v)| !v.is_null()).map(|(k, v)| (k.to_string(), v)).collect();
+            svc.cfg.update(&Value::Object(patch));
+            let auto = svc.cfg.get("autostart").and_then(|v| v.as_bool()).unwrap_or(false);
+            set_autostart(app, auto);
+            svc.refresh();
+            json!({"ok": true, "files": done, "config": svc.cfg.all()})
+        }
+        "save_png" => {
+            use tauri_plugin_dialog::DialogExt;
+            let Some(raw) = png_bytes(arg(args, 0)) else { return Ok(json!({"ok": false, "error": "bad"})) };
+            let name: String = arg(args, 1).as_str().unwrap_or("FreePresence-resumen.png").chars().take(80).collect();
+            let Some(dest) = app.dialog().file().add_filter("PNG", &["png"]).set_file_name(name).blocking_save_file() else { return Ok(json!({"ok": false, "cancelled": true})) };
+            let mut dest = dest.to_string();
+            if !dest.to_lowercase().ends_with(".png") {
+                dest.push_str(".png");
+            }
+            match std::fs::write(dest, raw) {
+                Ok(()) => json!({"ok": true}),
+                Err(e) => json!({"ok": false, "error": e.to_string()}),
+            }
+        }
+        "copy_png" => {
+            let ok = png_bytes(arg(args, 0)).and_then(|raw| {
+                let img = tauri::image::Image::from_bytes(&raw).ok()?;
+                let data = arboard::ImageData { width: img.width() as usize, height: img.height() as usize, bytes: img.rgba().to_vec().into() };
+                arboard::Clipboard::new().ok()?.set_image(data).ok()
+            });
+            json!({"ok": ok.is_some()})
+        }
         "reset_config" => {
             let cfg = svc.cfg.reset();
             set_autostart(app, cfg.get("autostart").and_then(|v| v.as_bool()).unwrap_or(false));
@@ -174,8 +249,15 @@ fn call(app: &AppHandle, st: &Shared, name: &str, args: &Value) -> Result<Value,
         }
         "get_game_stats" => game_stats(&mut svc, arg(args, 0).as_str()),
         "get_music_stats" => music_stats(&mut svc, arg(args, 0).as_str()),
-        "get_lyrics" => json!({"has": false, "lines": [], "track": null}),
-        "release_lyrics" | "clear_lyrics" => json!(true),
+        "get_lyrics" => svc.lyrics_state(arg(args, 0).as_str().unwrap_or("")),
+        "release_lyrics" => {
+            svc.release_lyrics();
+            json!(true)
+        }
+        "clear_lyrics" => {
+            svc.clear_lyrics();
+            json!(true)
+        }
         "clear_music_stats" => {
             svc.clear_music_stats();
             music_stats(&mut svc, None)
@@ -202,6 +284,13 @@ fn call(app: &AppHandle, st: &Shared, name: &str, args: &Value) -> Result<Value,
             let mut r = fp_core::update::check(VERSION);
             let newer = r["ok"].as_bool().unwrap_or(false) && r["newer"].as_bool().unwrap_or(false);
             *st.update.lock().unwrap() = newer.then(|| r.clone());
+            if newer {
+                if let Ok(mut s) = st.svc.lock() {
+                    if fp_core::sounds::Notifier::default().update_available(&mut s.cfg, r["latest"].as_str().unwrap_or("")) {
+                        play(&s.cfg, "update");
+                    }
+                }
+            }
             if r["ok"].as_bool().unwrap_or(false) {
                 *st.update_checked.lock().unwrap() = true;
             }
@@ -335,6 +424,28 @@ fn quit(app: &AppHandle, st: &Shared) {
     app.exit(0);
 }
 
+// ---------- sonidos ----------
+fn sound_dir() -> std::path::PathBuf {
+    std::env::current_exe().ok().and_then(|e| e.parent().map(|p| p.join("sonidos"))).filter(|p| p.is_dir()).unwrap_or_else(|| std::path::PathBuf::from("sonidos"))
+}
+
+/// Reproduce un evento (con el volumen de la config) sin bloquear: en su propio hilo, uno a la vez.
+fn play(cfg: &Config, ev: &str) {
+    use windows::Win32::Media::Audio::{PlaySoundW, SND_MEMORY, SND_NODEFAULT};
+    let path = fp_core::sounds::wav_path(&sound_dir(), cfg, ev);
+    let vol = cfg.get("soundVolume").and_then(|v| v.as_i64()).unwrap_or(45);
+    static BUSY: Mutex<()> = Mutex::new(());
+    std::thread::spawn(move || {
+        let Ok(raw) = std::fs::read(&path) else { return };
+        let Ok(wav) = fp_core::wav::scaled_wav(&raw, vol) else { return };
+        let _guard = BUSY.lock();
+        unsafe {
+            let _ = PlaySoundW(windows::core::PCWSTR(wav.as_ptr() as *const u16), None, SND_MEMORY | SND_NODEFAULT);
+        }
+        std::thread::sleep(Duration::from_millis(150));
+    });
+}
+
 // ---------- el servicio en su hilo ----------
 fn run_service(st: Shared, need_refresh: bool) {
     if need_refresh {
@@ -346,6 +457,9 @@ fn run_service(st: Shared, need_refresh: bool) {
     let mut last_min = Instant::now();
     let mut flushed = Instant::now();
     let mut next = Instant::now();
+    let mut notifier = fp_core::sounds::Notifier::default();
+    let (tx, rx) = std::sync::mpsc::channel::<fp_core::fetch::Done>();
+    let mut last_snd = Instant::now();
     loop {
         if *st.quit.lock().unwrap() {
             return;
@@ -372,6 +486,30 @@ fn run_service(st: Shared, need_refresh: bool) {
             flushed = Instant::now();
             let mut c = st.counter.lock().unwrap();
             c.flush(&mut s.cfg);
+        }
+        while let Ok(d) = rx.try_recv() {
+            s.finish(d);
+        }
+        if !s.fetches.is_empty() {
+            let (icons, art) = (s.icons_dir().unwrap_or_default(), s.art_dir().unwrap_or_default());
+            for f in std::mem::take(&mut s.fetches) {
+                let (tx, icons, art) = (tx.clone(), icons.clone(), art.clone());
+                std::thread::spawn(move || {
+                    if let Some(d) = fp_core::fetch::run(&f, &icons, &art) {
+                        let _ = tx.send(d);
+                    }
+                });
+            }
+        }
+        if last_snd.elapsed() >= Duration::from_secs(5) {
+            last_snd = Instant::now();
+            let code = s.rt.get("code").and_then(|c| c.as_str()).unwrap_or("").to_string();
+            let on = s.cfg.get("enabled").and_then(|v| v.as_bool()).unwrap_or(true);
+            let sm = s.streak_summary();
+            let evs = notifier.check(&mut s.cfg, &code, on, sm.current as i64, sm.best as i64);
+            for ev in evs {
+                play(&s.cfg, ev);
+            }
         }
         if s.steam_auto_due() {
             s.steam_sync(false, false);

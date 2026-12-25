@@ -324,3 +324,9 @@ mod tests {
         let _ = std::fs::remove_dir_all(dir);
     }
 }
+
+/// AAAA-MM-DD en hora local.
+pub fn local_day(unix: i64) -> String {
+    use chrono::TimeZone;
+    chrono::Local.timestamp_opt(unix, 0).single().map(|d| d.format("%Y-%m-%d").to_string()).unwrap_or_default()
+}

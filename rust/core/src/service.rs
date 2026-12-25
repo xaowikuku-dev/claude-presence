@@ -62,6 +62,11 @@ pub struct Service {
     pub lyric_next: Option<f64>,
     pub wake: bool,
     had_game: bool,
+    /// Descargas pendientes (iconos y fotos); la app las ejecuta en hilos y avisa con `finish`.
+    pub fetches: Vec<crate::fetch::Fetch>,
+    /// Letras (si la app las activa).
+    pub lyrics: Option<crate::lyrics::Lyrics>,
+    ly_read: f64,
     snap: Vec<(u32, u32, String)>,
     /// Segundos tras los que la app debe llamar a `steam_sync(on_close=true)` (se acaba de cerrar un juego).
     pub steam_after: Option<f64>,
@@ -110,7 +115,7 @@ impl Service {
         }
         Service {
             cfg, detector, games, stats, music, streak, rpc, hooks, rt, perf: false, idle_ticks: 0, last_json: String::new(), sent: false, last_try: 0.0,
-            cur_source: String::new(), start_unix: now as i64, last_alive: None, song_ts: None, bat: (-1e9, None), lyric_next: None, wake: false, had_game: false, snap: Vec::new(), steam_after: None, steam_dir: None,
+            cur_source: String::new(), start_unix: now as i64, last_alive: None, song_ts: None, bat: (-1e9, None), lyric_next: None, wake: false, had_game: false, fetches: Vec::new(), lyrics: None, ly_read: 0.0, snap: Vec::new(), steam_after: None, steam_dir: None,
         }
     }
 
@@ -269,6 +274,99 @@ impl Service {
         true
     }
 
+    /// Letra en Discord: añade a la canción la línea que suena (solo música, sin juego ni Claude).
+    fn lyric_np(&mut self, cfg: &Value, np: Option<Value>, has_claude: bool, has_game: bool) -> Option<Value> {
+        self.lyric_next = None;
+        let Some(mut n) = np else { return None };
+        let Some(ly) = self.lyrics.clone() else { return Some(n) };
+        if has_game || has_claude || !b(cfg, "lyricsDiscord", false) || !b(cfg, "lyricsShow", true) {
+            return Some(n);
+        }
+        let Some(d) = ly.cached(s(&n, "title"), s(&n, "artist")).filter(|d| d["status"] == "synced") else { return Some(n) };
+        let pos = n.get("position").and_then(|p| p.as_f64());
+        let lines: Vec<(f64, String)> = d["lines"].as_array().map(|a| a.iter().filter_map(|x| Some((x.get(0)?.as_f64()?, x.get(1)?.as_str()?.to_string()))).collect()).unwrap_or_default();
+        self.lyric_next = crate::lyrics::next_change(&lines, pos);
+        let line = ly.current_line(s(&n, "title"), s(&n, "artist"), pos);
+        if !line.is_empty() {
+            n["lyric"] = json!(line);
+        }
+        Some(n)
+    }
+
+    pub fn release_lyrics(&self) {
+        if let Some(l) = &self.lyrics {
+            l.release();
+        }
+    }
+
+    pub fn clear_lyrics(&self) {
+        if let Some(l) = &self.lyrics {
+            l.clear();
+        }
+    }
+
+    /// Pestaña Letras: canción, posición, letra y colores de la portada.
+    pub fn lyrics_state(&mut self, have: &str) -> Value {
+        let cfg = self.cfg.all();
+        let Some(ly) = self.lyrics.clone() else { return json!({"state": "off", "saved": 0, "source": "LRCLIB"}) };
+        let out = json!({"saved": ly.saved_count(), "source": "LRCLIB"});
+        let with = |extra: Value| {
+            let mut o = out.clone();
+            for (k, v) in extra.as_object().unwrap() {
+                o[k] = v.clone();
+            }
+            o
+        };
+        if !b(&cfg, "lyricsShow", true) {
+            return with(json!({"state": "off"}));
+        }
+        let now = (self.hooks.now)();
+        let g = |k: &str| self.rt.get(k).cloned().unwrap_or(Value::Null);
+        let (mut np, mut at, game) = (g("music"), g("musicAt").as_f64().unwrap_or(now), g("gameNow"));
+        let (mut cover, logo) = (g("cover").as_str().unwrap_or("").to_string(), g("logo").as_str().unwrap_or("").to_string());
+        if !game.is_null() {
+            return with(json!({"state": "game", "game": s(&game, "name")}));
+        }
+        if !np.is_null() && !self.perf && now - self.ly_read >= 3.0 {
+            self.ly_read = now;
+            if let Some(fresh) = (self.hooks.media)(s(&cfg, "musicOnly"), cfg.get("musicApps")) {
+                if s(&fresh, "title") == s(&np, "title") {
+                    np = fresh.clone();
+                    at = now;
+                    self.rt.insert("music".into(), fresh);
+                    self.rt.insert("musicAt".into(), json!(now));
+                }
+            }
+        }
+        if np.is_null() || s(&np, "title").is_empty() {
+            return with(json!({"state": "idle"}));
+        }
+        let mut pos = np.get("position").and_then(|p| p.as_f64());
+        if let Some(p) = pos {
+            pos = Some((np.get("duration").and_then(|d| d.as_f64()).filter(|d| *d != 0.0).unwrap_or(p)).min(p + (now - at).max(0.0)));
+        }
+        let dur = np.get("duration").and_then(|d| d.as_f64()).unwrap_or(0.0);
+        let d = ly.get(s(&np, "title"), s(&np, "artist"), s(&np, "album"), dur);
+        let mut status = d["status"].as_str().unwrap_or("none").to_string();
+        if status == "plain" && b(&cfg, "lyricsSyncedOnly", false) {
+            status = "plain_hidden".into();
+        }
+        let key = format!("{}:{}", crate::lyrics::key(s(&np, "title"), s(&np, "artist")), status);
+        if cover.is_empty() && b(&cfg, "freeCovers", true) {
+            cover = self.games.cover(s(&np, "title"), s(&np, "artist"));
+        }
+        let platform = np.get("platform").and_then(|p| p.as_str()).filter(|p| !p.is_empty()).unwrap_or("other").to_string();
+        let lyric_now = ly.current_line(s(&np, "title"), s(&np, "artist"), pos);
+        let mut res = with(json!({"state": "ok", "title": s(&np, "title"), "artist": s(&np, "artist"), "album": s(&np, "album"), "platform": platform,
+            "cover": cover, "logo": logo, "position": pos, "duration": dur, "status": status, "key": key, "palette": ly.palette(&cover),
+            "discord": b(&cfg, "lyricsDiscord", false), "lyricNow": lyric_now}));
+        if key != have {
+            res["lines"] = if status == "synced" { d["lines"].clone() } else { json!([]) };
+            res["plain"] = if status == "plain" { d["plain"].clone() } else { json!("") };
+        }
+        res
+    }
+
     /// Imagen de la capa Música en el panel «Conexiones»: portada o, si no hay, logo del reproductor.
     fn music_img(&mut self, np: Option<&Value>, cfg: &Value) -> String {
         let Some(n) = np.filter(|n| !s(n, "title").is_empty()) else { return String::new() };
@@ -276,7 +374,7 @@ impl Service {
         if url.is_empty() { self.games.player_logo(s(n, "platform")) } else { url }
     }
 
-    fn game_total_steam(&self) -> bool {
+    pub fn game_total_steam(&self) -> bool {
         b(&self.cfg.all(), "showGameTotal", false) && b(&self.cfg.all(), "steamConnected", false)
     }
 
@@ -364,7 +462,9 @@ impl Service {
         self.steam_on_close(game_raw.is_some());
         let game_raw_v = game_raw.as_ref().map(|g| json!({"id": g.id, "name": g.name, "icon": g.icon, "start": g.start, "exe": g.exe}));
         let obs = game_raw.as_ref().map(|g| (g.name.clone(), g.icon.clone()));
-        let _ = self.stats.observe(obs.as_ref().map(|(n, i)| (n.as_str(), i.as_str())), now);
+        if let Some((key, url)) = self.stats.observe(obs.as_ref().map(|(n, i)| (n.as_str(), i.as_str())), now) {
+            self.fetches.push(crate::fetch::Fetch::Icon { key, url });
+        }
         let name = game_raw.as_ref().map(|g| g.name.clone()).unwrap_or_default();
         let (mut ly, mut li) = (self.rt.get("layers").cloned().unwrap_or(json!({})), self.rt.get("layerImg").cloned().unwrap_or(json!({})));
         ly["game"] = if name.is_empty() { Value::Null } else { json!(name) };
@@ -416,6 +516,7 @@ impl Service {
         }
         let total = game.as_ref().filter(|g| !b(g, "anon", false)).map(|g| self.stats.total_seconds(s(g, "name"), self.game_total_steam()) as f64);
         let np_send = self.stamp(np.clone(), now);
+        let np_send = self.lyric_np(cfg, np_send, st.is_some(), game.is_some());
         let (act, mood) = build_free_activity(det.as_ref(), cfg, np_send.as_ref(), game.as_ref(), &cover, self.start_unix, now, &logo, total);
         let Some(act) = act else {
             self.clear_presence("nothing", false);
@@ -535,7 +636,27 @@ impl Service {
             self.cfg.update(&json!({"musicRange": r}));
         }
         let r = self.cfg.get("musicRange").and_then(|v| v.as_str()).unwrap_or("week").to_string();
-        self.music.summary(&r, 8, 8, (self.hooks.now)())
+        let (sum, art) = self.music.summary(&r, 8, 8, (self.hooks.now)());
+        for (key, name) in art {
+            self.fetches.push(crate::fetch::Fetch::Art { key, name });
+        }
+        (sum, vec![])
+    }
+
+    /// Una descarga terminó.
+    pub fn finish(&mut self, d: crate::fetch::Done) {
+        match d {
+            crate::fetch::Done::Icon { key, file } => self.stats.set_icon(&key, &file),
+            crate::fetch::Done::Art { key, file } => self.music.set_art(&key, &file),
+        }
+    }
+
+    pub fn icons_dir(&self) -> Option<std::path::PathBuf> {
+        self.stats.icons_dir().cloned()
+    }
+
+    pub fn art_dir(&self) -> Option<std::path::PathBuf> {
+        self.music.art_dir().cloned()
     }
 
     /// Estadísticas de uso (Avanzado); el filtro se recuerda.
@@ -559,6 +680,67 @@ impl Service {
 
     pub fn clear_music_stats(&mut self) {
         self.music.clear();
+    }
+
+    /// Guarda ya los historiales en disco (antes de exportar o importar una copia de seguridad).
+    pub fn flush_data(&mut self) {
+        let now = (self.hooks.now)();
+        self.stats.close(now);
+        self.music.close(now);
+        self.streak.close(now);
+    }
+
+    /// Vuelve a leer los historiales del disco (tras importar una copia).
+    pub fn reload_data(&mut self, dir: &str) {
+        self.stats = GameStats::new(Some(dir));
+        self.music = MusicStats::new(Some(dir));
+        self.streak = Streak::new(Some(dir), 900.0);
+        self.cfg.reload();
+    }
+
+    /// Texto de diagnóstico: qué ve la app ahora mismo.
+    pub fn diagnostics(&mut self, version: &str) -> String {
+        let cfg = self.cfg.all();
+        let en = self.cfg.lang() == "en";
+        let l = |es: &'static str, e: &'static str| if en { e } else { es };
+        let now = (self.hooks.now)();
+        let ps = self.process_state(&cfg);
+        let mut out: Vec<String> = vec![];
+        out.push(format!("FreePresence v{version} · {}  {}", l("diagnóstico", "diagnostics"), chrono::Local::now().format("%Y-%m-%d %H:%M:%S")));
+        out.push(format!("{} {} · {} {}", l("Revisión cada", "Check every"), cfg.get("updateSeconds").unwrap_or(&Value::Null), l("no molestar", "do not disturb"), if b(&cfg, "dndEnabled", false) { format!("{}–{}", s(&cfg, "dndFrom"), s(&cfg, "dndTo")) } else { l("no", "off").to_string() }));
+        out.push(String::new());
+        out.push(format!("{}: {}", l("Presencia activada", "Presence enabled"), b(&cfg, "enabled", true)));
+        out.push(format!("{}: {}  {}", l("Discord conectado", "Discord connected"), self.rpc.connected(), self.rpc.user()));
+        out.push(format!("{}: {}", l("Application ID en uso", "Application ID in use"), self.cfg.client_id()));
+        out.push(String::new());
+        out.push(format!("Claude Desktop: {}   Claude Code: {}   claude.ai: {}", ps.desktop, ps.cli, ps.web));
+        out.push(l("Procesos 'claude':", "'claude' processes:").to_string());
+        if ps.claude_procs.is_empty() {
+            out.push(format!("  {}", l("(ninguno)", "(none)")));
+        }
+        for (n, pid, path) in &ps.claude_procs {
+            out.push(format!("  {n} (PID {pid})  {}", if path.is_empty() { l("(sin acceso a la ruta)", "(path not accessible)") } else { path }));
+        }
+        out.push(String::new());
+        out.push(l("Carpetas de transcripts:", "Transcript folders:").to_string());
+        for (root, src) in crate::detect::transcript_roots(&cfg, &std::env::vars().collect()) {
+            out.push(format!("  [{src}] {root}  {}={}", l("existe", "exists"), std::path::Path::new(&root).is_dir()));
+        }
+        let mut items = self.detector.recent_transcripts(&cfg, now - 6.0 * 3600.0);
+        out.push(format!("{}: {}", l("Archivos modificados en las últimas 6 h", "Files modified in the last 6 h"), items.len()));
+        items.sort_by(|a, b| b.1.partial_cmp(&a.1).unwrap_or(std::cmp::Ordering::Equal));
+        for (path, mt, src, _) in items.iter().take(5) {
+            out.push(format!("  {} s {}  [{src}]  {path}", (now - mt) as i64, l("atrás", "ago")));
+        }
+        out.push(String::new());
+        let np = if b(&cfg, "showMusic", false) { (self.hooks.media)(s(&cfg, "musicOnly"), cfg.get("musicApps")) } else { None };
+        out.push(format!("{}{}", l("Música: ", "Music: "), np.map(|n| format!("{} - {}  [{}]", s(&n, "title"), s(&n, "artist"), s(&n, "platform"))).unwrap_or_else(|| l("nada sonando", "nothing playing").to_string())));
+        out.push(String::new());
+        let ps2 = ps.clone();
+        let items = self.detector.recent_transcripts(&cfg, now - 6.0 * 3600.0);
+        let st = self.detector.state_from(&cfg, now, &ps2, &items);
+        out.push(format!("{}{}", l("Resultado: ", "Result: "), st.map(|c| c.as_value().to_string()).unwrap_or_else(|| l("no se detectó Claude", "Claude not detected").to_string())));
+        out.join("\n")
     }
 
     // ---------- horas de Steam ----------

@@ -25,7 +25,7 @@ impl Counter {
         let url = url.map(|u| u.to_string()).or_else(|| std::env::var("CLAUDEPRESENCE_COUNTER").ok().filter(|u| !u.is_empty())).unwrap_or(DEFAULT_URL.into());
         let cfg = ureq::Agent::config_builder()
             .timeout_global(Some(Duration::from_secs(6)))
-            .tls_config(ureq::tls::TlsConfig::builder().provider(ureq::tls::TlsProvider::NativeTls).build())
+            .tls_config(ureq::tls::TlsConfig::builder().provider(ureq::tls::TlsProvider::NativeTls).root_certs(ureq::tls::RootCerts::PlatformVerifier).build())
             .build();
         Counter { url: url.trim_end_matches('/').to_string(), version: version.to_string(), last: None, agent: cfg.into() }
     }

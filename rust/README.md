@@ -28,3 +28,12 @@ pip install --force-reinstall (Get-ChildItem target\wheels\*.whl | Sort-Object L
 Lógica pura en Rust (sin Python): `steam.rs` (Steam y Epic), `lrc.rs` (letras), `wav.rs` (volumen), `backup.rs` (zip).
 Los archivos de `src/` (steam, audio_text, backup) son solo envoltorios PyO3 de estas funciones. La parte 4 (Tauri) usará `fp_core` directamente.
 Las piezas con estado que faltan (config, racha, estadísticas, uso, contador) se escriben aquí, directamente en el núcleo.
+
+## App nueva (Tauri) — `rust/app`
+FreePresence 2.x sin Python: ventana WebView2 con la misma interfaz (`ui/`), bandeja, servicio, actualizaciones, sonidos,
+copia de seguridad y letras, todo sobre `fp_core`. `ui/` va dentro del .exe y un puente (`app/src/shim.js`) hace que
+`window.pywebview.api.X(...)` llame a `api_call` en Rust.
+- Compilar el instalador: `powershell -ExecutionPolicy Bypass -File instalador\build_instalador.ps1` (deja `build\installer\FreePresence-Setup-<versión>.exe`).
+- La versión está en `rust/app/Cargo.toml`. El instalador conserva AppId, `FreePresence.exe` y el nombre `FreePresence-Setup-*.exe`, así la 1.9.0 se actualiza sola.
+- La versión de Python sigue en `instalador\build_instalador_python.ps1`.
+- Probar sin tocar tus datos: `$env:CLAUDEPRESENCE_DATA="C:\ruta\copia"` antes de abrir el .exe.
