@@ -84,6 +84,7 @@ pub fn summary(streak: &Streak, stats: &GameStats, music: &mut MusicStats, rng: 
     json!({
         "range": rng, "start": dk(start), "end": dk(today), "presenceSeconds": total, "prevSeconds": prev,
         "series": ser, "peak": peak,
+        "calendar": (0..371).filter_map(|i| { let d = today - Duration::days(i); by_day.get(&dk(d)).filter(|v| **v > 0.0).map(|v| (dk(d), json!(*v as i64))) }).collect::<serde_json::Map<String, Value>>(),
         "games": g.top.iter().map(|x| json!({"name": x.name, "seconds": x.period_seconds, "sessions": x.sessions, "icon": x.icon})).collect::<Vec<_>>(),
         "gamesTotal": g.total, "gamesCount": g.count,
         "artists": m.artists.iter().map(|a| json!({"name": a.name, "plays": a.plays, "seconds": a.seconds, "img": a.img})).collect::<Vec<_>>(),
