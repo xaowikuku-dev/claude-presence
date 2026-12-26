@@ -19,6 +19,12 @@ const DESCARGAS_ACTIVAS = true;
 // Al publicar una version nueva, anadirla aqui arriba y redesplegar.
 const FALLBACK_RELEASES = [
   {
+    version: "2.0.3",
+    date: "2026-12-26T03:00:00Z",
+    es: ["Seguridad: al iniciar sesión con Discord, la app muestra un código de 6 cifras que se escribe en la web; así nadie puede vincular tu cuenta con un enlace ajeno", "Seguridad: el Top Global limita instalaciones y peticiones por IP, acepta solo minutos posibles y calcula la racha en el servidor", "Privacidad: el texto explica que canción y artista se buscan en LRCLIB, iTunes y Deezer, y «Borrar mis datos» borra también tus minutos de por vida"],
+    en: ["Security: when signing in with Discord, the app shows a 6-digit code you type on the web, so nobody can link your account with someone else's link", "Security: the Global Top limits installs and requests per IP, accepts only possible minutes and computes the streak on the server", "Privacy: the text explains that song and artist are looked up on LRCLIB, iTunes and Deezer, and \"Delete my data\" also deletes your lifetime minutes"],
+  },
+  {
     version: "2.0.2",
     date: "2026-12-26T02:00:00Z",
     es: ["Nuevo: Top Global (opcional): entra con Discord o como anónimo y compite por minutos, con ranking de semana, mes y total. Ves tu puesto con una flecha si subiste o bajaste y cuántos minutos te faltan para el siguiente. Al salir se conservan tus minutos y tu racha", "Nuevo: el cuadro de Minutos Totales Globales ahora se despliega con tus minutos, tu porcentaje del total, el total de todos y las instalaciones. Tus minutos los guarda el servidor", "Nuevo: calendario de actividad en Avanzado", "Nuevo: resumen de la sesión al cerrar un juego", "Nuevo: hitos de 10, 50 y 100 horas por juego", "Nuevo: aviso automático cuando hay una versión nueva (revisa cada 30 minutos) y pantalla de «Buscando actualizaciones» al pulsar la versión", "Nuevo: recorrido corto de lo nuevo la primera vez que abres la app tras actualizar", "Mejora: en la vista previa los textos largos pasan a una segunda línea y en «Qué se muestra ahora» se cortan con «…»", "Arreglo: los iconos de los juegos se ven en Avanzado y la ventana vuelve a tener tamaño fijo", "Cambio: se quita «Canción del día»"],
