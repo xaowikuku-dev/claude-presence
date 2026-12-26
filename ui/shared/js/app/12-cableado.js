@@ -15,7 +15,7 @@ function wire(){wireGames();
    const v=$("#sndVol");if(v)v.addEventListener("change",()=>setTimeout(()=>api&&api.test_sound("on"),450))}  /* al soltar el volumen, suena una muestra */
   $("#oMotion").onclick=e=>e.target.dataset.v&&setUi({motion:e.target.dataset.v});
   $("#btnHelp").onclick=tutStart;$("#btnTut").onclick=tutStart;
-  $("#tutNext").onclick=()=>{if(ti>=t("tut").length-1)tutEnd();else{ti++;tutShow()}};$("#tutPrev").onclick=()=>{ti=Math.max(0,ti-1);tutShow()};$("#tutSkip").onclick=tutEnd;
+  $("#tutNext").onclick=()=>{if(ti>=TS().length-1)tutEnd();else{ti++;tutShow()}};$("#tutPrev").onclick=()=>{ti=Math.max(0,ti-1);tutShow()};$("#tutSkip").onclick=tutEnd;
   $("#btnPortal").onclick=()=>call("open_url","https://discord.com/developers/applications");
   $("#btnRepo").onclick=()=>call("open_url",S.repoUrl);
   $("#btnFlGet").onclick=()=>call("open_url","https://followlog.willig.workers.dev");$("#btnFlRepo").onclick=()=>call("open_url","https://github.com/xaowikuku-dev/followlog");$("#btnData").onclick=()=>call("open_data_folder");

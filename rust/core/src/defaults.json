@@ -110,6 +110,7 @@
     "motion": "full"
   },
   "tutorialDone": false,
+  "tourSeen": "",
   "privacyAck": false,
   "milestones": true,
   "gameSummary": true,

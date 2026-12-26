@@ -53,6 +53,12 @@ ver_lbl:"Versión",ver_tip:"Buscar actualizaciones",ver_tip_new:"Actualización 
 upd_dev:"Esta es la copia de desarrollo: descarga el instalador desde GitHub.",upd_hist:"Historial de actualizaciones",upd_cur:"Instalada",upd_loading:"Cargando…",upd_nohist:"No se pudo cargar el historial. Revisa tu conexión.",upd_uptodate_d:"Tienes la última versión",upd_generic:"Mejoras y correcciones",
 saved:"Guardado",done:"Listo",copy:"Copiar",copied:"Copiado",refreshed:"Actualizado",
 tut_next:"Siguiente",tut_prev:"Atrás",tut_end:"Terminar",tut_skip:"Saltar",
+tut2:[
+["#ghours","Tus minutos y los globales","Pulsa este cuadro para ver cuántos minutos llevas tú, tu porcentaje del total y cuántas instalaciones hay. Tus minutos los guarda el servidor.","status"],
+[".rk-card","Top Global","Nuevo y opcional: entra con Discord o como anónimo y compite por minutos. Verás tu puesto de la semana y si subiste o bajaste.","status"],
+["#calGrid","Calendario de actividad","Cada cuadro es un día con presence: más oscuro, más minutos.","adv"],
+["nav","Y también","Al cerrar un juego ves el resumen de la sesión, hay hitos de 10, 50 y 100 horas y la app avisa sola cuando hay una versión nueva.","status"]
+],
 tut:[
 ["nav","Pestañas","Inicio, Personalizar, Música, Juegos, Claude y Avanzado. Todo se guarda solo."],
 ["#ghours","Minutos Totales Globales","Los minutos que suma la comunidad de FreePresence con el Presence encendido. Puedes apagarlo en Ajustes."],
@@ -116,6 +122,12 @@ ver_lbl:"Version",ver_tip:"Check for updates",ver_tip_new:"Update available",upd
 upd_dev:"This is the development copy: download the installer from GitHub.",upd_hist:"Update history",upd_cur:"Installed",upd_loading:"Loading…",upd_nohist:"Couldn't load the history. Check your connection.",upd_uptodate_d:"You have the latest version",upd_generic:"Improvements and fixes",
 saved:"Saved",done:"Done",copy:"Copy",copied:"Copied",refreshed:"Refreshed",
 tut_next:"Next",tut_prev:"Back",tut_end:"Finish",tut_skip:"Skip",
+tut2:[
+["#ghours","Your minutes and the global total","Click this box to see how many minutes you have, your share of the total and how many installs there are. Your minutes are saved on the server.","status"],
+[".rk-card","Global Top","New and optional: join with Discord or anonymously and compete by minutes. You will see this week's rank and whether you moved up or down.","status"],
+["#calGrid","Activity calendar","Each square is a day with presence: darker means more minutes.","adv"],
+["nav","And more","When a game closes you get a session summary, there are 10, 50 and 100 hour milestones and the app tells you by itself when a new version is out.","status"]
+],
 tut:[
 ["nav","Tabs","Home, Customize, Music, Games, Claude and Advanced. Everything saves itself."],
 ["#ghours","Global Total Minutes","Minutes the whole FreePresence community has added up with Presence turned on. You can turn it off in Settings."],
@@ -939,16 +951,19 @@ function drawer(on){$("#drawer").classList.toggle("on",on);$("#scrim").classList
 /* tutorial */
 /* todos los pasos señalan la cabecera o cosas de Inicio: desde otra pestaña se vuelve a Inicio
    y se espera a que acabe la animación de entrada de la vista antes de medir dónde está cada cosa */
-let ti=0;function tutShow(){const v=t("tut")[ti][3]||"status";if(!$("#v-"+v).classList.contains("on")){go(v);setTimeout(tutPlace,380);return}tutPlace()}
-function tutPlace(){const steps=t("tut"),[sel,h,p]=steps[ti];
+/* «tut» = tutorial de bienvenida; «tut2» = recorrido corto de lo nuevo (sale una vez tras actualizar) */
+const TOUR_V="2.0.2";let tutKey="tut";const TS=()=>t(tutKey);
+let ti=0;function tutShow(){const v=TS()[ti][3]||"status";if(!$("#v-"+v).classList.contains("on")){go(v);setTimeout(tutPlace,380);return}tutPlace()}
+function tutPlace(){const steps=TS(),[sel,h,p]=steps[ti];
   const el=$(sel)||$("#nav");el.scrollIntoView({block:"nearest",behavior:"instant"});const r=el.getBoundingClientRect(),z=parseFloat(getComputedStyle(document.documentElement).getPropertyValue("--z"))||1,pad=8,sp=$("#tutSpot");
   sp.style.cssText=`left:${r.left*z-pad}px;top:${r.top*z-pad}px;width:${r.width*z+pad*2}px;height:${r.height*z+pad*2}px`;
   const c=$("#tutCard");let x=r.left*z,y=r.bottom*z+18;if(y+190>innerHeight)y=r.top*z-200;x=Math.max(14,Math.min(innerWidth-344,x));c.style.left=x+"px";c.style.top=Math.max(14,y)+"px";
   $("#tutH").textContent=h;const pe=$("#tutP");pe.textContent=p;pe.style.animation="none";void pe.offsetWidth;pe.style.animation="";
   $("#tutN").textContent=`${ti+1}/${steps.length}`;$("#tutPrev").textContent=t("tut_prev");$("#tutPrev").style.visibility=ti?"visible":"hidden";
   $("#tutNext").textContent=ti===steps.length-1?t("tut_end"):t("tut_next");$("#tutSkip").textContent=t("tut_skip")}
+function tourStart(){tutKey="tut2";tutStart()}
 function tutStart(){ti=0;drawer(false);connOpen(false);$("#tut").classList.add("on");tutShow()}
-async function tutEnd(){$("#tut").classList.remove("on");go("status");await call("set_config",{tutorialDone:true})}
+async function tutEnd(){$("#tut").classList.remove("on");go("status");tutKey="tut";await call("set_config",{tutorialDone:true,tourSeen:TOUR_V});S.config.tourSeen=TOUR_V;S.config.tutorialDone=true}
 /* rueda del mouse fluida: el desplazamiento se acerca poco a poco al destino (sin saltos de una vez) */
 function smoothScroll(el){if(!el)return;let target=el.scrollTop,raf=0,ext=false;
   const max=()=>el.scrollHeight-el.clientHeight;
@@ -975,7 +990,7 @@ function wire(){wireGames();
    const v=$("#sndVol");if(v)v.addEventListener("change",()=>setTimeout(()=>api&&api.test_sound("on"),450))}  /* al soltar el volumen, suena una muestra */
   $("#oMotion").onclick=e=>e.target.dataset.v&&setUi({motion:e.target.dataset.v});
   $("#btnHelp").onclick=tutStart;$("#btnTut").onclick=tutStart;
-  $("#tutNext").onclick=()=>{if(ti>=t("tut").length-1)tutEnd();else{ti++;tutShow()}};$("#tutPrev").onclick=()=>{ti=Math.max(0,ti-1);tutShow()};$("#tutSkip").onclick=tutEnd;
+  $("#tutNext").onclick=()=>{if(ti>=TS().length-1)tutEnd();else{ti++;tutShow()}};$("#tutPrev").onclick=()=>{ti=Math.max(0,ti-1);tutShow()};$("#tutSkip").onclick=tutEnd;
   $("#btnPortal").onclick=()=>call("open_url","https://discord.com/developers/applications");
   $("#btnRepo").onclick=()=>call("open_url",S.repoUrl);
   $("#btnFlGet").onclick=()=>call("open_url","https://followlog.willig.workers.dev");$("#btnFlRepo").onclick=()=>call("open_url","https://github.com/xaowikuku-dev/followlog");$("#btnData").onclick=()=>call("open_data_folder");
@@ -1062,10 +1077,11 @@ async function boot(){if(booted)return;booted=true;api=window.pywebview&&window.
   smoothScroll($("main"));smoothScroll($(".drawer .body"));
   if(s&&s.intro)setTimeout(()=>showIntro(async()=>{if(!S.config.tutorialDone){tutStart();return}const w=await call("get_state");if(w&&w.welcome)welcome(w.welcome)}),500);
   else if(!S.config.tutorialDone)setTimeout(tutStart,700);else if(s&&s.welcome)setTimeout(()=>welcome(s.welcome),600);
+  if(api)setTimeout(()=>{const c=S.config||{};if(c.tutorialDone&&c.tourSeen!==TOUR_V&&!document.querySelector(".dialog.on")&&!$("#tut").classList.contains("on"))tourStart()},4500);
   if(!api&&location.hash){const h=location.hash.slice(1).split(",");   /* solo copia de desarrollo: capturas para el README */
     if(h.includes("demo")){DEMO=true;S.runtime={...S.runtime,code:"active",mood:"game",layersShown:["game","music"],layers:{game:"Minecraft",music:"LOVE DIVE - IVE"},gameNow:{name:"Minecraft",icon:mockArt("M",110),exe:"javaw.exe"}};S.config.showGameTotal=true;renderState();renderPreview()}
     if(h.includes("en"))setUi({lang:"en"});const v=h.find(x=>["custom","music","lyrics","games","claude","adv"].includes(x));if(v)setTimeout(()=>go(v),100);
-    if(h.includes("intro"))showIntro();if(h.includes("settings"))drawer(true);if(h.includes("support"))openD("#dSupport")}}
+    if(h.includes("intro"))showIntro();if(h.includes("tour"))setTimeout(tourStart,600);if(h.includes("settings"))drawer(true);if(h.includes("support"))openD("#dSupport")}}
 window.addEventListener("pywebviewready",boot);
 window.addEventListener("DOMContentLoaded",()=>setTimeout(()=>{if(!window.pywebview)boot()},400));
 })();
