@@ -170,7 +170,7 @@ fn call(app: &AppHandle, st: &Shared, name: &str, args: &Value) -> Result<Value,
             let mut c = st.counter.lock().unwrap();
             let enabled = c.enabled(&svc.cfg);
             match c.get(&mut svc.cfg, 120) {
-                Some(Some(n)) => json!({"online": true, "enabled": enabled, "minutes": n.minutes, "hours": n.hours, "people": n.people}),
+                Some(Some(n)) => json!({"online": true, "enabled": enabled, "minutes": n.minutes, "hours": n.hours, "people": n.people, "myMinutes": svc.cfg.get("myMinutes").and_then(|v| v.as_i64()).unwrap_or(0)}),
                 _ => json!({"online": false, "enabled": enabled}),
             }
         }

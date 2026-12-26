@@ -630,7 +630,7 @@ function renderHours(){const box=$("#ghours"),n=$("#ghN");if(!box)return;
   if(n.textContent!==txt){n.textContent=txt;n.classList.remove("bump");void n.offsetWidth;n.classList.add("bump");fitHeader()}
   {const mine=Number((S.config||{}).myMinutes||0),f=x=>Number(x).toLocaleString(LOC()),p=m>0?Math.min(100,mine/m*100):0;
    $("#ghPopYou").textContent=f(mine)+" min";$("#ghPopPct").textContent=(p<10?p.toFixed(1):String(Math.round(p)))+" %";$("#ghPopTot").textContent=f(m)+" min";$("#ghPopPpl").textContent=GH.people?f(GH.people):"—"}}
-async function loadHours(){if(document.hidden)return;const r=await call("get_global_hours");if(r){GH=r;renderHours();fitHeader()}}
+async function loadHours(){if(document.hidden)return;const r=await call("get_global_hours");if(r){GH=r;if(r.myMinutes!==undefined&&S.config)S.config.myMinutes=r.myMinutes;renderHours();fitHeader()}}
 /* actualizaciones (como FollowLog): aviso con novedades, descarga con progreso e instalación silenciosa */
 let UPD=null,UPD_CHECKED=false;
 /* una nota que empieza con «⚠» es un aviso: sale en rojo y arriba */
