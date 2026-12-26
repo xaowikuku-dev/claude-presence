@@ -11,6 +11,8 @@ pub struct Counts {
     pub minutes: i64,
     pub hours: i64,
     pub people: i64,
+    /// minutos de esta instalación guardados en el servidor (-1 = no lo dijo)
+    pub mine: i64,
 }
 
 pub struct Counter {
@@ -66,7 +68,7 @@ impl Counter {
         let v: Value = resp.body_mut().read_json().ok()?;
         v.get("minutes")?.as_i64()?;
         let g = |k: &str| v.get(k).and_then(|x| x.as_i64()).unwrap_or(0).max(0);
-        Some(Counts { minutes: g("minutes"), hours: g("hours"), people: g("people") })
+        Some(Counts { minutes: g("minutes"), hours: g("hours"), people: g("people"), mine: v.get("mine").and_then(|x| x.as_i64()).unwrap_or(-1) })
     }
 
     /// Top Global: llamada JSON al worker (GET si no hay cuerpo). None = sin conexión o error.
@@ -91,6 +93,13 @@ impl Counter {
         let _ = self.call("/hours", Some(json!({"id": id, "v": self.version, "m": 1})));
     }
 
+    /// «Tus minutos» = lo que el servidor tiene de esta instalación + lo que aún no se ha enviado.
+    fn sync_mine(cfg: &mut Config, c: &Counts, pending: i64) {
+        if c.mine >= 0 {
+            cfg.update(&json!({"myMinutes": c.mine + pending}));
+        }
+    }
+
     /// Envía los minutos pendientes; devuelve los contadores o None.
     pub fn flush(&mut self, cfg: &mut Config) -> Option<Counts> {
         if !self.enabled(cfg) {
@@ -108,6 +117,7 @@ impl Counter {
         let res = self.call("/hours", Some(body))?;
         let rest = (Self::pending(cfg) - pending).max(0);
         cfg.update(&json!({"pendingMinutes": rest}));
+        Self::sync_mine(cfg, &res, rest);
         self.last = Some((res, Instant::now()));
         Some(res)
     }
@@ -118,7 +128,9 @@ impl Counter {
             return None;
         }
         if self.last.map(|(_, t)| t.elapsed().as_secs() > max_age).unwrap_or(true) {
-            if let Some(r) = self.flush(cfg).or_else(|| self.call("/count", None)) {
+            let path = format!("/count?id={}", self.anon_id(cfg));
+            if let Some(r) = self.flush(cfg).or_else(|| self.call(&path, None)) {
+                Self::sync_mine(cfg, &r, Self::pending(cfg));
                 self.last = Some((r, Instant::now()));
             }
         }

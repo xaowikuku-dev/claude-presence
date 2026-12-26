@@ -59,3 +59,10 @@ CREATE TABLE IF NOT EXISTS auth_pending (
 );
 
 -- Migración (una sola vez, solo si rank_users ya existía sin la columna): ALTER TABLE rank_users ADD COLUMN active INTEGER NOT NULL DEFAULT 1;
+
+-- Minutos de por vida de cada instalación (id anónimo). Se guardan para siempre, solo el número.
+-- Migración única: INSERT OR IGNORE INTO lifetime (uid, n) SELECT uid, SUM(n) FROM ids GROUP BY uid;
+CREATE TABLE IF NOT EXISTS lifetime (
+  uid TEXT PRIMARY KEY,
+  n   INTEGER NOT NULL DEFAULT 0
+);

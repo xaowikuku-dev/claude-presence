@@ -87,10 +87,10 @@ async function authCallback(url, env) {
       code, redirect_uri: `${url.origin}/auth/callback`,
     }),
   });
-  if (!tok.ok) return await fail("token");
+  if (!tok.ok) { let d = ""; try { d = String((await tok.json()).error || ""); } catch {} return await fail("token:" + tok.status + ":" + d.slice(0, 40)); }
   const t = await tok.json();
   const me = await fetch("https://discord.com/api/users/@me", { headers: { authorization: `Bearer ${t.access_token}` } });
-  if (!me.ok) return await fail("user");
+  if (!me.ok) return await fail("user:" + me.status);
   const u = await me.json();
   const did = String(u.id || "");
   if (!/^\d{5,25}$/.test(did)) return await fail("user");
@@ -113,7 +113,7 @@ async function authStatus(url, env) {
   if (!NONCE_RE.test(n)) return json({ error: "bad" }, 400);
   const r = await env.DB.prepare("SELECT done, name, avatar, err FROM auth_pending WHERE nonce = ?").bind(n).first();
   if (!r) return json({ done: false, gone: true });
-  if (r.done) await env.DB.prepare("DELETE FROM auth_pending WHERE nonce = ?").bind(n).run();
+  if (r.done && !r.err) await env.DB.prepare("DELETE FROM auth_pending WHERE nonce = ?").bind(n).run();
   return json({ done: !!r.done, name: r.name || "", avatar: r.avatar || "", err: r.err || "" });
 }
 

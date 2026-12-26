@@ -96,12 +96,20 @@ async function hours(request, env) {
       env.DB.prepare(
         "INSERT INTO ips (day, ip, n) VALUES (?, ?, ?) ON CONFLICT(day, ip) DO UPDATE SET n = n + excluded.n"
       ).bind(day, ipHash, add),
+      env.DB.prepare(
+        "INSERT INTO lifetime (uid, n) VALUES (?, ?) ON CONFLICT(uid) DO UPDATE SET n = n + excluded.n"
+      ).bind(id, add),
     ]);
   }
   // Top Global: si esta instalación se unió, sus minutos (y su racha) también cuentan ahí
   const streak = body?.s === undefined ? NaN : Number(body.s);
   await rankAdd(env, id, day, Math.max(0, add), streak);
-  return json({ ...(await counters(env)), added: Math.max(0, add) });
+  return json({ ...(await counters(env)), added: Math.max(0, add), mine: await mineOf(env, id) });
+}
+
+async function mineOf(env, id) {
+  const r = await env.DB.prepare("SELECT n FROM lifetime WHERE uid = ?").bind(id).first();
+  return r?.n || 0;
 }
 
 async function cleanup(env) {
@@ -121,7 +129,10 @@ export default {
       const r = await rankRoute(request, env, new URL(request.url), (d) => dayOf(cfg(env), d));
       if (r) return r;
       if (pathname === "/hours" && request.method === "POST") return await hours(request, env);
-      if (pathname === "/count" && request.method === "GET") return json(await counters(env));
+      if (pathname === "/count" && request.method === "GET") {
+        const id = String(new URL(request.url).searchParams.get("id") || "").toLowerCase();
+        return json(UUID_RE.test(id) ? { ...(await counters(env)), mine: await mineOf(env, id) } : await counters(env));
+      }
       if (pathname === "/") return json({ ok: true, service: "claude-presence-contador" });
       return json({ error: "not found" }, 404);
     } catch (e) {
