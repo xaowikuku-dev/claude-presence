@@ -1,3 +1,4 @@
+import { LOGO } from "./logo.js";
 /**
  * Top Global (opcional). Solo aparece quien se une, con Discord (nombre y foto) o como anónimo.
  *
@@ -21,9 +22,39 @@ const json = (data, status = 200) =>
 
 const page = (title, text, ok) =>
   new Response(
-    `<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>FreePresence</title>
-<body style="margin:0;min-height:100vh;display:grid;place-items:center;background:#141416;color:#eee;font-family:system-ui,sans-serif;text-align:center">
-<div style="max-width:360px;padding:24px"><h1 style="font-size:20px;margin:0 0 8px;color:${ok ? "#3ddc84" : "#eb7a7a"}">${title}</h1><p style="color:#9a9aa3;margin:0">${text}</p></div>`,
+    `<!doctype html><html lang="es"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>FreePresence</title>
+<style>
+:root{--bg:#141416;--panel:#1b1b1e;--panel2:#222226;--line:#2d2d32;--line2:#3a3a40;--txt:#ececef;--mut:#8c8c95;--ok:#6fcf97;--bad:#eb7a7a;--accent:#e08a5f}
+*{box-sizing:border-box;margin:0;padding:0}
+.lg{display:block;background:url(${LOGO}) center/cover no-repeat}
+body{min-height:100vh;display:grid;place-items:center;background:var(--bg);color:var(--txt);font:15px/1.5 "Segoe UI",system-ui,-apple-system,sans-serif;padding:24px}
+.wrap{width:100%;max-width:440px;text-align:center;animation:pop .5s}
+.brand{display:flex;align-items:center;justify-content:center;gap:10px;font-weight:700;font-size:16px;margin-bottom:26px}
+.brand .lg{width:32px;height:32px;border-radius:22.5%}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:20px;padding:34px 28px 30px;box-shadow:0 18px 50px rgba(0,0,0,.45)}
+.big{position:relative;width:104px;height:104px;margin:0 auto;border-radius:28px;background:linear-gradient(#2c2c31,#1c1c20);display:grid;place-items:center;box-shadow:0 14px 40px rgba(0,0,0,.5)}
+.big .lg{width:72px;height:72px;border-radius:22.5%;animation:bob 2.8s ease-in-out infinite}
+.st{position:absolute;right:-8px;bottom:-8px;width:34px;height:34px;border-radius:50%;display:grid;place-items:center;border:3px solid var(--panel);background:${ok ? "var(--ok)" : "var(--bad)"};color:#141416;animation:pop .5s .2s backwards}
+.st svg{width:18px;height:18px}
+h1{font-size:24px;letter-spacing:-.3px;margin-top:24px;color:${ok ? "var(--ok)" : "var(--bad)"}}
+p{color:var(--mut);margin-top:8px;font-size:15px}
+.hint{display:inline-block;margin-top:22px;padding:9px 16px;border:1px solid var(--line2);border-radius:12px;color:var(--mut);font-size:13px;background:var(--panel2)}
+.foot{margin-top:18px;color:var(--mut);font-size:12px}
+@keyframes pop{from{opacity:0;transform:translateY(8px) scale(.98)}to{opacity:1;transform:none}}
+@keyframes bob{50%{transform:translateY(-4px)}}
+@media (prefers-reduced-motion:reduce){*{animation:none!important}}
+</style>
+<body><div class="wrap">
+<div class="brand"><span class="lg"></span>FreePresence</div>
+<div class="card"><div class="big"><span class="lg"></span><span class="st">${
+      ok
+        ? '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>'
+        : '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg>'
+    }</span></div>
+<h1>${title}</h1><p>${text}</p>
+<div class="hint">${ok ? "Ya puedes cerrar esta pestaña" : "Cierra esta pestaña y vuelve a la app"}</div></div>
+<div class="foot">Top Global · FreePresence</div>
+</div>`,
     { status: ok ? 200 : 400, headers: { "content-type": "text/html; charset=utf-8", "cache-control": "no-store" } }
   );
 
