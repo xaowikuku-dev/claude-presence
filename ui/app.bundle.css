@@ -30,8 +30,8 @@ nav button:hover{color:var(--txt)}nav button.on{color:var(--main-hi)}
 .ibtn{width:34px;height:34px;border-radius:50%;border:1px solid var(--line);background:var(--panel);color:var(--mut);display:grid;place-items:center;transition:.2s}
 .ibtn:hover{color:var(--txt);border-color:var(--line2);transform:rotate(30deg)}
 .ghours{display:flex;align-items:center;gap:10px;padding:5px 13px 5px 10px;border:1px solid var(--line);border-radius:12px;background:var(--panel);margin-left:6px;cursor:default;transition:border-color .2s}
-.ghours:hover{border-color:var(--line2)}.ghours .gi{font-size:15px;color:var(--accent);line-height:1}
-.ghours b{display:block;font-size:15px;font-variant-numeric:tabular-nums;letter-spacing:.3px;color:var(--main-hi)}
+.ghours:hover{border-color:var(--line2)}.ghours .gi{color:var(--accent);line-height:0;display:grid;place-items:center}
+.ghours b{display:block;font-size:17px;font-weight:700;font-variant-numeric:tabular-nums;letter-spacing:.3px;color:var(--main-hi)}
 .ghours small{display:block;font-size:10.5px;color:var(--mut);white-space:nowrap}.ghours.off{opacity:.55}
 .ghours b.bump{animation:bump .5s var(--ease)}@keyframes bump{40%{transform:scale(1.12);color:var(--accent)}}
 .ghours,nav,.conn-wrap,.support,.ibtn{flex:none}
