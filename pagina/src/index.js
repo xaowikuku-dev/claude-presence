@@ -19,6 +19,12 @@ const DESCARGAS_ACTIVAS = true;
 // Al publicar una version nueva, anadirla aqui arriba y redesplegar.
 const FALLBACK_RELEASES = [
   {
+    version: "2.0.4",
+    date: "2026-12-26T04:00:00Z",
+    es: ["Mejora: el código de verificación de Discord sale en su propia ventana, grande, con botón Copiar, y no se cierra solo hasta que lo cierras o termina el inicio de sesión"],
+    en: ["Improvement: the Discord verification code now appears in its own large window with a Copy button, and it stays open until you close it or the sign-in finishes"],
+  },
+  {
     version: "2.0.3",
     date: "2026-12-26T03:00:00Z",
     es: ["Seguridad: al iniciar sesión con Discord, la app muestra un código de 6 cifras que se escribe en la web; así nadie puede vincular tu cuenta con un enlace ajeno", "Seguridad: el Top Global limita instalaciones y peticiones por IP, acepta solo minutos posibles y calcula la racha en el servidor", "Privacidad: el texto explica que canción y artista se buscan en LRCLIB, iTunes y Deezer, y «Borrar mis datos» borra también tus minutos de por vida"],
