@@ -47,7 +47,7 @@ tut_again:"Ver tutorial otra vez",data_folder:"Abrir carpeta de datos",reset:"Re
 about:"Acerca de",other_t:"Otros proyectos",fl_d:"El registro de tus seguidores de Instagram: quién te siguió, quién se fue y quién cambió de @. Gratis y de código abierto.",fl_get:"Descargar",version:"Versión",repo:"Código en GitHub",disclaimer:"FreePresence no está afiliada a Anthropic ni a Discord. «Claude» es marca de Anthropic.",
 upd_new:"Hay una versión nueva",upd_get:"Descargar",upd_ok:"Ya tienes la última versión",upd_fail:"No se pudo comprobar",check:"Buscar ahora",
 support_t:"Apoyar el proyecto",support_d:"FreePresence es gratis y de código abierto. Si te sirve, puedes invitarme un café.",support_go:"Apoyar ♥",close:"Cerrar",
-gh_label:"Minutos Totales Globales",gh_tip:"Minutos que suma el contador de todas las instalaciones de FreePresence con el Presence encendido. Solo se envían números, nada de tu cuenta.",gh_people:"instalaciones",gh_off:"Contador apagado",gh_wait:"Sin conexión",
+gh_label:"Minutos Totales Globales",gh_pop_you:"Tus minutos",gh_pop_pct:"Tu parte del total",gh_pop_total:"Total de todos",gh_people_l:"Instalaciones",gh_tip:"Minutos que suma el contador de todas las instalaciones de FreePresence con el Presence encendido. Solo se envían números, nada de tu cuenta.",gh_people:"instalaciones",gh_off:"Contador apagado",gh_wait:"Sin conexión",
 gh_set:"Sumar mis minutos al contador global",gh_set_d:"Envía solo minutos con un número al azar. Nada de tu cuenta ni tus proyectos.",
 ver_lbl:"Versión",ver_tip:"Buscar actualizaciones",ver_tip_new:"Actualización disponible",upd_title:"Nueva versión disponible",upd_now:"Actualizar",upd_later:"Más tarde",upd_dl:"Descargando la nueva versión",upd_of:"de",upd_inst:"Reiniciando…",upd_inst_d:"Instalando la nueva versión. FreePresence se abrirá de nuevo en un momento.",
 upd_dev:"Esta es la copia de desarrollo: descarga el instalador desde GitHub.",upd_hist:"Historial de actualizaciones",upd_cur:"Instalada",upd_loading:"Cargando…",upd_nohist:"No se pudo cargar el historial. Revisa tu conexión.",upd_uptodate_d:"Tienes la última versión",upd_generic:"Mejoras y correcciones",
@@ -110,7 +110,7 @@ tut_again:"Replay tutorial",data_folder:"Open data folder",reset:"Reset settings
 about:"About",other_t:"Other projects",fl_d:"A log of your Instagram followers: who followed you, who left and who changed their @. Free and open source.",fl_get:"Download",version:"Version",repo:"Code on GitHub",disclaimer:"FreePresence is not affiliated with Anthropic or Discord. “Claude” is a trademark of Anthropic.",
 upd_new:"A new version is available",upd_get:"Download",upd_ok:"You're up to date",upd_fail:"Couldn't check",check:"Check now",
 support_t:"Support the project",support_d:"FreePresence is free and open source. If it helps you, you can buy me a coffee.",support_go:"Support ♥",close:"Close",
-gh_label:"Global Total Minutes",gh_tip:"Minutes the counter adds up from every FreePresence install with Presence turned on. Only numbers are sent, nothing from your account.",gh_people:"installs",gh_off:"Counter off",gh_wait:"Offline",
+gh_label:"Global Total Minutes",gh_pop_you:"Your minutes",gh_pop_pct:"Your share of the total",gh_pop_total:"Everyone's total",gh_people_l:"Installs",gh_tip:"Minutes the counter adds up from every FreePresence install with Presence turned on. Only numbers are sent, nothing from your account.",gh_people:"installs",gh_off:"Counter off",gh_wait:"Offline",
 gh_set:"Add my minutes to the global counter",gh_set_d:"Sends only minutes with a random number. Nothing from your account or projects.",
 ver_lbl:"Version",ver_tip:"Check for updates",ver_tip_new:"Update available",upd_title:"New version available",upd_now:"Update",upd_later:"Later",upd_dl:"Downloading the new version",upd_of:"of",upd_inst:"Restarting…",upd_inst_d:"Installing the new version. FreePresence will open again in a moment.",
 upd_dev:"This is the development copy: download the installer from GitHub.",upd_hist:"Update history",upd_cur:"Installed",upd_loading:"Loading…",upd_nohist:"Couldn't load the history. Check your connection.",upd_uptodate_d:"You have the latest version",upd_generic:"Improvements and fixes",
@@ -622,14 +622,14 @@ function renderPlats(){const apps=S.config.musicApps||{};
     e.closest(".plat").classList.toggle("off",!e.checked);const r=await call("set_config",{musicApps:patch});if(r)S.config=r.config;schedulePreview()}))}
 /* Minutos Totales Globales (contador online en Cloudflare) */
 let GH=null;
-function ghShort(m){m=Math.round(m);if(m>=1e6)return(m/1e6).toFixed(1).replace(/\.0$/,"")+"M";if(m>=1000)return(m/1000).toFixed(1).replace(/\.0$/,"")+"k";return String(m)}
+function ghShortUnused(m){m=Math.round(m);if(m>=1e6)return(m/1e6).toFixed(1).replace(/\.0$/,"")+"M";if(m>=1000)return(m/1000).toFixed(1).replace(/\.0$/,"")+"k";return String(m)}
 function renderHours(){const box=$("#ghours"),n=$("#ghN");if(!box)return;
   if(!GH||!GH.enabled){box.classList.add("off");n.textContent=GH&&GH.enabled===false?t("gh_off"):"—";return}
   if(!GH.online){box.classList.add("off");n.textContent=t("gh_wait");return}
   box.classList.remove("off");const m=Number(GH.minutes||0),txt=String(Math.round(m));
   if(n.textContent!==txt){n.textContent=txt;n.classList.remove("bump");void n.offsetWidth;n.classList.add("bump");fitHeader()}
-  {const mine=Number((S.config||{}).myMinutes||0),el=$("#ghMine");if(el){if(mine>0&&m>0){const p=Math.min(100,mine/m*100);el.textContent=t("gh_mine").replace("{n}",mine.toLocaleString(LOC())).replace("{p}",(p<10?p.toFixed(1):Math.round(p)).toString());el.hidden=false}else el.hidden=true}}
-  box.title=Number(m).toLocaleString(LOC())+" min · "+t("gh_tip")+(GH.people?` (${Number(GH.people).toLocaleString(LOC())} ${t("gh_people")})`:"")+($("#ghMine")&&!$("#ghMine").hidden?" · "+$("#ghMine").textContent:"")}
+  {const mine=Number((S.config||{}).myMinutes||0),f=x=>Number(x).toLocaleString(LOC()),p=m>0?Math.min(100,mine/m*100):0;
+   $("#ghPopYou").textContent=f(mine)+" min";$("#ghPopPct").textContent=(p<10?p.toFixed(1):String(Math.round(p)))+" %";$("#ghPopTot").textContent=f(m)+" min";$("#ghPopPpl").textContent=GH.people?f(GH.people):"—"}}
 async function loadHours(){if(document.hidden)return;const r=await call("get_global_hours");if(r){GH=r;renderHours();fitHeader()}}
 /* actualizaciones (como FollowLog): aviso con novedades, descarga con progreso e instalación silenciosa */
 let UPD=null,UPD_CHECKED=false;
@@ -973,7 +973,8 @@ function wire(){wireGames();
   $("#live").onclick=e=>{e.stopPropagation();connOpen(!$("#conn").classList.contains("on"))};
   $("#conn").addEventListener("click",e=>{e.stopPropagation();const b=e.target.closest("[data-layer]");if(b){const h=hiddenL();h[b.dataset.layer]=!h[b.dataset.layer];setHidden(h)}});
   $("#connReset").onclick=()=>{setHidden({claude:false,game:false,music:false});toast(t("done"))};
-  document.addEventListener("click",()=>connOpen(false));
+  $("#ghours").onclick=e=>{e.stopPropagation();const on=!$("#ghPop").classList.contains("on");$("#ghPop").classList.toggle("on",on);$("#ghours").setAttribute("aria-expanded",on)};$("#ghPop").addEventListener("click",e=>e.stopPropagation());
+  document.addEventListener("click",()=>{connOpen(false);$("#ghPop").classList.remove("on");$("#ghours").setAttribute("aria-expanded","false")});
   addEventListener("resize",()=>{fitHeader();movePill(false)});
   addEventListener("keydown",e=>{if(e.key==="Escape"){drawer(false);connOpen(false);$$(".dialog.on").forEach(d=>d.classList.remove("on"))}});
 }

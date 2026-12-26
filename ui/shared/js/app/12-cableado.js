@@ -25,7 +25,8 @@ function wire(){wireGames();
   $("#live").onclick=e=>{e.stopPropagation();connOpen(!$("#conn").classList.contains("on"))};
   $("#conn").addEventListener("click",e=>{e.stopPropagation();const b=e.target.closest("[data-layer]");if(b){const h=hiddenL();h[b.dataset.layer]=!h[b.dataset.layer];setHidden(h)}});
   $("#connReset").onclick=()=>{setHidden({claude:false,game:false,music:false});toast(t("done"))};
-  document.addEventListener("click",()=>connOpen(false));
+  $("#ghours").onclick=e=>{e.stopPropagation();const on=!$("#ghPop").classList.contains("on");$("#ghPop").classList.toggle("on",on);$("#ghours").setAttribute("aria-expanded",on)};$("#ghPop").addEventListener("click",e=>e.stopPropagation());
+  document.addEventListener("click",()=>{connOpen(false);$("#ghPop").classList.remove("on");$("#ghours").setAttribute("aria-expanded","false")});
   addEventListener("resize",()=>{fitHeader();movePill(false)});
   addEventListener("keydown",e=>{if(e.key==="Escape"){drawer(false);connOpen(false);$$(".dialog.on").forEach(d=>d.classList.remove("on"))}});
 }

@@ -29,20 +29,20 @@ nav button:hover{color:var(--txt)}nav button.on{color:var(--main-hi)}
 .support:hover{border-color:#eb7a8f66;color:var(--txt)}.support:hover b{transform:scale(1.35)}
 .ibtn{width:34px;height:34px;border-radius:50%;border:1px solid var(--line);background:var(--panel);color:var(--mut);display:grid;place-items:center;transition:.2s}
 .ibtn:hover{color:var(--txt);border-color:var(--line2);transform:rotate(30deg)}
-.ghours{display:flex;align-items:center;gap:10px;padding:5px 13px 5px 10px;border:1px solid var(--line);border-radius:12px;background:var(--panel);margin-left:6px;cursor:default;transition:border-color .2s}
-.ghours:hover{border-color:var(--line2)}.ghours .gi{color:var(--accent);line-height:0;display:grid;place-items:center}
+.gh-wrap{position:relative;flex:none;margin-left:6px}.ghours{font:inherit;color:inherit;text-align:left;margin-left:0;display:flex;align-items:center;gap:10px;padding:5px 13px 5px 10px;border:1px solid var(--line);border-radius:12px;background:var(--panel);margin-left:6px;cursor:pointer;transition:border-color .2s}
+.ghours .chev{color:var(--mut);margin-left:2px}.ghours[aria-expanded=true] .chev{transform:rotate(180deg)}.conn.gh-pop{left:0;right:auto;width:250px;transform-origin:top left}.gh-row{display:flex;justify-content:space-between;gap:12px;padding:8px 10px;font-size:13px;color:var(--mut)}.gh-row b{color:var(--main-hi);font-variant-numeric:tabular-nums}.ghours:hover{border-color:var(--line2)}.ghours .gi{color:var(--accent);line-height:0;display:grid;place-items:center}
 .ghours b{display:block;font-size:17px;font-weight:700;font-variant-numeric:tabular-nums;letter-spacing:.3px;color:var(--main-hi)}
 .ghours small{display:block;font-size:10.5px;color:var(--mut);white-space:nowrap}.ghours.off{opacity:.55}
 .ghours b.bump{animation:bump .5s var(--ease)}@keyframes bump{40%{transform:scale(1.12);color:var(--accent)}}
-.ghours,nav,.conn-wrap,.support,.ibtn{flex:none}
+.gh-wrap,nav,.conn-wrap,.support,.ibtn{flex:none}
 /* cabecera con 7 pestañas: app.js (fitHeader) va compactando por pasos hasta que cabe, también con el tamaño 115 %/130 %.
    Antes de bajar las pestañas a otra fila se encoge todo lo demás: así el menú sigue en la misma línea que la marca */
 .hdr1 .app>header{gap:10px;padding:14px 16px}.hdr1 nav button{padding:7px 10px}
-.ghours .gl2{display:none}.hdr2 .ghours small{display:none}.hdr2 .ghours .gl2{display:block}.hdr2 .ghours{padding:5px 10px}.hdr2 .brand div{display:none}
+.hdr2 .ghours{padding:5px 10px}.hdr2 .brand div{display:none}
 .hdr3 nav button{padding:6px 8px;font-size:13px}.hdr3 .app>header{gap:8px}
 /* paso 4: las pestañas bajan a su propia fila; «Conexiones» y «Apoyar» nunca se ocultan */
 .hdr4 .app>header{flex-wrap:wrap;row-gap:10px;padding-bottom:10px}.hdr4 nav{order:9;margin:0 auto}.hdr4 nav button{padding:7px 12px;font-size:14px}
-.hdr5 .ghours{display:none}
+.hdr5 .gh-wrap{display:none}
 .live{display:flex;align-items:center;gap:7px;font-size:12px;color:var(--mut);padding:5px 11px;border:1px solid var(--line);border-radius:999px;background:var(--panel);cursor:pointer;transition:border-color .15s,background .15s}
 .live:hover,.live[aria-expanded=true]{border-color:var(--line2);background:var(--panel2)}
 .live b{font-weight:600;font-variant-numeric:tabular-nums}.live .chev{opacity:.7;transition:transform .2s var(--ease)}.live[aria-expanded=true] .chev{transform:rotate(180deg)}
