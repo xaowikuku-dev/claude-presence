@@ -4,7 +4,14 @@ const RK_FLAME='<svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 2c1 3.
 function rkCard(){const d=$("#rkDesc"),b=$("#rkBtns");if(!d)return;const c=S.config||{};
   if(c.rankJoined){d.textContent=t(c.rankName&&!c.rankAnon?"rk_in_named":"rk_in_anon").replace("{n}",c.rankName||"");b.innerHTML=`<button class="btn" id="rkOpen">${t("rk_open")}</button>`}
   else{d.textContent=t("rk_desc");b.innerHTML=`<button class="btn rk-dc" id="rkLogin">${t("rk_login")}</button><button class="btn ghost" id="rkAnon">${t("rk_anon")}</button><button class="btn ghost sm" id="rkOpen">${t("rk_view")}</button>`}
-  const o=$("#rkOpen"),l=$("#rkLogin"),a=$("#rkAnon");if(o)o.onclick=()=>openRank();if(l)l.onclick=rkLogin;if(a)a.onclick=rkJoinAnon}
+  const o=$("#rkOpen"),l=$("#rkLogin"),a=$("#rkAnon");if(o)o.onclick=()=>openRank();if(l)l.onclick=rkLogin;if(a)a.onclick=rkJoinAnon;rkPos()}
+const RK_UP='<svg viewBox="0 0 10 8" fill="currentColor"><path d="M5 0l5 8H0z"/></svg>',RK_DN='<svg viewBox="0 0 10 8" fill="currentColor"><path d="M5 8L0 0h10z"/></svg>';
+async function rkPos(){const el=$("#rkPos");if(!el)return;const c=S.config||{};if(!c.rankJoined||!api){el.hidden=true;return}
+  const r=await call("rank_get","week"),m=r&&r.me;if(!m){el.hidden=true;return}
+  let d="";if(m.rank){if(m.prevRank==null)d=`<span class="rk-d nw">${t("rk_new")}</span>`;else{const x=m.prevRank-m.rank;d=x>0?`<span class="rk-d up">${RK_UP}${x}</span>`:x<0?`<span class="rk-d dn">${RK_DN}${-x}</span>`:`<span class="rk-d eq">=</span>`}}
+  const g=m.rank===1?t("rk_first"):(m.gap?t("rk_gap").replace("{n}",rkMin(m.gap)).replace("{p}",m.rank-1):"");
+  el.className="rk-pos"+(m.rank===1?" r1":"");
+  el.innerHTML=`<small class="rk-t">${t("rk_pos_t")}</small><div class="rk-big">${m.rank?"#"+m.rank:"—"}${d}</div><small>${rkMin(m.minutes)} · ${m.pct} %</small>${g?`<div class="rk-gap">${g}</div>`:m.rank?"":`<div class="rk-gap">${t("rk_pos_none")}</div>`}`;el.hidden=false}
 async function rkLogin(){if(!api){toast(t("rk_dev"));return}const r=await call("rank_login");if(!r||!r.nonce){toast(t("rk_err"));return}
   toast(t("rk_wait"),5000);let n=0;clearInterval(rkPoll);
   rkPoll=setInterval(async()=>{n++;if(n>150){clearInterval(rkPoll);return}const s=await call("rank_status",r.nonce);if(!s||!s.done)return;clearInterval(rkPoll);
@@ -36,4 +43,4 @@ async function openRank(range){if(range)rkRange=range;const dlg=$("#dRank");if(!
     :`<span>${t("rk_not_in")}</span>`;
   const sw=$("#rkAnonSw");if(sw)sw.onchange=async()=>{const x=await call("rank_set",sw.checked?"anon":"named");if(x&&x.ok){S.config=x.config;rkCard();openRank()}else{sw.checked=!sw.checked;toast(t("rk_err"))}};
   const lv=$("#rkLeave");if(lv)lv.onclick=()=>confirmBox(t("rk_leave_q"),async()=>{const x=await call("rank_set","leave");if(x&&x.ok){S.config=x.config;rkCard();$("#dRank").classList.remove("on");toast(t("rk_left"))}else toast(t("rk_err"))})}
-function wireRank(){$("#rkClose").onclick=()=>$("#dRank").classList.remove("on");$("#rkRange").onclick=e=>{const b=e.target.closest("[data-v]");if(b)openRank(b.dataset.v)};rkCard()}
+function wireRank(){setInterval(()=>{if(!document.hidden)rkPos()},300000);$("#rkClose").onclick=()=>$("#dRank").classList.remove("on");$("#rkRange").onclick=e=>{const b=e.target.closest("[data-v]");if(b)openRank(b.dataset.v)};rkCard()}

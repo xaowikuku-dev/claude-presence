@@ -600,6 +600,13 @@ html[data-bgall="1"] .prlist,html[data-bgall="1"] .sk-week{background:color-mix(
 #rkBody{box-sizing:border-box;overflow:hidden;padding:4px;margin:-4px;transition:height .5s cubic-bezier(.4,0,.2,1)}@media (prefers-reduced-motion:reduce){#rkBody{transition:none}}
 .rk-in{display:flow-root}
 .rk-in{animation:rkin .5s ease both}@keyframes rkin{from{opacity:0;transform:translateY(4px)}to{opacity:1;transform:none}}@media (prefers-reduced-motion:reduce){.rk-in{animation:none}}
+.rk-card{display:flex;align-items:center;justify-content:space-between;gap:16px}.rk-main{min-width:0;flex:1}
+.rk-pos{flex:none;min-width:150px;max-width:210px;text-align:center;padding:12px 16px;border-radius:14px;border:1px solid var(--line);background:linear-gradient(160deg,#f5c54212,transparent 70%),var(--panel2);animation:rkin .5s ease both}
+.rk-pos small{display:block;color:var(--mut);font-size:11px}.rk-pos .rk-t{text-transform:uppercase;letter-spacing:.6px;font-size:10.5px}
+.rk-big{display:flex;align-items:center;justify-content:center;gap:8px;margin:2px 0 4px;font-size:34px;font-weight:800;line-height:1.1;font-variant-numeric:tabular-nums}.rk-pos.r1 .rk-big{color:#f5c542}
+.rk-d{display:inline-flex;align-items:center;gap:2px;font-size:13px;font-weight:700;padding:2px 7px;border-radius:99px}.rk-d svg{width:10px;height:10px}
+.rk-d.up{color:#2ecc71;background:#2ecc7118}.rk-d.dn{color:#ff5d5d;background:#ff5d5d18}.rk-d.eq,.rk-d.nw{color:var(--mut);background:var(--panel)}
+.rk-gap{margin-top:6px;font-size:11.5px;color:var(--txt)}.rk-gap b{color:#ff9a3c}
 .prlist{max-height:228px;overflow:auto;border:1px solid var(--line);border-radius:12px;background:var(--panel2)}.prlist .gempty{padding:14px}
 .prow{display:flex;align-items:center;gap:10px;padding:8px 10px;border-top:1px solid var(--line)}.prow:first-child{border-top:0}
 .prow .gi{width:30px;height:30px;border-radius:8px;background:var(--panel);display:grid;place-items:center;overflow:hidden;flex:none;font-weight:700;color:var(--mut)}.prow .gi img{width:100%;height:100%;object-fit:cover}

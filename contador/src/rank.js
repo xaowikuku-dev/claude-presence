@@ -192,7 +192,25 @@ async function rankGet(url, env, dayOf) {
       const better = range === "total"
         ? (await env.DB.prepare("SELECT COUNT(*) AS c FROM rank_total t JOIN rank_users u ON u.uid = t.uid WHERE u.active = 1 AND t.n > ?").bind(mine).first())?.c || 0
         : (await env.DB.prepare("SELECT COUNT(*) AS c FROM (SELECT d.uid, SUM(d.n) AS m FROM rank_days d JOIN rank_users u ON u.uid = d.uid WHERE u.active = 1 AND d.day >= ? GROUP BY d.uid HAVING m > ?)").bind(from, mine).first())?.c || 0;
+      // semana/mes anterior (para la flecha de subir/bajar) y minutos que faltan para pasar al de arriba
+      let prevRank = null, gap = null;
+      if (mine > 0) {
+        if (range === "total") {
+          const up = (await env.DB.prepare("SELECT MIN(n) AS m FROM rank_total t JOIN rank_users u ON u.uid = t.uid WHERE u.active = 1 AND t.n > ?").bind(mine).first())?.m;
+          gap = up ? up - mine : null;
+        } else {
+          const len = range === "week" ? 7 : 30, pFrom = dayOf(-(len * 2 - 1)), pTo = dayOf(-len);
+          const pm = (await env.DB.prepare("SELECT COALESCE(SUM(n), 0) AS m FROM rank_days WHERE uid = ? AND day BETWEEN ? AND ?").bind(id, pFrom, pTo).first())?.m || 0;
+          if (pm > 0) {
+            const pb = (await env.DB.prepare("SELECT COUNT(*) AS c FROM (SELECT d.uid, SUM(d.n) AS m FROM rank_days d JOIN rank_users u ON u.uid = d.uid WHERE u.active = 1 AND d.day BETWEEN ? AND ? GROUP BY d.uid HAVING m > ?)").bind(pFrom, pTo, pm).first())?.c || 0;
+            prevRank = pb + 1;
+          }
+          const up = (await env.DB.prepare("SELECT MIN(m) AS m FROM (SELECT SUM(d.n) AS m FROM rank_days d JOIN rank_users u ON u.uid = d.uid WHERE u.active = 1 AND d.day >= ? GROUP BY d.uid HAVING m > ?)").bind(from, mine).first())?.m;
+          gap = up ? up - mine : null;
+        }
+      }
       me = {
+        prevRank, gap,
         rank: mine > 0 ? better + 1 : null, name: u.name, avatar: u.avatar, anon: !!u.anon, streak: u.streak, minutes: mine,
         pct: sumAll > 0 ? Math.round((mine / sumAll) * 1000) / 10 : 0,
       };
