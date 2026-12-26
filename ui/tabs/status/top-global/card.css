@@ -14,3 +14,5 @@
 .rk-dc{background:#5865f2;color:#fff;border-color:transparent}.rk-dc:hover{background:#6975ff}
 .sk{display:block;background:linear-gradient(90deg,var(--panel2) 25%,var(--line2) 50%,var(--panel2) 75%);background-size:200% 100%;animation:skw 1.2s linear infinite;border-radius:6px}.sk.c{border-radius:50%}.sk.l{height:12px;margin-top:2px}.rk-step.sk{border:0;border-radius:10px 10px 0 0}.rk-sk .rk-p{pointer-events:none}
 @keyframes skw{to{background-position:-200% 0}}@media (prefers-reduced-motion:reduce){.sk{animation:none}}
+#rkBody{box-sizing:border-box;overflow:hidden;padding:4px;margin:-4px;transition:height .32s cubic-bezier(.4,0,.2,1)}@media (prefers-reduced-motion:reduce){#rkBody{transition:none}}
+.rk-in{display:flow-root}

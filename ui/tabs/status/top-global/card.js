@@ -16,17 +16,21 @@ function rkAv(u,sz){const s=`width:${sz}px;height:${sz}px;font-size:${Math.round
   return`<div class="rk-av" style="${s}">${u.name?(httpsUrl(u.avatar)?`<img src="${esc(u.avatar)}" alt="" onerror="this.remove()">`:esc(u.name.charAt(0).toUpperCase())):"?"}</div>`}
 const rkMin=n=>Number(n||0).toLocaleString(LOC())+" min",rkFl=n=>n>0?`<span class="rk-fl">${RK_FLAME}${n}</span>`:"";
 const RK_SK=`<div class="rk-pod rk-sk">${[2,1,3].map(k=>`<div class="rk-p"><i class="sk c" style="width:${k===1?64:52}px;height:${k===1?64:52}px"></i><i class="sk l" style="width:70px"></i><i class="sk l" style="width:46px;height:9px"></i><div class="rk-step sk" style="height:${k===1?96:k===2?70:54}px"></div></div>`).join("")}</div><div class="rk-row rk-sk"><i class="sk l" style="width:100%;height:30px"></i></div>`;
-async function openRank(range){if(range)rkRange=range;const dlg=$("#dRank"),bd=$("#rkBody"),h=bd.offsetHeight;if(!dlg.classList.contains("on"))openD("#dRank");$$("#rkRange .opt").forEach(b=>b.classList.toggle("on",b.dataset.v===rkRange));
-  if(h>0)bd.style.minHeight=h+"px";bd.innerHTML=RK_SK;
+let rkTm=0;
+/* pone el contenido y anima la altura del cuadro de la altura anterior a la nueva */
+function rkSet(html){const bd=$("#rkBody"),h0=bd.offsetHeight;clearTimeout(rkTm);bd.style.height=h0>0?h0+"px":"";bd.innerHTML=`<div class="rk-in">${html}</div>`;
+  if(h0<=0)return;const h1=bd.firstElementChild.offsetHeight+8;void bd.offsetHeight;bd.style.height=h1+"px";rkTm=setTimeout(()=>{bd.style.height=""},360)}
+async function openRank(range){if(range)rkRange=range;const dlg=$("#dRank");if(!dlg.classList.contains("on")){$("#rkBody").innerHTML="";$("#rkBody").style.height="";openD("#dRank")}$$("#rkRange .opt").forEach(b=>b.classList.toggle("on",b.dataset.v===rkRange));
+  rkSet(RK_SK);
   const r=api?await call("rank_get",rkRange):{people:4,top:[{rank:1,name:"kaito",minutes:11304,streak:96},{rank:2,name:"nyxie",minutes:8912,streak:41},{rank:3,name:null,minutes:7455,streak:23},{rank:4,name:"dante",minutes:6980,streak:18}],me:null};
-  if(!r||!r.top){bd.style.minHeight="";bd.innerHTML=`<p class="rk-empty">${t("rk_off")}</p>`;return}
+  if(!r||!r.top){rkSet(`<p class="rk-empty">${t("rk_off")}</p>`);return}
   $("#rkSub").textContent=t("rk_sub").replace("{p}",Number(r.people||0).toLocaleString(LOC()));
   const nm=u=>u.name||t("rk_anon_name"),pod=[2,1,3].map(k=>{const u=r.top[k-1],h=k===1?96:k===2?70:54;
     if(!u)return`<div class="rk-p free r${k}">${rkAv({name:""},k===1?64:52)}<b>${t("rk_free")}</b><small>&nbsp;</small><div class="rk-step" style="height:${h}px">${k}</div></div>`;
     return`<div class="rk-p r${k}">${rkAv(u,k===1?64:52)}<b>${esc(nm(u))}</b><small>${rkMin(u.minutes)} ${rkFl(u.streak)}</small><div class="rk-step" style="height:${h}px">${k}</div></div>`}).join("");
   const rows=r.top.slice(3).map(u=>`<div class="rk-row${u.me?" rk-me":""}"><span class="n">${u.rank}</span>${rkAv(u,28)}<span class="nm">${esc(nm(u))} ${rkFl(u.streak)}</span><span class="mn">${rkMin(u.minutes)}</span></div>`).join("");
   const me=r.me?`<div class="rk-row rk-me"><span class="n">${r.me.rank?"#"+r.me.rank:"—"}</span>${rkAv(r.me.anon?{name:""}:{name:r.me.name,avatar:r.me.avatar},28)}<span class="nm">${esc(r.me.anon?t("rk_anon_name"):(r.me.name||t("rk_anon_name")))} <i class="chip">${t("rk_you")}</i> ${rkFl(r.me.streak)}</span><span class="mn">${rkMin(r.me.minutes)} · ${r.me.pct} %</span></div>`:"";
-  bd.style.minHeight="";bd.innerHTML=(r.top.length?`<div class="rk-pod">${pod}</div><div class="rk-list">${rows}</div>`:`<p class="rk-empty">${t("rk_none")}</p>`)+me;
+  rkSet((r.top.length?`<div class="rk-pod">${pod}</div><div class="rk-list">${rows}</div>`:`<p class="rk-empty">${t("rk_none")}</p>`)+me);
   const c=S.config||{};$("#rkFoot").innerHTML=c.rankJoined
     ?`<span>${c.rankName&&!c.rankAnon?t("rk_as").replace("{n}",esc(c.rankName)):t("rk_as_anon")}</span><div class="r">${c.rankName?`<span>${t("rk_hide")}</span><label class="switch"><input type="checkbox" id="rkAnonSw"${c.rankAnon?" checked":""}><i></i></label>`:""}<button class="btn ghost sm" id="rkLeave">${t("rk_leave")}</button></div>`
     :`<span>${t("rk_not_in")}</span>`;
