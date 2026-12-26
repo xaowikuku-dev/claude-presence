@@ -725,8 +725,8 @@ function rkCard(){const d=$("#rkDesc"),b=$("#rkBtns");if(!d)return;const c=S.con
   else{d.textContent=t("rk_desc");b.innerHTML=`<button class="btn rk-dc" id="rkLogin">${t("rk_login")}</button><button class="btn ghost" id="rkAnon">${t("rk_anon")}</button><button class="btn ghost sm" id="rkOpen">${t("rk_view")}</button>`}
   const o=$("#rkOpen"),l=$("#rkLogin"),a=$("#rkAnon");if(o)o.onclick=()=>openRank();if(l)l.onclick=rkLogin;if(a)a.onclick=rkJoinAnon;rkPos()}
 const RK_UP='<svg viewBox="0 0 10 8" fill="currentColor"><path d="M5 0l5 8H0z"/></svg>',RK_DN='<svg viewBox="0 0 10 8" fill="currentColor"><path d="M5 8L0 0h10z"/></svg>';
-async function rkPos(){const el=$("#rkPos");if(!el)return;const c=S.config||{};if(!c.rankJoined||!api){el.hidden=true;return}
-  const r=await call("rank_get","week"),m=r&&r.me;if(!m){el.hidden=true;return}
+async function rkPos(){const el=$("#rkPos");if(!el)return;const c=S.config||{};if(!c.rankJoined||(!api&&!DEMO)){el.hidden=true;return}
+  const r=api?await call("rank_get","week"):{me:{rank:2,prevRank:4,gap:340,minutes:1860,pct:21.4}},m=r&&r.me;if(!m){el.hidden=true;return}
   let d="";if(m.rank){if(m.prevRank==null)d=`<span class="rk-d nw">${t("rk_new")}</span>`;else{const x=m.prevRank-m.rank;d=x>0?`<span class="rk-d up">${RK_UP}${x}</span>`:x<0?`<span class="rk-d dn">${RK_DN}${-x}</span>`:`<span class="rk-d eq">=</span>`}}
   const g=m.rank===1?t("rk_first"):(m.gap?t("rk_gap").replace("{n}",rkMin(m.gap)).replace("{p}",m.rank-1):"");
   el.className="rk-pos"+(m.rank===1?" r1":"");
@@ -748,7 +748,7 @@ function rkSet(html){const bd=$("#rkBody"),h0=bd.offsetHeight;clearTimeout(rkTm)
   if(h0<=0)return;const h1=bd.firstElementChild.offsetHeight+8;void bd.offsetHeight;bd.style.height=h1+"px";rkTm=setTimeout(()=>{bd.style.height=""},560)}
 async function openRank(range){if(range)rkRange=range;const dlg=$("#dRank");if(!dlg.classList.contains("on")){$("#rkBody").innerHTML="";$("#rkBody").style.height="";openD("#dRank")}$$("#rkRange .opt").forEach(b=>b.classList.toggle("on",b.dataset.v===rkRange));
   rkSet(RK_SK);
-  const r=api?await call("rank_get",rkRange):{people:4,top:[{rank:1,name:"kaito",minutes:11304,streak:96},{rank:2,name:"nyxie",minutes:8912,streak:41},{rank:3,name:null,minutes:7455,streak:23},{rank:4,name:"dante",minutes:6980,streak:18}],me:null};
+  const r=api?await call("rank_get",rkRange):{people:5,top:[{rank:1,name:"kaito",minutes:2200,streak:96},{rank:2,name:"mochi",minutes:1860,streak:12,me:DEMO},{rank:3,name:null,minutes:1420,streak:23},{rank:4,name:"nyxie",minutes:980,streak:41},{rank:5,name:"dante",minutes:610,streak:7}],me:DEMO?{rank:2,name:"mochi",avatar:"",anon:false,streak:12,minutes:1860,pct:21.4}:null};
   if(!r||!r.top){rkSet(`<p class="rk-empty">${t("rk_off")}</p>`);return}
   $("#rkSub").textContent=t("rk_sub").replace("{p}",Number(r.people||0).toLocaleString(LOC()));
   const nm=u=>u.name||t("rk_anon_name"),pod=[2,1,3].map(k=>{const u=r.top[k-1],h=k===1?96:k===2?70:54;
@@ -1079,9 +1079,9 @@ async function boot(){if(booted)return;booted=true;api=window.pywebview&&window.
   else if(!S.config.tutorialDone)setTimeout(tutStart,700);else if(s&&s.welcome)setTimeout(()=>welcome(s.welcome),600);
   if(api)setTimeout(()=>{const c=S.config||{};if(c.tutorialDone&&c.tourSeen!==TOUR_V&&!document.querySelector(".dialog.on")&&!$("#tut").classList.contains("on"))tourStart()},4500);
   if(!api&&location.hash){const h=location.hash.slice(1).split(",");   /* solo copia de desarrollo: capturas para el README */
-    if(h.includes("demo")){DEMO=true;S.runtime={...S.runtime,code:"active",mood:"game",layersShown:["game","music"],layers:{game:"Minecraft",music:"LOVE DIVE - IVE"},gameNow:{name:"Minecraft",icon:mockArt("M",110),exe:"javaw.exe"}};S.config.showGameTotal=true;renderState();renderPreview()}
+    if(h.includes("demo")){DEMO=true;GH={enabled:true,online:true,minutes:12408,hours:206,people:11};Object.assign(S.config,{rankJoined:true,rankAnon:false,rankName:"mochi",myMinutes:2380,onlineCounter:true});S.runtime={...S.runtime,code:"active",mood:"game",layersShown:["game","music"],layers:{game:"Minecraft",music:"LOVE DIVE - IVE"},gameNow:{name:"Minecraft",icon:mockArt("M",110),exe:"javaw.exe"}};S.config.showGameTotal=true;renderState();renderPreview();renderHours();rkCard();bindFields()}
     if(h.includes("en"))setUi({lang:"en"});const v=h.find(x=>["custom","music","lyrics","games","claude","adv"].includes(x));if(v)setTimeout(()=>go(v),100);
-    if(h.includes("intro"))showIntro();if(h.includes("tour"))setTimeout(tourStart,600);if(h.includes("settings"))drawer(true);if(h.includes("support"))openD("#dSupport")}}
+    if(h.includes("intro"))showIntro();if(h.includes("tour"))setTimeout(tourStart,600);if(h.includes("rank"))setTimeout(()=>openRank(),900);if(h.includes("gh"))setTimeout(()=>$("#ghours").click(),900);if(h.includes("settings"))drawer(true);if(h.includes("support"))openD("#dSupport")}}
 window.addEventListener("pywebviewready",boot);
 window.addEventListener("DOMContentLoaded",()=>setTimeout(()=>{if(!window.pywebview)boot()},400));
 })();

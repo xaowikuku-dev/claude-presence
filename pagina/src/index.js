@@ -19,6 +19,12 @@ const DESCARGAS_ACTIVAS = true;
 // Al publicar una version nueva, anadirla aqui arriba y redesplegar.
 const FALLBACK_RELEASES = [
   {
+    version: "2.0.2",
+    date: "2026-12-26T02:00:00Z",
+    es: ["Nuevo: Top Global (opcional): entra con Discord o como anónimo y compite por minutos, con ranking de semana, mes y total. Ves tu puesto con una flecha si subiste o bajaste y cuántos minutos te faltan para el siguiente. Al salir se conservan tus minutos y tu racha", "Nuevo: el cuadro de Minutos Totales Globales ahora se despliega con tus minutos, tu porcentaje del total, el total de todos y las instalaciones. Tus minutos los guarda el servidor", "Nuevo: calendario de actividad en Avanzado", "Nuevo: resumen de la sesión al cerrar un juego", "Nuevo: hitos de 10, 50 y 100 horas por juego", "Nuevo: aviso automático cuando hay una versión nueva (revisa cada 30 minutos) y pantalla de «Buscando actualizaciones» al pulsar la versión", "Nuevo: recorrido corto de lo nuevo la primera vez que abres la app tras actualizar", "Mejora: en la vista previa los textos largos pasan a una segunda línea y en «Qué se muestra ahora» se cortan con «…»", "Arreglo: los iconos de los juegos se ven en Avanzado y la ventana vuelve a tener tamaño fijo", "Cambio: se quita «Canción del día»"],
+    en: ["New: Global Top (optional): join with Discord or anonymously and compete by minutes, with week, month and total rankings. You see your rank with an arrow if you moved up or down and how many minutes you need to pass the next one. Leaving keeps your minutes and streak", "New: the Global Total Minutes box now unfolds with your minutes, your share of the total, everyone's total and the number of installs. Your minutes are saved on the server", "New: activity calendar in Advanced", "New: session summary when a game closes", "New: 10, 50 and 100 hour milestones per game", "New: automatic notice when a new version is out (checked every 30 minutes) and a \"Checking for updates\" screen when you click the version", "New: a short tour of what's new the first time you open the app after updating", "Improved: long texts in the preview wrap to a second line and are cut with \"…\" in \"What's showing now\"", "Fix: game icons show in Advanced and the window is fixed-size again", "Change: \"Song of the day\" is removed"],
+  },
+  {
     version: "2.0.1",
     date: "2026-12-25T05:00:00Z",
     es: ["Nuevo: al abrir por primera vez, la bienvenida tiene un segundo paso «Tu privacidad» que explica qué lee la app", "Nuevo: tarjeta «Privacidad» en Avanzado con el estado de cada fuente, el interruptor del contador anónimo, la política completa, la carpeta de datos y «Borrar mis datos»"],
@@ -343,7 +349,7 @@ const PAGE = `<!DOCTYPE html>
   <h2 data-t="hInst">Al instalar</h2>
   <div class="card note" data-t="inst">Windows puede mostrar <b>«Windows protegió su PC»</b> porque la app es nueva y no tiene una firma digital de pago. Pulsa <b>«Más información» → «Ejecutar de todas formas»</b>. Solo sale la primera vez. No necesita permisos de administrador y se actualiza sola.</div>
   <div class="card note" data-t="req">Necesitas <b>Windows 10 u 11</b> y <b>Discord de escritorio</b> abierto. No hace falta crear ningún bot.</div>
-  <div class="card note" data-t="priv">Tus conversaciones nunca salen de tu PC: solo lee el nombre del juego, de la canción y, si activas Claude, del modelo y de la carpeta de trabajo. El contador global recibe únicamente minutos con el Presence encendido y un número al azar, y se apaga en Avanzado.</div>
+  <div class="card note" data-t="priv">Tus conversaciones nunca salen de tu PC: solo lee el nombre del juego, de la canción y, si activas Claude, del modelo y de la carpeta de trabajo. El Top Global es opcional: solo si te unes se guarda tu nombre y foto de Discord (o sales como anónimo). El contador global recibe únicamente minutos con el Presence encendido y un número al azar, y se apaga en Avanzado.</div>
 
   <footer><span data-t="foot">Proyecto independiente de la comunidad. No está afiliado, patrocinado ni respaldado por Anthropic ni por Discord. «Claude» es marca de Anthropic; «Discord» es marca de Discord Inc.</span><br>
     <a href="https://github.com/${REPO}" target="_blank" rel="noopener">github.com/${REPO}</a> · <a href="https://followlog.willig.workers.dev" target="_blank" rel="noopener" data-t="other">Otro proyecto: FollowLog</a></footer>
@@ -362,7 +368,7 @@ const T = {
     priv: 'Tus conversaciones nunca salen de tu PC: solo lee el nombre del juego, de la canción y, si activas Claude, del modelo y de la carpeta de trabajo. El contador global recibe únicamente minutos con el Presence encendido y un número al azar, y se apaga en Avanzado.',
     foot: 'Proyecto independiente de la comunidad. No está afiliado, patrocinado ni respaldado por Anthropic ni por Discord. «Claude» es marca de Anthropic; «Discord» es marca de Discord Inc.',
     other: 'Otro proyecto: FollowLog',
-    tabs: [['estado','Inicio'],['letras','Letras'],['musica','Música'],['fondos','Fondos'],['personalizar','Personalizar'],['juegos','Juegos'],['claude','Claude'],['avanzado','Avanzado']],
+    tabs: [['estado','Inicio'],['top','Top Global'],['letras','Letras'],['musica','Música'],['fondos','Fondos'],['personalizar','Personalizar'],['juegos','Juegos'],['claude','Claude'],['avanzado','Avanzado']],
     feats: [
       ['Presence libre','Muestra el juego que tienes abierto, con su icono, sin configurar nada.'],
       ['Música con portada','Lo que suena en Spotify, Apple Music, YouTube y más, con portada, y eliges qué plataformas.'],
@@ -372,6 +378,9 @@ const T = {
       ['Todo editable','Textos, imágenes y un botón propio, con vista previa antes de mostrarlo.'],
       ['Claude, opcional','Si lo usas, muestra Claude Code, Desktop o Web con su propia pestaña e interruptor.'],
       ['Fondos animados','Galaxia, aurora, estrellas y más: aplícalos a tu Racha o a toda la app.'],
+      ['Top Global','Opcional: entra con Discord o como anónimo y compite por minutos. Ves tu puesto y si subiste o bajaste.'],
+      ['Tus minutos','Cuántos minutos llevas, tu parte del total y el total de toda la comunidad, en un cuadro que se despliega.'],
+      ['Calendario de actividad','Cada día con presence en un calendario, y un resumen cada vez que cierras un juego.'],
       ['Ligera y al día','Bandeja del sistema, inicio con Windows, 4 temas y actualizaciones automáticas.']
     ],
     months: ['ene','feb','mar','abr','may','jun','jul','ago','sep','oct','nov','dic'], locale: 'es-PE'
@@ -385,10 +394,10 @@ const T = {
     hFeat: 'What it does', hHist: 'Update history', hInst: 'Installing', loading: 'Loading…', last: 'Latest', noHist: 'Could not load the history.',
     inst: 'Windows may show <b>"Windows protected your PC"</b> because the app is new and has no paid digital signature. Click <b>"More info" → "Run anyway"</b>. It only shows the first time. No admin rights needed, and it updates itself.',
     req: 'You need <b>Windows 10 or 11</b> and the <b>Discord desktop app</b> open. No bot to create.',
-    priv: 'Your conversations never leave your PC: it only reads the game and song names and, if you turn Claude on, the model and working folder names. The global counter only receives minutes with the Presence on and a random number, and you can turn it off in Advanced.',
+    priv: 'Your conversations never leave your PC: it only reads the game and song names and, if you turn Claude on, the model and working folder names. The Global Top is optional: only if you join are your Discord name and photo saved (or you appear as anonymous). The global counter only receives minutes with the Presence on and a random number, and you can turn it off in Advanced.',
     foot: 'Independent community project. Not affiliated with, sponsored or endorsed by Anthropic or Discord. "Claude" is a trademark of Anthropic; "Discord" is a trademark of Discord Inc.',
     other: 'Another project: FollowLog',
-    tabs: [['status-en','Home'],['lyrics-en','Lyrics'],['music-en','Music'],['backgrounds-en','Backgrounds']],
+    tabs: [['status-en','Home'],['top-en','Global Top'],['lyrics-en','Lyrics'],['music-en','Music'],['backgrounds-en','Backgrounds']],
     feats: [
       ['Free Presence','Shows the game you have open, with its icon, with nothing to set up.'],
       ['Music with cover art','What is playing on Spotify, Apple Music, YouTube and more, with cover art, and you pick the platforms.'],
@@ -398,6 +407,9 @@ const T = {
       ['Fully editable','Texts, images and your own button, with a preview before it shows.'],
       ['Claude, optional','If you use it, shows Claude Code, Desktop or Web with its own tab and switch.'],
       ['Animated backgrounds','Galaxy, aurora, stars and more: apply them to your Streak card or the whole app.'],
+      ['Global Top','Optional: join with Discord or anonymously and compete by minutes. See your rank and whether you moved up or down.'],
+      ['Your minutes','How many minutes you have, your share of the total and the whole community\'s total, in a box that unfolds.'],
+      ['Activity calendar','Every day with presence on a calendar, plus a summary each time you close a game.'],
       ['Light and up to date','System tray, start with Windows, 4 themes and automatic updates.']
     ],
     months: ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'], locale: 'en-US'

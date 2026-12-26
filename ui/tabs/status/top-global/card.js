@@ -6,8 +6,8 @@ function rkCard(){const d=$("#rkDesc"),b=$("#rkBtns");if(!d)return;const c=S.con
   else{d.textContent=t("rk_desc");b.innerHTML=`<button class="btn rk-dc" id="rkLogin">${t("rk_login")}</button><button class="btn ghost" id="rkAnon">${t("rk_anon")}</button><button class="btn ghost sm" id="rkOpen">${t("rk_view")}</button>`}
   const o=$("#rkOpen"),l=$("#rkLogin"),a=$("#rkAnon");if(o)o.onclick=()=>openRank();if(l)l.onclick=rkLogin;if(a)a.onclick=rkJoinAnon;rkPos()}
 const RK_UP='<svg viewBox="0 0 10 8" fill="currentColor"><path d="M5 0l5 8H0z"/></svg>',RK_DN='<svg viewBox="0 0 10 8" fill="currentColor"><path d="M5 8L0 0h10z"/></svg>';
-async function rkPos(){const el=$("#rkPos");if(!el)return;const c=S.config||{};if(!c.rankJoined||!api){el.hidden=true;return}
-  const r=await call("rank_get","week"),m=r&&r.me;if(!m){el.hidden=true;return}
+async function rkPos(){const el=$("#rkPos");if(!el)return;const c=S.config||{};if(!c.rankJoined||(!api&&!DEMO)){el.hidden=true;return}
+  const r=api?await call("rank_get","week"):{me:{rank:2,prevRank:4,gap:340,minutes:1860,pct:21.4}},m=r&&r.me;if(!m){el.hidden=true;return}
   let d="";if(m.rank){if(m.prevRank==null)d=`<span class="rk-d nw">${t("rk_new")}</span>`;else{const x=m.prevRank-m.rank;d=x>0?`<span class="rk-d up">${RK_UP}${x}</span>`:x<0?`<span class="rk-d dn">${RK_DN}${-x}</span>`:`<span class="rk-d eq">=</span>`}}
   const g=m.rank===1?t("rk_first"):(m.gap?t("rk_gap").replace("{n}",rkMin(m.gap)).replace("{p}",m.rank-1):"");
   el.className="rk-pos"+(m.rank===1?" r1":"");
@@ -29,7 +29,7 @@ function rkSet(html){const bd=$("#rkBody"),h0=bd.offsetHeight;clearTimeout(rkTm)
   if(h0<=0)return;const h1=bd.firstElementChild.offsetHeight+8;void bd.offsetHeight;bd.style.height=h1+"px";rkTm=setTimeout(()=>{bd.style.height=""},560)}
 async function openRank(range){if(range)rkRange=range;const dlg=$("#dRank");if(!dlg.classList.contains("on")){$("#rkBody").innerHTML="";$("#rkBody").style.height="";openD("#dRank")}$$("#rkRange .opt").forEach(b=>b.classList.toggle("on",b.dataset.v===rkRange));
   rkSet(RK_SK);
-  const r=api?await call("rank_get",rkRange):{people:4,top:[{rank:1,name:"kaito",minutes:11304,streak:96},{rank:2,name:"nyxie",minutes:8912,streak:41},{rank:3,name:null,minutes:7455,streak:23},{rank:4,name:"dante",minutes:6980,streak:18}],me:null};
+  const r=api?await call("rank_get",rkRange):{people:5,top:[{rank:1,name:"kaito",minutes:2200,streak:96},{rank:2,name:"mochi",minutes:1860,streak:12,me:DEMO},{rank:3,name:null,minutes:1420,streak:23},{rank:4,name:"nyxie",minutes:980,streak:41},{rank:5,name:"dante",minutes:610,streak:7}],me:DEMO?{rank:2,name:"mochi",avatar:"",anon:false,streak:12,minutes:1860,pct:21.4}:null};
   if(!r||!r.top){rkSet(`<p class="rk-empty">${t("rk_off")}</p>`);return}
   $("#rkSub").textContent=t("rk_sub").replace("{p}",Number(r.people||0).toLocaleString(LOC()));
   const nm=u=>u.name||t("rk_anon_name"),pod=[2,1,3].map(k=>{const u=r.top[k-1],h=k===1?96:k===2?70:54;

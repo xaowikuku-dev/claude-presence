@@ -14,6 +14,10 @@ Your **Discord** profile, your way. FreePresence shows what you're doing on your
 |---|---|
 | <img src="docs/img/letras.png" width="400"> | <img src="docs/img/fondos.png" width="400"> |
 
+| Global Top |
+|---|
+| <img src="docs/img/top.png" width="820"> |
+
 ## Download
 **[Download the installer (Windows)](../../releases/latest/download/FreePresence-Setup.exe)** · per-user install, no administrator rights needed. Windows may show a SmartScreen warning because the installer is not signed: *More info → Run anyway*.
 
@@ -23,12 +27,14 @@ Requires Windows 10/11 with WebView2 (already included in up-to-date Windows) an
 - **Game**: "Playing *game*" with its icon and, if you want, total hours (FreePresence + Steam). History with filters: Today, 3 days, Week, Month, Year, Total.
 - **Music**: what's playing in Windows (Apple Music, Spotify, YouTube Music…) with cover art and the player logo. Your top artists and latest songs.
 - **Streak**: days in a row with your presence on, like Duolingo.
+- **Global Top** (optional): join with Discord or anonymously and compete by minutes (week, month, total). You see your rank, whether you moved up or down and how far you are from the next place. Leaving keeps your minutes and streak.
+- **Your minutes**: the Global Total Minutes box unfolds with your minutes, your share of the total and the number of installs. Activity calendar and a summary when a game closes.
 - **Your own text**: name, two lines, image and button, shown when there's nothing else.
 - Picked automatically: game → Claude (if enabled) → music → your own text. Hide any source with the eye in **Connections**.
 - Tray icon, start with Windows, 4 themes, Spanish/English, self-updating from GitHub Releases.
 
 ## Privacy
-Everything stays on your PC (`%APPDATA%\Claude Presence`). The app talks to Discord (local), GitHub (updates), the public Discord game list, iTunes Search (covers), Deezer (artist photos) and, if enabled, the "Global Total Minutes" counter, which only receives minutes under a random number. Updates are checked against the release's SHA-256 before installing. Claude detection reads only the model name, the work folder name and session file dates.
+Everything stays on your PC (`%APPDATA%\Claude Presence`). The app talks to Discord (local), GitHub (updates), the public Discord game list, iTunes Search (covers), Deezer (artist photos) and, if enabled, the "Global Total Minutes" counter, which only receives minutes under a random number. Updates are checked against the release's SHA-256 before installing. Claude detection reads only the model name, the work folder name and session file dates. The **Global Top** is optional and off by default: only if you join are your Discord name and photo stored on the counter server (or you appear as "Anonymous"); "Delete my data" in Advanced → Privacy removes them. See [PRIVACIDAD.md](PRIVACIDAD.md).
 
 ## Development
 ```powershell

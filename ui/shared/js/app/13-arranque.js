@@ -14,9 +14,9 @@ async function boot(){if(booted)return;booted=true;api=window.pywebview&&window.
   else if(!S.config.tutorialDone)setTimeout(tutStart,700);else if(s&&s.welcome)setTimeout(()=>welcome(s.welcome),600);
   if(api)setTimeout(()=>{const c=S.config||{};if(c.tutorialDone&&c.tourSeen!==TOUR_V&&!document.querySelector(".dialog.on")&&!$("#tut").classList.contains("on"))tourStart()},4500);
   if(!api&&location.hash){const h=location.hash.slice(1).split(",");   /* solo copia de desarrollo: capturas para el README */
-    if(h.includes("demo")){DEMO=true;S.runtime={...S.runtime,code:"active",mood:"game",layersShown:["game","music"],layers:{game:"Minecraft",music:"LOVE DIVE - IVE"},gameNow:{name:"Minecraft",icon:mockArt("M",110),exe:"javaw.exe"}};S.config.showGameTotal=true;renderState();renderPreview()}
+    if(h.includes("demo")){DEMO=true;GH={enabled:true,online:true,minutes:12408,hours:206,people:11};Object.assign(S.config,{rankJoined:true,rankAnon:false,rankName:"mochi",myMinutes:2380,onlineCounter:true});S.runtime={...S.runtime,code:"active",mood:"game",layersShown:["game","music"],layers:{game:"Minecraft",music:"LOVE DIVE - IVE"},gameNow:{name:"Minecraft",icon:mockArt("M",110),exe:"javaw.exe"}};S.config.showGameTotal=true;renderState();renderPreview();renderHours();rkCard();bindFields()}
     if(h.includes("en"))setUi({lang:"en"});const v=h.find(x=>["custom","music","lyrics","games","claude","adv"].includes(x));if(v)setTimeout(()=>go(v),100);
-    if(h.includes("intro"))showIntro();if(h.includes("tour"))setTimeout(tourStart,600);if(h.includes("settings"))drawer(true);if(h.includes("support"))openD("#dSupport")}}
+    if(h.includes("intro"))showIntro();if(h.includes("tour"))setTimeout(tourStart,600);if(h.includes("rank"))setTimeout(()=>openRank(),900);if(h.includes("gh"))setTimeout(()=>$("#ghours").click(),900);if(h.includes("settings"))drawer(true);if(h.includes("support"))openD("#dSupport")}}
 window.addEventListener("pywebviewready",boot);
 window.addEventListener("DOMContentLoaded",()=>setTimeout(()=>{if(!window.pywebview)boot()},400));
 })();
