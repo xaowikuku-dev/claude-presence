@@ -105,6 +105,7 @@ async function authCallback(url, env) {
     ).bind(row.uid, did, name, avatar),
     env.DB.prepare("UPDATE auth_pending SET done = 1, name = ?, avatar = ? WHERE nonce = ?").bind(name, avatar, state),
   ]);
+  await seedRank(env, row.uid);
   return page("Listo, ya puedes volver a FreePresence", "Tu cuenta quedó vinculada al Top Global. Puedes cerrar esta pestaña.", true);
 }
 
@@ -122,12 +123,21 @@ async function installOk(env, id) {
   return !!(await env.DB.prepare("SELECT 1 AS x FROM installs WHERE uid = ?").bind(id).first());
 }
 
+/** Al unirse se cuentan los minutos que ya tenía esta instalación (últimos 7 días por día + total de por vida). Idempotente. */
+async function seedRank(env, uid) {
+  await env.DB.batch([
+    env.DB.prepare("INSERT INTO rank_days (day, uid, n) SELECT day, uid, n FROM ids WHERE uid = ? AND true ON CONFLICT(day, uid) DO UPDATE SET n = MAX(rank_days.n, excluded.n)").bind(uid),
+    env.DB.prepare("INSERT INTO rank_total (uid, n) SELECT uid, n FROM lifetime WHERE uid = ? AND true ON CONFLICT(uid) DO UPDATE SET n = MAX(rank_total.n, excluded.n)").bind(uid),
+  ]);
+}
+
 async function rankJoin(request, env) {
   const b = await body(request), id = String(b?.id || "").toLowerCase();
   if (!(await installOk(env, id))) return json({ error: "bad id" }, 400);
   await env.DB.prepare(
     "INSERT INTO rank_users (uid, did, name, avatar, anon, active, joined) VALUES (?, NULL, NULL, NULL, 1, 1, date('now')) ON CONFLICT(uid) DO UPDATE SET anon = 1, active = 1"
   ).bind(id).run();
+  await seedRank(env, id);
   return json({ ok: true, anon: true });
 }
 
@@ -173,6 +183,7 @@ async function rankGet(url, env, dayOf) {
   if (UUID_RE.test(id)) {
     const u = await env.DB.prepare("SELECT name, avatar, anon, streak FROM rank_users WHERE uid = ? AND active = 1").bind(id).first();
     if (u) {
+      await seedRank(env, id);   // por si te uniste antes de que el ranking recogiera tus minutos guardados
       const mine = range === "total"
         ? (await env.DB.prepare("SELECT n AS m FROM rank_total WHERE uid = ?").bind(id).first())?.m || 0
         : (await env.DB.prepare("SELECT COALESCE(SUM(n), 0) AS m FROM rank_days WHERE uid = ? AND day >= ?").bind(id, from).first())?.m || 0;
