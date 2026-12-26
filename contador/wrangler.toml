@@ -8,6 +8,8 @@ preview_urls = false
 TZ_OFFSET_HOURS = "-5"        # dia de Peru
 MAX_MIN_PER_ID_DAY = "1440"   # minutos por instalacion y dia
 MAX_MIN_PER_IP_DAY = "4320"   # minutos por IP y dia
+MAX_NEW_PER_IP_DAY = "5"      # instalaciones nuevas por IP y dia
+MAX_REQ_PER_IP_DAY = "1500"   # peticiones a /hours por IP y dia
 KEEP_DAYS = "7"               # se borra lo de hace mas de 7 dias
 DISCORD_CLIENT_ID = "1576699801616121926"   # app de Discord «Clawd» (publica)
 # IP_SALT y DISCORD_CLIENT_SECRET van como secretos: npx wrangler secret put DISCORD_CLIENT_SECRET

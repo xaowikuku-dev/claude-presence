@@ -6,7 +6,8 @@ CREATE TABLE IF NOT EXISTS totals (
 -- Instalaciones vistas alguna vez (id anonimo): para contar personas
 CREATE TABLE IF NOT EXISTS installs (
   uid       TEXT PRIMARY KEY,
-  first_day TEXT
+  first_day TEXT,
+  last_ts   INTEGER                -- hasta cuándo (segundos) ya se acreditaron minutos: solo se aceptan minutos posibles
 );
 -- Minutos sumados por cada instalacion (id anonimo) y dia: limite contra trampas
 CREATE TABLE IF NOT EXISTS ids (
@@ -23,6 +24,20 @@ CREATE TABLE IF NOT EXISTS ips (
   PRIMARY KEY (day, ip)
 );
 
+-- Peticiones e instalaciones nuevas por IP (huella con sal diaria) y día: limite contra trampas
+CREATE TABLE IF NOT EXISTS ip_hits (
+  day   TEXT NOT NULL,
+  ip    TEXT NOT NULL,
+  req   INTEGER NOT NULL DEFAULT 0,
+  fresh INTEGER NOT NULL DEFAULT 0,
+  PRIMARY KEY (day, ip)
+);
+-- Migración (una sola vez, tablas que ya existían):
+--   ALTER TABLE installs ADD COLUMN last_ts INTEGER;
+--   ALTER TABLE rank_users ADD COLUMN streak_day TEXT;
+--   ALTER TABLE auth_pending ADD COLUMN did TEXT;
+--   ALTER TABLE auth_pending ADD COLUMN tries INTEGER NOT NULL DEFAULT 0;
+
 -- ---------- Top Global (opcional: solo quien se une aparece) ----------
 -- Quien se unió: nombre y foto de Discord (o anónimo) y su racha. uid = id anónimo de la instalación (nunca se publica)
 CREATE TABLE IF NOT EXISTS rank_users (
@@ -31,7 +46,8 @@ CREATE TABLE IF NOT EXISTS rank_users (
   name   TEXT,
   avatar TEXT,
   anon   INTEGER NOT NULL DEFAULT 0,
-  streak INTEGER NOT NULL DEFAULT 0,
+  streak INTEGER NOT NULL DEFAULT 0,   -- la calcula el servidor
+  streak_day TEXT,                     -- último día contado en la racha
   active INTEGER NOT NULL DEFAULT 1,   -- 0 = salió del ranking (se conservan sus minutos)
   joined TEXT
 );
@@ -55,7 +71,9 @@ CREATE TABLE IF NOT EXISTS auth_pending (
   done    INTEGER NOT NULL DEFAULT 0,
   name    TEXT,
   avatar  TEXT,
-  err     TEXT
+  err     TEXT,
+  did     TEXT,                -- id de Discord ya verificado, a la espera del código de la app
+  tries   INTEGER NOT NULL DEFAULT 0
 );
 
 -- Migración (una sola vez, solo si rank_users ya existía sin la columna): ALTER TABLE rank_users ADD COLUMN active INTEGER NOT NULL DEFAULT 1;

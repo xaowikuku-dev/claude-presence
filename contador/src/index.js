@@ -19,6 +19,8 @@ function cfg(env) {
     maxPerId: Number(env.MAX_MIN_PER_ID_DAY ?? 1440),
     maxPerIp: Number(env.MAX_MIN_PER_IP_DAY ?? 4320),
     keepDays: Number(env.KEEP_DAYS ?? 7),
+    maxNewPerIp: Number(env.MAX_NEW_PER_IP_DAY ?? 5),     // instalaciones nuevas por IP y día
+    maxReqPerIp: Number(env.MAX_REQ_PER_IP_DAY ?? 1500),  // peticiones a /hours por IP y día
     salt: String(env.IP_SALT || ""),             // sin sal propia no se cuenta (ver hours): nunca una sal fija y pública
   };
 }
@@ -71,19 +73,36 @@ async function hours(request, env) {
 
   const day = dayOf(c);
   const ipHash = await ipHashOf(request, c);
+  const now = Math.floor(Date.now() / 1000);
 
-  // instalacion nueva -> una persona mas (solo si de verdad se inserto)
-  const ins = await env.DB.prepare("INSERT OR IGNORE INTO installs (uid, first_day) VALUES (?, ?)")
-    .bind(id, day).run();
+  // límite de peticiones por IP y día (las cuenta aunque se rechacen)
+  const hit = await env.DB.prepare(
+    "INSERT INTO ip_hits (day, ip, req, fresh) VALUES (?, ?, 1, 0) ON CONFLICT(day, ip) DO UPDATE SET req = req + 1 RETURNING req, fresh"
+  ).bind(day, ipHash).first();
+  if ((hit?.req || 0) > c.maxReqPerIp) return json({ error: "rate" }, 429);
+
+  // instalacion nueva -> una persona mas (solo si de verdad se inserto); con tope de instalaciones nuevas por IP y día
+  const known = await env.DB.prepare("SELECT 1 AS x FROM installs WHERE uid = ?").bind(id).first();
+  if (!known) {
+    if ((hit?.fresh || 0) >= c.maxNewPerIp) return json({ error: "rate" }, 429);
+    await env.DB.prepare("UPDATE ip_hits SET fresh = fresh + 1 WHERE day = ? AND ip = ?").bind(day, ipHash).run();
+  }
+  const ins = await env.DB.prepare("INSERT OR IGNORE INTO installs (uid, first_day, last_ts) VALUES (?, ?, ?)")
+    .bind(id, day, now).run();
   if ((ins.meta?.changes || 0) > 0) {
     await env.DB.prepare(
       "INSERT INTO totals (k, n) VALUES ('people', 1) ON CONFLICT(k) DO UPDATE SET n = n + 1"
     ).run();
   }
 
+  // solo se aceptan minutos posibles: los que han pasado desde lo último que se acreditó (+1 de margen)
+  const inst = await env.DB.prepare("SELECT last_ts FROM installs WHERE uid = ?").bind(id).first();
+  const lastTs = inst?.last_ts ?? now - 3600;   // instalaciones anteriores a este control: hasta 1 hora de margen
+  const possible = Math.max(0, Math.floor((now - lastTs) / 60) + 1);
+
   const idRow = await env.DB.prepare("SELECT n FROM ids WHERE day = ? AND uid = ?").bind(day, id).first();
   const ipRow = await env.DB.prepare("SELECT n FROM ips WHERE day = ? AND ip = ?").bind(day, ipHash).first();
-  const add = Math.min(wanted, c.maxPerId - (idRow?.n || 0), c.maxPerIp - (ipRow?.n || 0));
+  const add = Math.min(wanted, possible, c.maxPerId - (idRow?.n || 0), c.maxPerIp - (ipRow?.n || 0));
 
   if (add > 0) {
     await env.DB.batch([
@@ -99,11 +118,13 @@ async function hours(request, env) {
       env.DB.prepare(
         "INSERT INTO lifetime (uid, n) VALUES (?, ?) ON CONFLICT(uid) DO UPDATE SET n = n + excluded.n"
       ).bind(id, add),
+      // el reloj de minutos acreditados avanza solo lo acreditado (nunca queda por delante de ahora + 1 minuto)
+      env.DB.prepare("UPDATE installs SET last_ts = MIN(MAX(COALESCE(last_ts, ?), ? - 3600) + ? * 60, ? + 60) WHERE uid = ?")
+        .bind(now - 3600, now, add, now, id),
     ]);
   }
-  // Top Global: si esta instalación se unió, sus minutos (y su racha) también cuentan ahí
-  const streak = body?.s === undefined ? NaN : Number(body.s);
-  await rankAdd(env, id, day, Math.max(0, add), streak);
+  // Top Global: si esta instalación se unió, sus minutos también cuentan ahí; la racha la calcula el servidor
+  await rankAdd(env, id, day, Math.max(0, add), (d) => dayOf(c, d));
   return json({ ...(await counters(env)), added: Math.max(0, add), mine: await mineOf(env, id) });
 }
 
@@ -118,6 +139,7 @@ async function cleanup(env) {
   await env.DB.batch([
     env.DB.prepare("DELETE FROM ids WHERE day < ?").bind(limit),
     env.DB.prepare("DELETE FROM ips WHERE day < ?").bind(limit),
+    env.DB.prepare("DELETE FROM ip_hits WHERE day < ?").bind(limit),
   ]);
   await rankCleanup(env, dayOf(c, -35));
 }

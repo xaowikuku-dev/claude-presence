@@ -287,7 +287,7 @@ fn call(app: &AppHandle, st: &Shared, name: &str, args: &Value) -> Result<Value,
             drop(c);
             drop(svc);
             let _ = tauri_plugin_opener::open_url(format!("{url}/auth/start?uid={id}&n={n}"), None::<&str>);
-            json!({"nonce": n})
+            json!({"nonce": n, "code": Counter::login_code(&n)})
         }
         "rank_status" => {
             let n = arg(args, 0).as_str().unwrap_or("").to_string();

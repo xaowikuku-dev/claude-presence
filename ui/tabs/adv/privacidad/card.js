@@ -16,5 +16,5 @@ function renderPv(){const box=$("#pvList");if(!box)return;const S=P().S(),c=S.co
   box.innerHTML=rows.map(r=>`<div class="pv-row"><span>${T(r[0])}</span><span class="chip${r[2]?" on":""}">${r[1]}</span></div>`).join("")}
 function privAction(k){if(k==="policy")P().call("open_url",(P().S().repoUrl||"https://github.com/xaowikuku-dev/FreePresence")+"/blob/main/PRIVACIDAD.md");
   if(k==="folder")P().call("open_data_folder");
-  if(k==="wipe")P().confirmBox(T("pv_wipe_q"),async()=>{if(P().S().config.rankJoined)await P().call("rank_set","delete");await P().call("clear_game_stats");await P().call("clear_music_stats");await P().call("clear_lyrics");
+  if(k==="wipe")P().confirmBox(T("pv_wipe_q"),async()=>{{const c=P().S().config;if(c.rankJoined||c.onlineCounter)await P().call("rank_set","delete")};await P().call("clear_game_stats");await P().call("clear_music_stats");await P().call("clear_lyrics");
     const r=await P().call("reset_config");if(r){P().S().config=r.config;P().applyAll()}P().toast(T("pv_wipe_ok"));load()})}

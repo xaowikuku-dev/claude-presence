@@ -86,6 +86,12 @@ impl Counter {
         uuid::Uuid::new_v4().simple().to_string()
     }
 
+    /// Código de 6 cifras para vincular Discord: lo muestra la app y se escribe en la web (el servidor lo calcula igual). Evita que otro te vincule con su enlace.
+    pub fn login_code(nonce: &str) -> String {
+        let tail: String = nonce.chars().rev().take(8).collect::<Vec<_>>().into_iter().rev().collect();
+        format!("{:06}", u32::from_str_radix(&tail, 16).unwrap_or(0) % 1_000_000)
+    }
+
     /// Registra esta instalación en el contador (hace falta antes de unirse al ranking).
     pub fn ensure_registered(&mut self, cfg: &mut Config) {
         cfg.update(&json!({"onlineCounter": true}));
@@ -110,10 +116,7 @@ impl Counter {
             return None;
         }
         let id = self.anon_id(cfg);
-        let mut body = json!({"id": id, "v": self.version, "m": pending});
-        if cfg.get("rankJoined").and_then(|v| v.as_bool()).unwrap_or(false) {
-            body["s"] = json!(cfg.get("rankStreak").and_then(|v| v.as_i64()).unwrap_or(0));   // racha, solo si te uniste al Top Global
-        }
+        let body = json!({"id": id, "v": self.version, "m": pending});   // la racha del Top Global la calcula el servidor
         let res = self.call("/hours", Some(body))?;
         let rest = (Self::pending(cfg) - pending).max(0);
         cfg.update(&json!({"pendingMinutes": rest}));
@@ -141,6 +144,12 @@ impl Counter {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn codigo_de_vinculacion_de_6_cifras() {
+        assert_eq!(Counter::login_code(&format!("{}00000064", "a".repeat(24))), "000100");
+        assert_eq!(Counter::login_code(&Counter::nonce()).len(), 6);
+    }
 
     #[test]
     fn apagado_no_envia_y_sin_internet_guarda_pendientes() {

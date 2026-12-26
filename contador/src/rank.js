@@ -3,7 +3,8 @@ import { LOGO } from "./logo.js";
  * Top Global (opcional). Solo aparece quien se une, con Discord (nombre y foto) o como anónimo.
  *
  *   GET  /auth/start?uid=<id anonimo>&n=<nonce>   -> redirige a Discord (scope identify)
- *   GET  /auth/callback?code=&state=              -> guarda nombre y foto; página «ya puedes volver»
+ *   GET  /auth/callback?code=&state=              -> Discord devuelve la identidad; pide el código de 6 cifras que muestra la app
+ *   POST /auth/confirm  (formulario n, code)      -> si el código coincide (3 intentos), vincula la cuenta a la instalación
  *   GET  /auth/status?n=<nonce>                   -> {done, name, avatar, err}
  *   POST /rank/join  {id}                         -> entra como anónimo
  *   POST /rank/me    {id, action: anon|named|leave|delete}   (leave = ocultarse y conservar datos; delete = borrar todo)
@@ -20,7 +21,7 @@ const TOP = 50;
 const json = (data, status = 200) =>
   new Response(JSON.stringify(data), { status, headers: { "content-type": "application/json; charset=utf-8", "cache-control": "no-store" } });
 
-const page = (title, text, ok) =>
+const page = (title, text, ok, extra = "") =>
   new Response(
     `<!doctype html><html lang="es"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>FreePresence</title>
 <style>
@@ -39,6 +40,8 @@ body{min-height:100vh;display:grid;place-items:center;background:var(--bg);color
 h1{font-size:24px;letter-spacing:-.3px;margin-top:24px;color:${ok ? "var(--ok)" : "var(--bad)"}}
 p{color:var(--mut);margin-top:8px;font-size:15px}
 .hint{display:inline-block;margin-top:22px;padding:9px 16px;border:1px solid var(--line2);border-radius:12px;color:var(--mut);font-size:13px;background:var(--panel2)}
+.code{display:block;width:100%;margin-top:18px;padding:12px;border-radius:12px;border:1px solid var(--line2);background:var(--panel2);color:var(--txt);font:700 26px/1 "Segoe UI",system-ui,sans-serif;letter-spacing:8px;text-align:center}
+.go{margin-top:14px;padding:11px 22px;border:0;border-radius:12px;background:var(--accent);color:#141416;font:600 15px "Segoe UI",system-ui,sans-serif;cursor:pointer}
 .foot{margin-top:18px;color:var(--mut);font-size:12px}
 @keyframes pop{from{opacity:0;transform:translateY(8px) scale(.98)}to{opacity:1;transform:none}}
 @keyframes bob{50%{transform:translateY(-4px)}}
@@ -51,11 +54,11 @@ p{color:var(--mut);margin-top:8px;font-size:15px}
         ? '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>'
         : '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg>'
     }</span></div>
-<h1>${title}</h1><p>${text}</p>
-<div class="hint">${ok ? "Ya puedes cerrar esta pestaña" : "Cierra esta pestaña y vuelve a la app"}</div></div>
+<h1>${title}</h1><p>${text}</p>${extra}
+${extra ? "" : `<div class="hint">${ok ? "Ya puedes cerrar esta pestaña" : "Cierra esta pestaña y vuelve a la app"}</div>`}</div>
 <div class="foot">Top Global · FreePresence</div>
 </div>`,
-    { status: ok ? 200 : 400, headers: { "content-type": "text/html; charset=utf-8", "cache-control": "no-store" } }
+    { status: ok || extra ? 200 : 400, headers: { "content-type": "text/html; charset=utf-8", "cache-control": "no-store" } }
   );
 
 const cleanName = (s) => String(s || "").replace(/[\u0000-\u001f\u007f<>]/g, "").trim().slice(0, 32);
@@ -64,18 +67,37 @@ async function body(request) {
   try { return await request.json(); } catch { return null; }
 }
 
-/** Minutos sumados por /hours: si la instalación está en el ranking, también cuentan ahí. */
-export async function rankAdd(env, uid, day, add, streak) {
-  const u = await env.DB.prepare("SELECT 1 AS x FROM rank_users WHERE uid = ? AND active = 1").bind(uid).first();
+/** Un día cuenta para la racha con al menos 15 minutos (igual que la app). */
+const STREAK_MIN = 15;
+
+/** Minutos sumados por /hours: si la instalación está en el ranking, también cuentan ahí. La racha la calcula el servidor. */
+export async function rankAdd(env, uid, day, add, dayOf) {
+  const u = await env.DB.prepare("SELECT streak, streak_day AS sd FROM rank_users WHERE uid = ? AND active = 1").bind(uid).first();
   if (!u) return;
-  const st = [];
   if (add > 0) {
-    st.push(env.DB.prepare("INSERT INTO rank_days (day, uid, n) VALUES (?, ?, ?) ON CONFLICT(day, uid) DO UPDATE SET n = n + excluded.n").bind(day, uid, add));
-    st.push(env.DB.prepare("INSERT INTO rank_total (uid, n) VALUES (?, ?) ON CONFLICT(uid) DO UPDATE SET n = n + excluded.n").bind(uid, add));
+    await env.DB.batch([
+      env.DB.prepare("INSERT INTO rank_days (day, uid, n) VALUES (?, ?, ?) ON CONFLICT(day, uid) DO UPDATE SET n = n + excluded.n").bind(day, uid, add),
+      env.DB.prepare("INSERT INTO rank_total (uid, n) VALUES (?, ?) ON CONFLICT(uid) DO UPDATE SET n = n + excluded.n").bind(uid, add),
+    ]);
   }
-  if (Number.isFinite(streak)) st.push(env.DB.prepare("UPDATE rank_users SET streak = ? WHERE uid = ?").bind(Math.max(0, Math.min(3650, Math.floor(streak))), uid));
-  if (st.length) await env.DB.batch(st);
+  if (u.sd === day) return;   // la racha de hoy ya está contada
+  const today = (await env.DB.prepare("SELECT n FROM rank_days WHERE day = ? AND uid = ?").bind(day, uid).first())?.n || 0;
+  if (today < STREAK_MIN) return;
+  let streak;
+  if (u.sd === dayOf(-1)) streak = (u.streak || 0) + 1;
+  else {
+    // sin racha guardada de ayer: se cuentan los días seguidos que el servidor ya tiene (hasta 35)
+    const rows = await env.DB.prepare("SELECT day FROM rank_days WHERE uid = ? AND n >= ? AND day >= ? ORDER BY day DESC").bind(uid, STREAK_MIN, dayOf(-35)).all();
+    const have = new Set((rows.results || []).map((r) => r.day));
+    streak = 0;
+    for (let i = 0; have.has(dayOf(-i)); i++) streak++;
+    streak = Math.max(1, streak);
+  }
+  await env.DB.prepare("UPDATE rank_users SET streak = ?, streak_day = ? WHERE uid = ?").bind(Math.min(3650, streak), day, uid).run();
 }
+
+/** Racha que se muestra: si no sumó ayer ni hoy, ya se perdió. */
+const streakShown = (r, dayOf) => (r && r.sd && r.sd >= dayOf(-1) ? r.streak : 0);
 
 export async function rankCleanup(env, limitDay) {
   await env.DB.batch([
@@ -94,7 +116,7 @@ async function authStart(url, env) {
   if (!UUID_RE.test(uid) || !NONCE_RE.test(n)) return page("Enlace no válido", "Abre el inicio de sesión desde FreePresence.", false);
   const inst = await env.DB.prepare("SELECT 1 AS x FROM installs WHERE uid = ?").bind(uid).first();
   if (!inst) return page("Enlace no válido", "Deja FreePresence abierta unos minutos y vuelve a intentarlo.", false);
-  await env.DB.prepare("INSERT OR REPLACE INTO auth_pending (nonce, uid, created) VALUES (?, ?, ?)").bind(n, uid, Math.floor(Date.now() / 1000)).run();
+  await env.DB.prepare("INSERT OR REPLACE INTO auth_pending (nonce, uid, created, did, tries) VALUES (?, ?, ?, NULL, 0)").bind(n, uid, Math.floor(Date.now() / 1000)).run();
   const redirect = `${url.origin}/auth/callback`;
   const to = `https://discord.com/oauth2/authorize?client_id=${encodeURIComponent(env.DISCORD_CLIENT_ID)}&response_type=code&scope=identify&state=${n}&redirect_uri=${encodeURIComponent(redirect)}`;
   return Response.redirect(to, 302);
@@ -127,14 +149,45 @@ async function authCallback(url, env) {
   if (!/^\d{5,25}$/.test(did)) return await fail("user");
   const name = cleanName(u.global_name || u.username) || "Usuario";
   const avatar = u.avatar && /^[a-z0-9_]+$/i.test(u.avatar) ? `https://cdn.discordapp.com/avatars/${did}/${u.avatar}.png?size=64` : "";
+  // No se vincula todavía: hace falta el código que solo muestra la app de quien inició el proceso
+  await env.DB.prepare("UPDATE auth_pending SET did = ?, name = ?, avatar = ?, tries = 0 WHERE nonce = ?").bind(did, name, avatar, state).run();
+  return page(
+    "Escribe el código de la app",
+    "FreePresence te muestra un código de 6 cifras. Escríbelo aquí para vincular tu cuenta. Si no ves ningún código en tu app, cierra esta página: alguien más pudo enviarte el enlace.",
+    true,
+    `<form method="post" action="/auth/confirm"><input type="hidden" name="n" value="${state}"><input class="code" name="code" inputmode="numeric" pattern="[0-9]{6}" maxlength="6" autocomplete="off" autofocus required><button class="go" type="submit">Vincular</button></form>`
+  );
+}
+
+/** Código de 6 cifras que la app calcula igual a partir del nonce (últimas 8 cifras hex). */
+const loginCode = (n) => String(parseInt(n.slice(-8), 16) % 1000000).padStart(6, "0");
+
+async function authConfirm(request, env) {
+  let n = "", code = "";
+  try { const f = await request.formData(); n = String(f.get("n") || ""); code = String(f.get("code") || "").trim(); } catch {}
+  if (!NONCE_RE.test(n)) return page("Enlace no válido", "Vuelve a intentarlo desde FreePresence.", false);
+  const row = await env.DB.prepare("SELECT uid, did, name, avatar, created, done, tries FROM auth_pending WHERE nonce = ?").bind(n).first();
+  if (!row || row.done || !row.did || row.created < Math.floor(Date.now() / 1000) - PENDING_SECONDS) return page("Se venció", "Vuelve a pulsar «Iniciar sesión con Discord» en FreePresence.", false);
+  if (code !== loginCode(n)) {
+    const tries = (row.tries || 0) + 1;
+    if (tries >= 3) {
+      await env.DB.prepare("UPDATE auth_pending SET done = 1, err = 'code', did = NULL WHERE nonce = ?").bind(n).run();
+      return page("Código incorrecto", "Demasiados intentos. Vuelve a FreePresence e inténtalo otra vez.", false);
+    }
+    await env.DB.prepare("UPDATE auth_pending SET tries = ? WHERE nonce = ?").bind(tries, n).run();
+    return page(
+      "Código incorrecto", "Revisa el código que muestra tu app e inténtalo otra vez.", true,
+      `<form method="post" action="/auth/confirm"><input type="hidden" name="n" value="${n}"><input class="code" name="code" inputmode="numeric" pattern="[0-9]{6}" maxlength="6" autocomplete="off" autofocus required><button class="go" type="submit">Vincular</button></form>`
+    );
+  }
   await env.DB.batch([
     // si la misma cuenta ya estaba en otra instalación (reinstalaste), se queda la nueva
-    env.DB.prepare("DELETE FROM rank_users WHERE did = ? AND uid <> ?").bind(did, row.uid),
+    env.DB.prepare("DELETE FROM rank_users WHERE did = ? AND uid <> ?").bind(row.did, row.uid),
     env.DB.prepare(
       "INSERT INTO rank_users (uid, did, name, avatar, anon, active, joined) VALUES (?, ?, ?, ?, 0, 1, date('now')) " +
       "ON CONFLICT(uid) DO UPDATE SET did = excluded.did, name = excluded.name, avatar = excluded.avatar, anon = 0, active = 1"
-    ).bind(row.uid, did, name, avatar),
-    env.DB.prepare("UPDATE auth_pending SET done = 1, name = ?, avatar = ? WHERE nonce = ?").bind(name, avatar, state),
+    ).bind(row.uid, row.did, row.name, row.avatar),
+    env.DB.prepare("UPDATE auth_pending SET done = 1, did = NULL WHERE nonce = ?").bind(n),
   ]);
   await seedRank(env, row.uid);
   return page("Listo, ya puedes volver a FreePresence", "Tu cuenta quedó vinculada al Top Global. Puedes cerrar esta pestaña.", true);
@@ -185,6 +238,8 @@ async function rankMe(request, env) {
       env.DB.prepare("DELETE FROM rank_users WHERE uid = ?").bind(id),
       env.DB.prepare("DELETE FROM rank_days WHERE uid = ?").bind(id),
       env.DB.prepare("DELETE FROM rank_total WHERE uid = ?").bind(id),
+      env.DB.prepare("DELETE FROM lifetime WHERE uid = ?").bind(id),   // «Borrar mis datos» también borra tus minutos de por vida
+      env.DB.prepare("DELETE FROM ids WHERE uid = ?").bind(id),
     ]);
     return json({ ok: true });
   }
@@ -202,7 +257,7 @@ async function rankGet(url, env, dayOf) {
     await seedRank(env, id);   // por si te uniste antes de que el ranking recogiera tus minutos guardados
   }
   const people = (await env.DB.prepare("SELECT COUNT(*) AS c FROM rank_users WHERE active = 1").first())?.c || 0;
-  const sel = "u.uid AS uid, u.name AS name, u.avatar AS avatar, u.anon AS anon, u.streak AS streak";
+  const sel = "u.uid AS uid, u.name AS name, u.avatar AS avatar, u.anon AS anon, u.streak AS streak, u.streak_day AS sd";
   const topRows = range === "total"
     ? await env.DB.prepare(`SELECT ${sel}, t.n AS m FROM rank_users u JOIN rank_total t ON t.uid = u.uid WHERE u.active = 1 AND t.n > 0 ORDER BY t.n DESC, u.uid LIMIT ?`).bind(TOP).all()
     : await env.DB.prepare(`SELECT ${sel}, SUM(d.n) AS m FROM rank_users u JOIN rank_days d ON d.uid = u.uid WHERE u.active = 1 AND d.day >= ? GROUP BY u.uid ORDER BY m DESC, u.uid LIMIT ?`).bind(from, TOP).all();
@@ -211,11 +266,11 @@ async function rankGet(url, env, dayOf) {
     : (await env.DB.prepare("SELECT COALESCE(SUM(d.n), 0) AS s FROM rank_days d JOIN rank_users u ON u.uid = d.uid WHERE u.active = 1 AND d.day >= ?").bind(from).first())?.s || 0;
   const list = topRows.results || [];
   const top = list.map((r, i) => ({
-    rank: i + 1, name: r.anon ? null : r.name, avatar: r.anon ? null : r.avatar, minutes: r.m, streak: r.streak, me: !!id && r.uid === id,
+    rank: i + 1, name: r.anon ? null : r.name, avatar: r.anon ? null : r.avatar, minutes: r.m, streak: streakShown(r, dayOf), me: !!id && r.uid === id,
   }));
   let me = null;
   if (UUID_RE.test(id)) {
-    const u = await env.DB.prepare("SELECT name, avatar, anon, streak FROM rank_users WHERE uid = ? AND active = 1").bind(id).first();
+    const u = await env.DB.prepare("SELECT name, avatar, anon, streak, streak_day AS sd FROM rank_users WHERE uid = ? AND active = 1").bind(id).first();
     if (u) {
       const mine = range === "total"
         ? (await env.DB.prepare("SELECT n AS m FROM rank_total WHERE uid = ?").bind(id).first())?.m || 0
@@ -242,7 +297,7 @@ async function rankGet(url, env, dayOf) {
       }
       me = {
         prevRank, gap,
-        rank: mine > 0 ? better + 1 : null, name: u.name, avatar: u.avatar, anon: !!u.anon, streak: u.streak, minutes: mine,
+        rank: mine > 0 ? better + 1 : null, name: u.name, avatar: u.avatar, anon: !!u.anon, streak: streakShown(u, dayOf), minutes: mine,
         pct: sumAll > 0 ? Math.round((mine / sumAll) * 1000) / 10 : 0,
       };
     }
@@ -255,6 +310,7 @@ export async function rankRoute(request, env, url, dayOf) {
   const p = url.pathname, m = request.method;
   if (p === "/auth/start" && m === "GET") return await authStart(url, env);
   if (p === "/auth/callback" && m === "GET") return await authCallback(url, env);
+  if (p === "/auth/confirm" && m === "POST") return await authConfirm(request, env);
   if (p === "/auth/status" && m === "GET") return await authStatus(url, env);
   if (p === "/rank/join" && m === "POST") return await rankJoin(request, env);
   if (p === "/rank/me" && m === "POST") return await rankMe(request, env);
