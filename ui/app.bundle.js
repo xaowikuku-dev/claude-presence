@@ -726,7 +726,7 @@ const RK_SK=`<div class="rk-pod rk-sk">${[2,1,3].map(k=>`<div class="rk-p"><i cl
 let rkTm=0;
 /* pone el contenido y anima la altura del cuadro de la altura anterior a la nueva */
 function rkSet(html){const bd=$("#rkBody"),h0=bd.offsetHeight;clearTimeout(rkTm);bd.style.height=h0>0?h0+"px":"";bd.innerHTML=`<div class="rk-in">${html}</div>`;
-  if(h0<=0)return;const h1=bd.firstElementChild.offsetHeight+8;void bd.offsetHeight;bd.style.height=h1+"px";rkTm=setTimeout(()=>{bd.style.height=""},360)}
+  if(h0<=0)return;const h1=bd.firstElementChild.offsetHeight+8;void bd.offsetHeight;bd.style.height=h1+"px";rkTm=setTimeout(()=>{bd.style.height=""},560)}
 async function openRank(range){if(range)rkRange=range;const dlg=$("#dRank");if(!dlg.classList.contains("on")){$("#rkBody").innerHTML="";$("#rkBody").style.height="";openD("#dRank")}$$("#rkRange .opt").forEach(b=>b.classList.toggle("on",b.dataset.v===rkRange));
   rkSet(RK_SK);
   const r=api?await call("rank_get",rkRange):{people:4,top:[{rank:1,name:"kaito",minutes:11304,streak:96},{rank:2,name:"nyxie",minutes:8912,streak:41},{rank:3,name:null,minutes:7455,streak:23},{rank:4,name:"dante",minutes:6980,streak:18}],me:null};
