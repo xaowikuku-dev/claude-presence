@@ -7,6 +7,7 @@ function wire(){wireGames();
   $$(".dialog").forEach(d=>d.addEventListener("mousedown",e=>{if(e.target===d)d.classList.remove("on")}));
   $("#btnRefresh").onclick=async()=>{await call("refresh");toast(t("refreshed"));setTimeout(poll,900)};
   $("#btnDiag").onclick=async()=>{$("#diagTxt").textContent="…";openD("#dDiag");$("#diagTxt").textContent=(await call("diagnostics"))||"—"};
+  $("#codeCopy").onclick=async()=>{try{await navigator.clipboard.writeText($("#codeNum").textContent);toast(t("copied"))}catch(e){}};
   $("#diagCopy").onclick=async()=>{try{await navigator.clipboard.writeText($("#diagTxt").textContent);toast(t("copied"))}catch(e){}};
   $("#oLang").onclick=e=>e.target.dataset.v&&setUi({lang:e.target.dataset.v});
   $("#oScale").onclick=e=>e.target.dataset.v&&setUi({scale:e.target.dataset.v});

@@ -13,8 +13,8 @@ async function rkPos(){const el=$("#rkPos");if(!el)return;const c=S.config||{};i
   el.className="rk-pos"+(m.rank===1?" r1":"");
   el.innerHTML=`<small class="rk-t">${t("rk_pos_t")}</small><div class="rk-big">${m.rank?"#"+m.rank:"—"}${d}</div><small>${rkMin(m.minutes)} · ${m.pct} %</small>${g?`<div class="rk-gap">${g}</div>`:m.rank?"":`<div class="rk-gap">${t("rk_pos_none")}</div>`}`;el.hidden=false}
 async function rkLogin(){if(!api){toast(t("rk_dev"));return}const r=await call("rank_login");if(!r||!r.nonce){toast(t("rk_err"));return}
-  toast(t("rk_wait").replace("{c}",r.code||""),30000);let n=0;clearInterval(rkPoll);
-  rkPoll=setInterval(async()=>{n++;if(n>150){clearInterval(rkPoll);return}const s=await call("rank_status",r.nonce);if(!s||!s.done)return;clearInterval(rkPoll);
+  if(r.code){$("#codeNum").textContent=r.code;openD("#dCode")}else toast(t("rk_wait"),5000);let n=0;clearInterval(rkPoll);
+  rkPoll=setInterval(async()=>{n++;if(n>150){clearInterval(rkPoll);return}const s=await call("rank_status",r.nonce);if(!s||!s.done)return;clearInterval(rkPoll);$("#dCode").classList.remove("on");
     if(s.ok){S.config.rankJoined=true;S.config.rankAnon=false;S.config.rankName=s.name;S.config.rankAvatar=s.avatar;S.config.onlineCounter=true;bindFields();rkCard();toast(t("rk_joined"));openRank()}
     else toast(t("rk_err"))},2000)}
 async function rkJoinAnon(){if(!api){toast(t("rk_dev"));return}const r=await call("rank_join_anon");
