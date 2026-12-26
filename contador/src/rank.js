@@ -167,6 +167,9 @@ async function rankGet(url, env, dayOf) {
   const range = ["week", "month", "total"].includes(url.searchParams.get("range")) ? url.searchParams.get("range") : "week";
   const id = String(url.searchParams.get("id") || "").toLowerCase();
   const from = range === "week" ? dayOf(-6) : dayOf(-29);
+  if (UUID_RE.test(id) && (await env.DB.prepare("SELECT 1 AS x FROM rank_users WHERE uid = ? AND active = 1").bind(id).first())) {
+    await seedRank(env, id);   // por si te uniste antes de que el ranking recogiera tus minutos guardados
+  }
   const people = (await env.DB.prepare("SELECT COUNT(*) AS c FROM rank_users WHERE active = 1").first())?.c || 0;
   const sel = "u.uid AS uid, u.name AS name, u.avatar AS avatar, u.anon AS anon, u.streak AS streak";
   const topRows = range === "total"
@@ -183,7 +186,6 @@ async function rankGet(url, env, dayOf) {
   if (UUID_RE.test(id)) {
     const u = await env.DB.prepare("SELECT name, avatar, anon, streak FROM rank_users WHERE uid = ? AND active = 1").bind(id).first();
     if (u) {
-      await seedRank(env, id);   // por si te uniste antes de que el ranking recogiera tus minutos guardados
       const mine = range === "total"
         ? (await env.DB.prepare("SELECT n AS m FROM rank_total WHERE uid = ?").bind(id).first())?.m || 0
         : (await env.DB.prepare("SELECT COALESCE(SUM(n), 0) AS m FROM rank_days WHERE uid = ? AND day >= ?").bind(id, from).first())?.m || 0;
