@@ -4,6 +4,10 @@ compatibility_date = "2026-12-01"
 workers_dev = true
 preview_urls = false
 
+# El worker corre junto a la base D1 (esta en el este de EE. UU.): desde lejos cada consulta sumaba su viaje.
+[placement]
+region = "aws:us-east-1"
+
 [vars]
 TZ_OFFSET_HOURS = "-5"        # dia de Peru
 MAX_MIN_PER_ID_DAY = "1440"   # minutos por instalacion y dia
