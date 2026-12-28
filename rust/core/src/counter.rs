@@ -5,6 +5,7 @@ use std::time::{Duration, Instant};
 
 pub const DEFAULT_URL: &str = "https://claude-presence-contador.willig.workers.dev";
 const MAX_PENDING: i64 = 1440;
+const RANK_TIMEOUT_SECS: u64 = 20;
 
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct Counts {
@@ -75,9 +76,11 @@ impl Counter {
     pub fn rank_call(&self, path: &str, body: Option<Value>) -> Option<Value> {
         let url = format!("{}{}", self.url, path);
         let ua = format!("FreePresence/{}", self.version);
+        // el ranking espera más que el contador; quien llama no debe tener tomado el servicio mientras tanto
+        let wait = Some(Duration::from_secs(RANK_TIMEOUT_SECS));
         let mut resp = match body {
-            Some(b) => self.agent.post(&url).header("User-Agent", &ua).send_json(b).ok()?,
-            None => self.agent.get(&url).header("User-Agent", &ua).call().ok()?,
+            Some(b) => self.agent.post(&url).config().timeout_global(wait).build().header("User-Agent", &ua).send_json(b).ok()?,
+            None => self.agent.get(&url).config().timeout_global(wait).build().header("User-Agent", &ua).call().ok()?,
         };
         resp.body_mut().read_json().ok()
     }

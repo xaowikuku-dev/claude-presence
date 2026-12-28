@@ -293,9 +293,9 @@ fn call(app: &AppHandle, st: &Shared, name: &str, args: &Value) -> Result<Value,
         }
         "rank_status" => {
             let n = arg(args, 0).as_str().unwrap_or("").to_string();
-            let c = st.counter.lock().unwrap();
-            let r = c.rank_call(&format!("/auth/status?n={}", n.chars().filter(|c| c.is_ascii_hexdigit()).collect::<String>()), None);
-            drop(c);
+            drop(svc);
+            let r = Counter::new(VERSION, None).rank_call(&format!("/auth/status?n={}", n.chars().filter(|c| c.is_ascii_hexdigit()).collect::<String>()), None);
+            let mut svc = st.svc.lock().map_err(|_| "servicio ocupado".to_string())?;
             match r {
                 Some(r) if r["done"].as_bool().unwrap_or(false) && r["err"].as_str().unwrap_or("").is_empty() => {
                     svc.cfg.update(&json!({"rankJoined": true, "rankAnon": false, "rankName": r["name"], "rankAvatar": r["avatar"]}));
@@ -310,8 +310,10 @@ fn call(app: &AppHandle, st: &Shared, name: &str, args: &Value) -> Result<Value,
             let mut c = st.counter.lock().unwrap();
             c.ensure_registered(&mut svc.cfg);
             let id = c.anon_id(&mut svc.cfg);
-            let r = c.rank_call("/rank/join", Some(json!({"id": id})));
             drop(c);
+            drop(svc);
+            let r = Counter::new(VERSION, None).rank_call("/rank/join", Some(json!({"id": id})));
+            let mut svc = st.svc.lock().map_err(|_| "servicio ocupado".to_string())?;
             if r.as_ref().map(|r| r["ok"].as_bool().unwrap_or(false)).unwrap_or(false) {
                 svc.cfg.update(&json!({"rankJoined": true, "rankAnon": true, "rankName": "", "rankAvatar": ""}));
                 json!({"ok": true})
@@ -321,10 +323,10 @@ fn call(app: &AppHandle, st: &Shared, name: &str, args: &Value) -> Result<Value,
         }
         "rank_set" => {
             let action = arg(args, 0).as_str().unwrap_or("").to_string();
-            let mut c = st.counter.lock().unwrap();
-            let id = c.anon_id(&mut svc.cfg);
-            let r = c.rank_call("/rank/me", Some(json!({"id": id, "action": action})));
-            drop(c);
+            let id = st.counter.lock().unwrap().anon_id(&mut svc.cfg);
+            drop(svc);
+            let r = Counter::new(VERSION, None).rank_call("/rank/me", Some(json!({"id": id, "action": action})));
+            let mut svc = st.svc.lock().map_err(|_| "servicio ocupado".to_string())?;
             if r.as_ref().map(|r| r["ok"].as_bool().unwrap_or(false)).unwrap_or(false) {
                 match action.as_str() {
                     "leave" | "delete" => svc.cfg.update(&json!({"rankJoined": false, "rankAnon": false, "rankName": "", "rankAvatar": ""})),
@@ -339,11 +341,9 @@ fn call(app: &AppHandle, st: &Shared, name: &str, args: &Value) -> Result<Value,
         "rank_get" => {
             let range = arg(args, 0).as_str().filter(|r| ["week", "month", "total"].contains(r)).unwrap_or("week").to_string();
             let joined = svc.cfg.get("rankJoined").and_then(|v| v.as_bool()).unwrap_or(false);
-            let mut c = st.counter.lock().unwrap();
-            let id = if joined { c.anon_id(&mut svc.cfg) } else { String::new() };
-            let r = c.rank_call(&format!("/rank?range={range}&id={id}"), None);
-            drop(c);
+            let id = if joined { st.counter.lock().unwrap().anon_id(&mut svc.cfg) } else { String::new() };
             drop(svc);
+            let r = Counter::new(VERSION, None).rank_call(&format!("/rank?range={range}&id={id}"), None);
             r.unwrap_or(Value::Null)
         }
         "get_streak" => streak(&svc),
@@ -851,8 +851,8 @@ fn main() {
                     }
                     for tick in 1u64.. {
                         std::thread::sleep(Duration::from_secs(10 * 60));
-                        check_rank(&ast); // cada 10 min
                         if tick % 3 == 0 {
+                            check_rank(&ast); // cada 30 min
                             let _ = call(&ah, &ast, "check_update", &Value::Null); // cada 30 min: solo avisa
                         }
                     }
