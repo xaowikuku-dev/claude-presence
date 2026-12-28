@@ -499,6 +499,13 @@ impl Service {
             return;
         }
         let det = st.map(|c| c.as_value());
+        // La primera hora del año (con el tema puesto) sale el texto propio aunque no haya nada que mostrar.
+        let new_year = b(cfg, "newYearTheme", true) && new_year_hour(now);
+        let mut shown_cfg = cfg.clone();
+        if new_year {
+            shown_cfg["hideWhenNothing"] = json!(false);
+        }
+        let cfg = &shown_cfg;
         if st.is_none() && game.is_none() && np.is_none() && b(cfg, "hideWhenNothing", true) {
             self.clear_presence("nothing", false);
             self.set(&[("music", np.clone().unwrap_or(Value::Null)), ("game", Value::Null)]);
@@ -528,7 +535,7 @@ impl Service {
             self.clear_presence("nothing", false);
             return;
         };
-        if b(cfg, "newYearTheme", true) && new_year_hour(now) {
+        if new_year {
             act["state"] = json!(if self.cfg.lang() == "en" { "Celebrating New Year 🥂" } else { "Celebrando el Año Nuevo 🥂" });
         }
         let key = act.to_string();
@@ -1047,6 +1054,20 @@ mod tests {
         use chrono::{Local, TimeZone};
         let at = |m, d, h| Local.with_ymd_and_hms(2027, m, d, h, 30, 0).unwrap().timestamp() as f64;
         assert!(new_year_hour(at(1, 1, 0)) && !new_year_hour(at(1, 1, 1)) && !new_year_hour(at(12, 31, 0)));
+    }
+
+    #[test]
+    fn a_medianoche_saluda_aunque_no_haya_nada() {
+        use chrono::{Local, TimeZone};
+        let (mut s, log) = make(None, json!({}));
+        let t = Local.with_ymd_and_hms(2027, 1, 1, 0, 10, 0).unwrap().timestamp() as f64;
+        s.hooks.now = Box::new(move || t);
+        s.tick();
+        assert_eq!(s.rt["code"], "active");
+        assert!(log.lock().unwrap().updates[0]["state"].as_str().unwrap().contains("🥂"));
+        s.hooks.now = Box::new(move || t + 3600.0);
+        s.tick();
+        assert_eq!(s.rt["code"], "nothing");
     }
 
     #[test]
