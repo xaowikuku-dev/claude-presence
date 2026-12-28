@@ -283,11 +283,11 @@ async function rankMe(request, env) {
   return json({ ok: true });
 }
 
-/** Periodos del ranking (hora de Perú). Semana: de lunes a domingo. Mes: hasta el 30-03-2027 cuenta todo desde el inicio
- *  (igual que Total) y desde ahí se reinicia cada día 30 (el último en febrero). prevFrom/prevTo = periodo anterior (vacío si no hay). */
-const MONTH_FIRST_RESET = "2027-03-30";
+/** Periodos del ranking (hora de Perú). Semana: de lunes a domingo. Mes: hasta el 01-02-2027 cuenta todo desde el inicio
+ *  (igual que Total) y desde ahí se reinicia el lunes siguiente al último domingo de cada mes, junto con la semana. prevFrom/prevTo = periodo anterior (vacío si no hay). */
+const MONTH_FIRST_RESET = "2027-02-01";
 const shift = (day, n) => new Date(Date.parse(day) + n * 86400e3).toISOString().slice(0, 10);
-const resetOf = (y, m) => new Date(Date.UTC(y, m, Math.min(30, new Date(Date.UTC(y, m + 1, 0)).getUTCDate()))).toISOString().slice(0, 10);
+const resetOf = (y, m) => { const last = new Date(Date.UTC(y, m + 1, 0)); return shift(last.toISOString().slice(0, 10), 1 - last.getUTCDay()); };   // lunes tras el último domingo del mes m
 export function periodOf(range, today) {
   if (range === "week") {
     const from = shift(today, -((new Date(today).getUTCDay() + 6) % 7));
@@ -297,7 +297,7 @@ export function periodOf(range, today) {
   if (today < MONTH_FIRST_RESET) return { from: null, ...none };   // null = desde el inicio
   const d = new Date(today), y = d.getUTCFullYear();
   let m = d.getUTCMonth();
-  if (today < resetOf(y, m)) m -= 1;
+  while (today < resetOf(y, m)) m -= 1;
   const from = resetOf(y, m), before = resetOf(y, m - 1);
   return before < MONTH_FIRST_RESET ? { from, ...none } : { from, prevFrom: before, prevTo: shift(from, -1) };
 }
