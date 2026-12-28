@@ -43,4 +43,4 @@ async function openRank(range){if(range)rkRange=range;const dlg=$("#dRank");if(!
     :`<span>${t("rk_not_in")}</span>`;
   const sw=$("#rkAnonSw");if(sw)sw.onchange=async()=>{const x=await call("rank_set",sw.checked?"anon":"named");if(x&&x.ok){S.config=x.config;rkCard();openRank()}else{sw.checked=!sw.checked;toast(t("rk_err"))}};
   const lv=$("#rkLeave");if(lv)lv.onclick=()=>confirmBox(t("rk_leave_q"),async()=>{const x=await call("rank_set","leave");if(x&&x.ok){S.config=x.config;rkCard();$("#dRank").classList.remove("on");toast(t("rk_left"))}else toast(t("rk_err"))})}
-function wireRank(){setInterval(()=>{if(!document.hidden)rkPos()},300000);$("#rkClose").onclick=()=>$("#dRank").classList.remove("on");$("#rkRange").onclick=e=>{const b=e.target.closest("[data-v]");if(b)openRank(b.dataset.v)};rkCard()}
+function wireRank(){setInterval(()=>{if(!document.hidden)rkPos()},600000);$("#rkClose").onclick=()=>$("#dRank").classList.remove("on");$("#rkRange").onclick=e=>{const b=e.target.closest("[data-v]");if(b)openRank(b.dataset.v)};rkCard()}
