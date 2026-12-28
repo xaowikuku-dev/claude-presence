@@ -3,7 +3,8 @@
 # del instalador anterior: así la 1.9.0 se actualiza sola con su botón de actualizar.
 # Uso:  powershell -ExecutionPolicy Bypass -File instalador\build_instalador.ps1
 # (la versión de Python sigue en instalador\build_instalador_python.ps1)
-param([switch]$SinPruebas)
+# -ProbarAnioNuevo: instalador SOLO de prueba con el presence de Año Nuevo siempre activo (no publicar).
+param([switch]$SinPruebas, [switch]$ProbarAnioNuevo)
 $ErrorActionPreference = 'Stop'
 $root = Split-Path -Parent $PSScriptRoot
 Set-Location $root
@@ -28,7 +29,7 @@ if (-not $SinPruebas) {
 
 Write-Host 'Compilando la app (Rust)...'
 Push-Location "$root\rust"
-cargo build -p freepresence_app --release
+if ($ProbarAnioNuevo) { cargo build -p freepresence_app --release --features fp_core/probar_anio_nuevo } else { cargo build -p freepresence_app --release }
 $ok = ($LASTEXITCODE -eq 0)
 Pop-Location
 if (-not $ok) { throw 'cargo build falló' }
@@ -49,6 +50,10 @@ if ($LASTEXITCODE -ne 0) { throw 'Inno Setup falló' }
 
 $out = "$root\build\installer"
 Copy-Item "$out\FreePresence-Setup-$ver.exe" "$out\FreePresence-Setup.exe" -Force
+if ($ProbarAnioNuevo) {
+  Move-Item "$out\FreePresence-Setup-$ver.exe" "$out\PRUEBA-AnioNuevo-no-publicar.exe" -Force
+  Remove-Item "$out\FreePresence-Setup.exe"
+}
 Get-ChildItem $out -Filter *.exe | ForEach-Object {
   $h = (Get-FileHash $_.FullName -Algorithm SHA256).Hash
   '{0}  {1:N1} MB  SHA256 {2}' -f $_.Name, ($_.Length/1MB), $h

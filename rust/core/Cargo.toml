@@ -4,6 +4,9 @@ version = "0.1.0"
 edition = "2021"
 publish = false
 
+[features]
+probar_anio_nuevo = []
+
 [dependencies]
 serde_json = { version = "1", features = ["preserve_order"] }
 regex = "1"

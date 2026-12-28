@@ -228,6 +228,25 @@ pub fn build_activity(st: &Value, cfg: &Value, now_playing: Option<&Value>, star
     (Value::Object(act), mood)
 }
 
+pub const NEW_YEAR_IMAGE: &str = "https://claude-presence.willig.workers.dev/img/anionuevo.png";
+pub const NEW_YEAR_LOGO: &str = "https://claude-presence.willig.workers.dev/img/anionuevo_logo.png";
+
+/// Presence de la primera hora del año: sustituye a cualquier otra.
+pub fn build_new_year(cfg: &Value, start_unix: i64) -> Value {
+    let en = lang_en(cfg);
+    let name = if en { "New Year" } else { "Año Nuevo" };
+    let mut act = json!({
+        "activity_type": 0, "name": name, "start": start_unix,
+        "details": if en { "Happy New Year" } else { "Feliz Año" },
+        "state": if en { "Celebrating New Year" } else { "Celebrando Año Nuevo" },
+        "large_image": NEW_YEAR_IMAGE, "large_text": name, "small_image": NEW_YEAR_LOGO, "small_text": "FreePresence",
+    });
+    if let Some(b) = button(cfg) {
+        act["buttons"] = b;
+    }
+    act
+}
+
 /// Texto propio (Personalizar).
 pub fn build_own_activity(cfg: &Value, start_unix: i64) -> Value {
     let blank: Map<String, Value> = ["title", "artist", "album", "music", "platform", "app", "model", "project", "status", "subagents", "sessions"]

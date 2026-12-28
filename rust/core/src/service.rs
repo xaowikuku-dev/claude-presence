@@ -100,6 +100,10 @@ fn song(np: Option<&Value>) -> String {
 
 /// Primera hora del 1 de enero (hora local).
 pub fn new_year_hour(now: f64) -> bool {
+    // solo para probarlo antes de tiempo (instalador de prueba); nunca en lo publicado
+    if cfg!(feature = "probar_anio_nuevo") {
+        return true;
+    }
     use chrono::{Datelike, Local, TimeZone, Timelike};
     Local.timestamp_opt(now as i64, 0).single().is_some_and(|t| t.month() == 1 && t.day() == 1 && t.hour() == 0)
 }
@@ -499,13 +503,12 @@ impl Service {
             return;
         }
         let det = st.map(|c| c.as_value());
-        // La primera hora del año (con el tema puesto) sale el texto propio aunque no haya nada que mostrar.
-        let new_year = b(cfg, "newYearTheme", true) && new_year_hour(now);
-        let mut shown_cfg = cfg.clone();
-        if new_year {
-            shown_cfg["hideWhenNothing"] = json!(false);
+        if b(cfg, "newYearTheme", true) && new_year_hour(now) {
+            if self.ensure_rpc(now, &Value::Null) {
+                self.send_new_year(cfg, now);
+            }
+            return;
         }
-        let cfg = &shown_cfg;
         if st.is_none() && game.is_none() && np.is_none() && b(cfg, "hideWhenNothing", true) {
             self.clear_presence("nothing", false);
             self.set(&[("music", np.clone().unwrap_or(Value::Null)), ("game", Value::Null)]);
@@ -531,13 +534,10 @@ impl Service {
         let np_send = self.stamp(np.clone(), now);
         let np_send = self.lyric_np(cfg, np_send, st.is_some(), game.is_some());
         let (act, mood) = build_free_activity(det.as_ref(), cfg, np_send.as_ref(), game.as_ref(), &cover, self.start_unix, now, &logo, total);
-        let Some(mut act) = act else {
+        let Some(act) = act else {
             self.clear_presence("nothing", false);
             return;
         };
-        if new_year {
-            act["state"] = json!(if self.cfg.lang() == "en" { "Celebrating New Year 🥂" } else { "Celebrando el Año Nuevo 🥂" });
-        }
         let key = act.to_string();
         if key != self.last_json {
             if self.rpc.update(&act) {
@@ -556,6 +556,23 @@ impl Service {
             }
         }
         self.set(&[("code", json!("active")), ("shown", json!(true)), ("detected", detv), ("mood", json!(mood)), ("activity", act), ("startUnix", json!(self.start_unix)), ("layersShown", json!(shown))]);
+    }
+
+    fn send_new_year(&mut self, cfg: &Value, now: f64) {
+        // el contador de Discord empieza a las 00:00
+        let start = now as i64 - now as i64 % 3600;
+        let act = crate::presence::build_new_year(cfg, start);
+        let key = act.to_string();
+        if key != self.last_json {
+            if !self.rpc.update(&act) {
+                self.set(&[("code", json!("discord_off")), ("shown", json!(false))]);
+                return;
+            }
+            self.last_json = key;
+            self.sent = true;
+        }
+        self.cur_source = "newyear".into();
+        self.set(&[("code", json!("active")), ("shown", json!(true)), ("detected", Value::Null), ("mood", json!("own")), ("activity", act), ("startUnix", json!(start)), ("layersShown", json!([]))]);
     }
 
     fn game_preview(&mut self, cfg: &Value, game: Option<Value>, np: Option<&Value>, cover: &str, logo: &str) -> Value {
@@ -589,6 +606,9 @@ impl Service {
         }
         if self.in_dnd(&cfg, now) {
             return json!({"activity": null, "mood": null, "empty": "dnd", "hidden": false, "ownPreview": own, "gamePreview": gp0});
+        }
+        if b(&cfg, "newYearTheme", true) && new_year_hour(now) {
+            return json!({"activity": crate::presence::build_new_year(&cfg, now as i64 - 60), "mood": "own", "gamePreview": gp0});
         }
         let g = |k: &str| self.rt.get(k).cloned().unwrap_or(Value::Null);
         let (mut det, mut np, mut game) = (g("detected"), g("music"), g("game"));
@@ -1064,7 +1084,8 @@ mod tests {
         s.hooks.now = Box::new(move || t);
         s.tick();
         assert_eq!(s.rt["code"], "active");
-        assert!(log.lock().unwrap().updates[0]["state"].as_str().unwrap().contains("🥂"));
+        let act = log.lock().unwrap().updates[0].clone();
+        assert_eq!((&act["name"], &act["details"], &act["state"]), (&json!("Año Nuevo"), &json!("Feliz Año"), &json!("Celebrando Año Nuevo")));
         s.hooks.now = Box::new(move || t + 3600.0);
         s.tick();
         assert_eq!(s.rt["code"], "nothing");
