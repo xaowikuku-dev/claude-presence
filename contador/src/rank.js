@@ -99,13 +99,13 @@ export async function rankAdd(env, uid, day, add, dayOf) {
 /** Racha que se muestra: si no sumó ayer ni hoy, ya se perdió. */
 const streakShown = (r, dayOf) => (r && r.sd && r.sd >= dayOf(-1) ? r.streak : 0);
 
-/** Perfiles de ejemplo (uid «ex-…», no son instalaciones): suman 30–60 min al día y su racha llega a 5 y se pierde.
+/** Perfiles de ejemplo (uid «ex-…», no son instalaciones): suman 15–40 min al día y su racha llega a 5 y se pierde.
  *  Solo se mueven si el nombre lo dice («(ejemplo)»), para que nadie los tome por personas. Una vez por día. */
 export async function rankExamples(env, day, yesterday) {
   const list = (await env.DB.prepare("SELECT uid, streak, streak_day AS sd FROM rank_users WHERE uid LIKE 'ex-%' AND active = 1 AND name LIKE '%(ejemplo)'").all()).results || [];
   for (const u of list) {
     if (await env.DB.prepare("SELECT 1 AS x FROM rank_days WHERE day = ? AND uid = ?").bind(day, u.uid).first()) continue;
-    const n = 30 + Math.floor(Math.random() * 31);
+    const n = 15 + Math.floor(Math.random() * 26);
     const streak = u.sd !== yesterday ? 1 : u.streak >= 5 ? 0 : u.streak + 1;
     await env.DB.batch([
       env.DB.prepare("INSERT INTO rank_days (day, uid, n) VALUES (?, ?, ?)").bind(day, u.uid, n),
