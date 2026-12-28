@@ -102,9 +102,17 @@ const streakShown = (r, dayOf) => (r && r.sd && r.sd >= dayOf(-1) ? r.streak : 0
 /** Racha de cada perfil de ejemplo, día a día desde el 28-12-2026 (máx. 5). Ciclos de distinto largo para que no vayan a la par. */
 const EXAMPLE_STREAKS = { "ex-alphagator": [1, 2, 3, 4, 5, 0], "ex-avitus": [0, 0, 1, 2, 3, 4, 5] };
 
+const REAL_PEOPLE_TO_RETIRE = 10;
+
 /** Perfiles de ejemplo (uid «ex-…», no son instalaciones): suman 15–40 min al día.
  *  Solo se mueven si el nombre lo dice («(ejemplo)»), para que nadie los tome por personas. Una vez por día. */
 export async function rankExamples(env, day) {
+  // con suficiente gente real los ejemplos se retiran del ranking (active = 0: sus datos quedan, se puede deshacer)
+  const real = (await env.DB.prepare("SELECT COUNT(*) AS c FROM rank_users WHERE active = 1 AND uid NOT LIKE 'ex-%'").first())?.c || 0;
+  if (real >= REAL_PEOPLE_TO_RETIRE) {
+    await env.DB.prepare("UPDATE rank_users SET active = 0 WHERE uid LIKE 'ex-%'").run();
+    return;
+  }
   const list = (await env.DB.prepare("SELECT uid FROM rank_users WHERE uid LIKE 'ex-%' AND active = 1 AND name LIKE '%(ejemplo)'").all()).results || [];
   for (const u of list) {
     if (await env.DB.prepare("SELECT 1 AS x FROM rank_days WHERE day = ? AND uid = ?").bind(day, u.uid).first()) continue;
