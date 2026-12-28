@@ -9,6 +9,8 @@
  * Las versiones se leen de GitHub (cache de 10 min). Notas de la release: lineas "- " en espanol y "+ " en ingles.
  * Los contadores salen de la misma D1 que usa el contador de la app (solo lectura).
  */
+import { profilePage, top3 } from "./perfil.js";
+
 const REPO = "xaowikuku-dev/claude-presence";
 const DOWNLOAD = `https://github.com/${REPO}/releases/latest/download/FreePresence-Setup.exe`;
 const CACHE_SECONDS = 600;
@@ -18,6 +20,12 @@ const DESCARGAS_ACTIVAS = true;
 // Copia del historial: se muestra cuando GitHub rechaza la consulta (limite de 60 por hora sin token).
 // Al publicar una version nueva, anadirla aqui arriba y redesplegar.
 const FALLBACK_RELEASES = [
+  {
+    version: "2.0.6",
+    date: "2026-12-28T23:59:00Z",
+    es: ["Nuevo: Novedades: cada versión con su imagen; se abre sola tras actualizar", "Nuevo: tus PCs en una cuenta: inicia sesión con Discord en cada una, mira sus horas por separado o juntas y desconecta la que quieras", "Nuevo: perfil público con tu puesto, racha e insignias, y botón «Mi perfil» en tu presence", "Nuevo: Top 3 de la semana en la página web", "Nuevo: resumen semanal cada lunes, con tus horas, tu juego top y tu puesto", "Nuevo: temas de San Valentín, Halloween y Navidad", "Nuevo: detección de juegos de GeForce NOW (Beta, apagada por defecto)", "Mejora: Top Minutos muestra cuánto falta para el reinicio y ya no frena la app", "Cambio: el botón de tu presence ahora dice «Descargar FreePresence»"],
+    en: ["New: What's new: every version with its picture; it opens by itself after updating", "New: Your PCs in one account: sign in with Discord on each, see their hours apart or together and disconnect any of them", "New: Public profile with your rank, streak and badges, and a \"My profile\" button on your presence", "New: Top 3 of the week on the website", "New: Weekly summary every Monday, with your hours, top game and rank", "New: Valentine's Day, Halloween and Christmas themes", "New: GeForce NOW game detection (Beta, off by default)", "Improved: Top Minutes shows how long until the reset and no longer slows the app", "Change: Your presence button now says \"Get FreePresence\""],
+  },
   {
     version: "2.0.5",
     date: "2026-12-28T19:00:00Z",
@@ -227,7 +235,7 @@ async function counters(env) {
 
 // Cabeceras de seguridad en todas las respuestas (página, API e imágenes).
 const SECURITY_HEADERS = {
-  "content-security-policy": "default-src 'none'; img-src 'self' data:; style-src 'unsafe-inline'; script-src 'unsafe-inline'; connect-src 'self'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'",
+  "content-security-policy": "default-src 'none'; img-src 'self' data: https://cdn.discordapp.com; style-src 'unsafe-inline'; script-src 'unsafe-inline'; connect-src 'self'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'",
   "x-content-type-options": "nosniff",
   "x-frame-options": "DENY",
   "referrer-policy": "no-referrer",
@@ -257,6 +265,9 @@ async function route(request, env, ctx) {
   if (pathname === "/" || pathname === "/index.html") {
     return new Response(PAGE, { headers: { "content-type": "text/html; charset=utf-8", "cache-control": "max-age=300" } });
   }
+  if (pathname === "/api/top3") return json({ top: await top3(env).catch(() => []) });
+  const u = /^\/u\/([a-z0-9-]{1,32})$/.exec(pathname);
+  if (u) return profilePage(request, env, u[1]);
   if (env.ASSETS) return env.ASSETS.fetch(request);
   return new Response("No encontrado", { status: 404 });
 }
@@ -322,6 +333,13 @@ const PAGE = `<!DOCTYPE html>
   .hcard li::before{content:"";position:absolute;left:2px;top:10px;width:5px;height:5px;border-radius:50%;background:var(--accent)}
   .note{padding:16px 18px;font-size:13.5px;color:var(--mut);line-height:1.6} .note b{color:var(--txt)}
   .note + .note{margin-top:10px}
+  .pod{margin-top:12px;padding:20px 24px 0}.pod>b{font-size:20px;display:block}.pod>small{color:var(--mut)}
+  .pods{display:grid;grid-template-columns:repeat(3,1fr);gap:14px;align-items:end;margin-top:18px;text-align:center}
+  .pp .av{width:64px;height:64px;border-radius:50%;margin:0 auto 8px;background:#2b2b31;display:grid;place-items:center;font-size:24px;font-weight:800;overflow:hidden;color:var(--mut)} .pp .av img{width:100%;height:100%}
+  .pp.p1 .av{width:84px;height:84px;box-shadow:0 0 0 3px #f2c14e}.pp .av.n{background:#5865f2;color:#fff}
+  .pp b{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.pp small{color:var(--mut)}
+  .pstep{margin-top:10px;height:80px;border:1px solid var(--line);border-bottom:0;border-radius:12px 12px 0 0;background:var(--panel2);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;font-size:22px;font-weight:800}
+  .p1 .pstep{height:110px;background:linear-gradient(#4a3f26,var(--panel2))}.p2 .pstep{height:92px}.pstep .pill{font-size:12px;padding:4px 10px;color:var(--txt)}
   footer{margin-top:40px;text-align:center;color:var(--mut);font-size:12.5px;line-height:1.7}
   @keyframes pop{from{opacity:0;transform:translateY(8px) scale(.98)}}
   @keyframes blink{50%{opacity:.35}}
@@ -358,6 +376,8 @@ const PAGE = `<!DOCTYPE html>
     <div class="card stat" style="animation-delay:80ms"><small><span class="dot"></span><span data-t="sPeople">Instalaciones</span></small><b id="sPeople">—</b></div>
   </div>
 
+  <div class="card pod" id="pod" hidden><b data-t="hTop">Top de la semana</b><small data-t="topSub">Quienes más minutos llevan mostrando su presence</small><div class="pods" id="pods"></div></div>
+
   <h2 data-t="hFeat">Qué trae</h2>
   <div class="feats" id="feats"></div>
 
@@ -379,14 +399,14 @@ const T = {
     tag: 'Tu Presence libre y personalizable en Discord: muestra el juego que tienes abierto, la música que suena con su portada o tu propio texto. Claude es un extra opcional.',
     dl: 'Descarga la última versión', soon: 'Descarga disponible pronto',
     meta: 'Gratis · Windows 10 y 11 (64 bits) · Español e inglés', ver: 'Versión ',
-    sMin: 'Minutos totales globales', sPeople: 'Instalaciones',
+    sMin: 'Minutos totales globales', sPeople: 'Instalaciones', hTop: 'Top de la semana', topSub: 'Quienes más minutos llevan mostrando su presence', anon: 'Anónimo', see: 'Ver perfil',
     hFeat: 'Qué trae', hHist: 'Historial de actualizaciones', hInst: 'Al instalar', loading: 'Cargando…', last: 'Última', noHist: 'No se pudo cargar el historial.',
     inst: 'Windows puede mostrar <b>«Windows protegió su PC»</b> porque la app es nueva y no tiene una firma digital de pago. Pulsa <b>«Más información» → «Ejecutar de todas formas»</b>. Solo sale la primera vez. No necesita permisos de administrador y se actualiza sola.',
     req: 'Necesitas <b>Windows 10 u 11</b> y <b>Discord de escritorio</b> abierto. No hace falta crear ningún bot.',
     priv: 'Tus conversaciones nunca salen de tu PC: solo lee el nombre del juego, de la canción y, si activas Claude, del modelo y de la carpeta de trabajo. El contador global recibe únicamente minutos con el Presence encendido y un número al azar, y se apaga en Avanzado.',
     foot: 'Proyecto independiente de la comunidad. No está afiliado, patrocinado ni respaldado por Anthropic ni por Discord. «Claude» es marca de Anthropic; «Discord» es marca de Discord Inc.',
     other: 'Otro proyecto: FollowLog',
-    tabs: [['estado','Inicio'],['top','Top Minutos'],['letras','Letras'],['musica','Música'],['fondos','Fondos'],['personalizar','Personalizar'],['juegos','Juegos'],['claude','Claude'],['avanzado','Avanzado']],
+    tabs: [['estado','Inicio'],['perfil','Perfil público'],['semana','Tu semana'],['top','Top Minutos'],['letras','Letras'],['musica','Música'],['fondos','Fondos'],['personalizar','Personalizar'],['juegos','Juegos'],['claude','Claude'],['avanzado','Avanzado']],
     feats: [
       ['Presence libre','Muestra el juego que tienes abierto, con su icono, sin configurar nada.'],
       ['Música con portada','Lo que suena en Spotify, Apple Music, YouTube y más, con portada, y eliges qué plataformas.'],
@@ -399,6 +419,9 @@ const T = {
       ['Top Minutos','Opcional: entra con Discord o como anónimo y compite por minutos. Ves tu puesto y si subiste o bajaste.'],
       ['Tus minutos','Cuántos minutos llevas, tu parte del total y el total de toda la comunidad, en un cuadro que se despliega.'],
       ['Calendario de actividad','Cada día con presence en un calendario, y un resumen cada vez que cierras un juego.'],
+      ['Perfil público','Una página con tu puesto, racha e insignias para tu bio, y el botón «Mi perfil» en tu presence.'],
+      ['Tus PCs en una cuenta','Entra con Discord en cada PC: horas por separado o juntas y un solo puesto en el Top.'],
+      ['Resumen semanal','Cada lunes: tus horas, tu juego top y tu puesto.'],
       ['Ligera y al día','Bandeja del sistema, inicio con Windows, 4 temas y actualizaciones automáticas.']
     ],
     months: ['ene','feb','mar','abr','may','jun','jul','ago','sep','oct','nov','dic'], locale: 'es-PE'
@@ -408,14 +431,14 @@ const T = {
     tag: 'Your free, customizable Discord Presence: show the game you have open, the music playing with its cover art, or your own text. Claude is an optional extra.',
     dl: 'Download the latest version', soon: 'Download available soon',
     meta: 'Free · Windows 10 and 11 (64-bit) · English and Spanish', ver: 'Version ',
-    sMin: 'Global total minutes', sPeople: 'Installs',
+    sMin: 'Global total minutes', sPeople: 'Installs', hTop: 'Top of the week', topSub: 'Who has shown their presence the longest', anon: 'Anonymous', see: 'View profile',
     hFeat: 'What it does', hHist: 'Update history', hInst: 'Installing', loading: 'Loading…', last: 'Latest', noHist: 'Could not load the history.',
     inst: 'Windows may show <b>"Windows protected your PC"</b> because the app is new and has no paid digital signature. Click <b>"More info" → "Run anyway"</b>. It only shows the first time. No admin rights needed, and it updates itself.',
     req: 'You need <b>Windows 10 or 11</b> and the <b>Discord desktop app</b> open. No bot to create.',
     priv: 'Your conversations never leave your PC: it only reads the game and song names and, if you turn Claude on, the model and working folder names. The Top Minutes is optional: only if you join are your Discord name and photo saved (or you appear as anonymous). The global counter only receives minutes with the Presence on and a random number, and you can turn it off in Advanced.',
     foot: 'Independent community project. Not affiliated with, sponsored or endorsed by Anthropic or Discord. "Claude" is a trademark of Anthropic; "Discord" is a trademark of Discord Inc.',
     other: 'Another project: FollowLog',
-    tabs: [['status-en','Home'],['top-en','Top Minutes'],['lyrics-en','Lyrics'],['music-en','Music'],['backgrounds-en','Backgrounds']],
+    tabs: [['status-en','Home'],['perfil-en','Public profile'],['semana-en','Your week'],['top-en','Top Minutes'],['lyrics-en','Lyrics'],['music-en','Music'],['backgrounds-en','Backgrounds']],
     feats: [
       ['Free Presence','Shows the game you have open, with its icon, with nothing to set up.'],
       ['Music with cover art','What is playing on Spotify, Apple Music, YouTube and more, with cover art, and you pick the platforms.'],
@@ -428,6 +451,9 @@ const T = {
       ['Top Minutes','Optional: join with Discord or anonymously and compete by minutes. See your rank and whether you moved up or down.'],
       ['Your minutes','How many minutes you have, your share of the total and the whole community\\'s total, in a box that unfolds.'],
       ['Activity calendar','Every day with presence on a calendar, plus a summary each time you close a game.'],
+      ['Public profile','A page with your rank, streak and badges for your bio, and a "My profile" button on your presence.'],
+      ['Your PCs in one account','Sign in with Discord on each PC: hours apart or together and a single place in the Top.'],
+      ['Weekly summary','Every Monday: your hours, top game and rank.'],
       ['Light and up to date','System tray, start with Windows, 4 themes and automatic updates.']
     ],
     months: ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'], locale: 'en-US'
@@ -466,18 +492,28 @@ function renderInfo(){
       '<div class="hd">' + esc(fecha(v.date)) + '</div><ul>' + (v[lang] || v.es || []).map(n => '<li>' + esc(n) + '</li>').join('') + '</ul></div>').join('')
     : '<div class="card hcard"><div class="hd">' + t.noHist + '</div></div>';
 }
+let podio = [];
+function renderTop(){
+  const t = T[lang];
+  $('pod').hidden = !podio.length;
+  $('pods').innerHTML = [1, 0, 2].map(i => { const u = podio[i]; if(!u) return '<div></div>';
+    const av = u.avatar ? '<img src="' + esc(u.avatar) + '" alt="">' : u.name ? esc(u.name.charAt(0).toUpperCase()) : '?';
+    return '<div class="pp p' + (i + 1) + '"><div class="av' + (u.name ? ' n' : '') + '">' + av + '</div><b>' + esc(u.name || t.anon) + '</b><small>' + num(u.minutes) + ' min' + (u.streak ? ' · 🔥 ' + u.streak : '') + '</small>' +
+      '<div class="pstep">' + (i + 1) + (u.slug ? '<a class="pill" href="/u/' + encodeURIComponent(u.slug) + '">' + t.see + '</a>' : '') + '</div></div>'; }).join('');
+}
 function apply(){
   const t = T[lang];
   document.documentElement.lang = lang; document.title = t.title;
   document.querySelectorAll('[data-t]').forEach(el => { if(t[el.dataset.t] !== undefined) el.innerHTML = t[el.dataset.t]; });
   document.querySelectorAll('.lang button').forEach(b => b.classList.toggle('on', b.dataset.l === lang));
   $('feats').innerHTML = t.feats.map((f, i) => '<div class="card feat" style="animation:pop .4s backwards ' + i * 50 + 'ms"><b>' + esc(f[0]) + '</b>' + esc(f[1]) + '</div>').join('');
-  shots(); renderInfo();
+  shots(); renderInfo(); renderTop();
 }
 document.querySelectorAll('.lang button').forEach(b => b.onclick = () => { lang = b.dataset.l; localStorage.setItem('cp_lang', lang); apply(); });
 const hist = $('hist');
 hist.addEventListener('wheel', e => { if(Math.abs(e.deltaY) > Math.abs(e.deltaX) && hist.scrollWidth > hist.clientWidth){ e.preventDefault(); hist.scrollBy({left: e.deltaY > 0 ? 270 : -270}); } }, {passive: false});
 apply();
+fetch('/api/top3').then(r => r.json()).then(d => { podio = d.top || []; renderTop(); }).catch(() => {});
 fetch('/api/info').then(r => r.json()).then(d => { info = d; renderInfo(); })
   .catch(() => { hist.innerHTML = '<div class="card hcard"><div class="hd">' + T[lang].noHist + '</div></div>'; });
 </script>

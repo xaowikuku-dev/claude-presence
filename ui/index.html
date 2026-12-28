@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="es"><head><meta charset="utf-8"><title>FreePresence</title>
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<link rel="stylesheet" href="app.bundle.css?v=2.0.5"></head>
+<link rel="stylesheet" href="app.bundle.css?v=2.0.6"></head>
 <body><div id="appBg" aria-hidden="true"></div><div class="app" id="app">
 <header>
   <div class="brand"><img src="img/logo.png" alt=""><div><b>FreePresence</b><small id="ver"></small></div></div>
@@ -118,12 +118,15 @@
       <div class="f"><span data-t="l_details"></span><input data-k="gameDetails" maxlength="128" data-ph="g_txt_ph1"></div>
       <div class="f"><span data-t="l_state"></span><input data-k="gameState" maxlength="128" data-ph="g_txt_ph2"></div>
       <table class="vars gvars"><tbody id="gVars"></tbody></table><small class="hint gvh" data-t="g_vars_d"></small></div>
+    <div class="card"><div class="row"><div class="l"><label><span data-t="gfn_t"></span> <span class="chip gfn-beta">Beta</span></label><small data-t="gfn_d"></small></div><label class="switch"><input type="checkbox" data-k="geforceDetect"><i></i></label></div>
+      <div class="row"><div class="l"><label data-t="gfn_line"></label><small data-t="gfn_line_d"></small></div><label class="switch"><input type="checkbox" data-k="geforceLabel"><i></i></label></div></div>
   </div>
   <div class="stack">
     <div id="pvGames"></div>
     <div class="card"><div class="ghead"><h3 data-t="g_hist_t"></h3><span class="chip" id="gTotal" hidden></span></div><p class="d" data-t="g_hist_d"></p>
       <div class="opts gtabs" id="gTabs"><button class="opt on" data-v="top" data-t="g_hist_top"></button><button class="opt" data-v="recent" data-t="g_hist_recent"></button></div>
       <div class="opts gtabs" id="gRange"><button class="opt" data-v="today" data-t="r_today"></button><button class="opt" data-v="3d" data-t="r_3d"></button><button class="opt" data-v="week" data-t="r_week"></button><button class="opt" data-v="month" data-t="r_month"></button><button class="opt" data-v="year" data-t="r_year"></button><button class="opt" data-v="total" data-t="r_total"></button></div>
+      <div class="opts gtabs" id="gPc" hidden></div>
       <div id="gHist"></div>
       <div class="btns" style="margin-top:12px"><button class="btn ghost danger sm" id="gClear" data-t="g_hist_clear"></button></div>
       <div class="steam"><button class="btn steam-b" id="gSteam"><svg viewBox="0 0 24 24" width="17" height="17" aria-hidden="true"><circle cx="12" cy="12" r="10.5" fill="none" stroke="currentColor" stroke-width="1.6"/><circle cx="15.2" cy="9.2" r="2.6" fill="none" stroke="currentColor" stroke-width="1.6"/><circle cx="8.3" cy="15.4" r="1.7" fill="currentColor"/><path d="M9.7 14.5l4-3.6" stroke="currentColor" stroke-width="1.6" fill="none"/></svg><span id="gSteamT" data-t="g_steam"></span></button>
@@ -174,6 +177,9 @@
     <div class="card"><h3 data-t="cal_t"></h3><p class="d" data-t="cal_d"></p><div class="cal-wrap"><div class="cal" id="calGrid"></div></div><div class="cal-leg"><span data-t="cal_less"></span><i class="l0"></i><i class="l1"></i><i class="l2"></i><i class="l3"></i><i class="l4"></i><span data-t="cal_more"></span></div></div>
   </div>
   <div class="stack">
+    <div class="card" id="pfCard"><div class="ghead"><h3 data-t="pp_t"></h3><label class="switch" id="ppSwW" hidden><input type="checkbox" id="ppPub"><i></i></label></div><p class="d" data-t="pp_d"></p><div id="ppBody"></div></div>
+    <div class="card" id="pcCard"><div class="ghead"><h3 data-t="pc_t"></h3><span class="chip" id="pcSent" hidden></span></div><div id="pcBody"></div>
+      <div class="row" id="pcGames" hidden><div class="l"><label data-t="pc_games"></label><small data-t="pc_games_d"></small></div><label class="switch"><input type="checkbox" data-k="syncGames"><i></i></label></div></div>
     <div class="card"><h3 data-t="pf_t"></h3><p class="d" data-t="pf_d"></p>
     <div class="opts" id="pfOpts"><button class="opt" data-sec="2" data-t="pf_fast"></button><button class="opt" data-sec="5" data-t="pf_normal"></button><button class="opt" data-sec="15" data-t="pf_saver"></button></div>
     <div class="row" style="margin-top:10px"><div class="l"><label data-t="pf_bat"></label><small data-t="pf_bat_d"></small></div><label class="switch"><input type="checkbox" data-k="batterySaver"><i></i></label></div></div>
@@ -201,13 +207,19 @@
   <h5 data-t="theme"></h5><div class="themes" id="oTheme">
     <button class="theme" data-v="gray"><span style="background:#141416"></span><i data-t="th_gray"></i></button><button class="theme" data-v="oled"><span style="background:#000"></span><i data-t="th_oled"></i></button>
     <button class="theme" data-v="slate"><span style="background:#0f141b"></span><i data-t="th_slate"></i></button><button class="theme" data-v="warm"><span style="background:#17130f"></span><i data-t="th_warm"></i></button></div>
-  <div class="row" id="nyRow" hidden><label data-t="ny_set"></label><label class="switch"><input type="checkbox" data-k="newYearTheme"><i></i></label></div>
+  <h5 data-t="sz_t"></h5>
+  <div class="row"><div class="l"><label data-t="sz_all"></label><small data-t="sz_all_d"></small></div><label class="switch"><input type="checkbox" data-k="seasonThemes"><i></i></label></div>
+  <div class="row" id="nyRow"><div class="l"><label data-t="sz_newyear"></label><small data-t="sz_newyear_d"></small></div><label class="switch"><input type="checkbox" data-k="newYearTheme"><i></i></label></div>
+  <div class="row"><div class="l"><label data-t="sz_valentine"></label><small data-t="sz_valentine_d"></small></div><label class="switch"><input type="checkbox" data-k="themeValentine"><i></i></label></div>
+  <div class="row"><div class="l"><label data-t="sz_halloween"></label><small data-t="sz_halloween_d"></small></div><label class="switch"><input type="checkbox" data-k="themeHalloween"><i></i></label></div>
+  <div class="row"><div class="l"><label data-t="sz_xmas"></label><small data-t="sz_xmas_d"></small></div><label class="switch"><input type="checkbox" data-k="themeXmas"><i></i></label></div>
   <h5 data-t="motion"></h5><div class="opts" id="oMotion"><button class="opt" data-v="full" data-t="m_full"></button><button class="opt" data-v="reduced" data-t="m_red"></button></div>
   <h5 data-t="sys"></h5>
   <div class="row"><label data-t="autostart"></label><label class="switch"><input type="checkbox" data-k="autostart"><i></i></label></div>
   <div class="row"><label data-t="min_start"></label><label class="switch"><input type="checkbox" data-k="startMinimized"><i></i></label></div>
   <div class="row"><label data-t="tips_set"></label><label class="switch"><input type="checkbox" data-k="tips"><i></i></label></div>
   <div class="row"><label data-t="ev_ms_set"></label><label class="switch"><input type="checkbox" data-k="milestones"><i></i></label></div>
+  <div class="row"><div class="l"><label data-t="wk_set"></label><small data-t="wk_set_d"></small></div><label class="switch"><input type="checkbox" data-k="weeklySummary"><i></i></label></div>
   <div class="row"><label data-t="ev_sess_set"></label><label class="switch"><input type="checkbox" data-k="gameSummary"><i></i></label></div>
   <div class="row"><label data-t="close_tray"></label><label class="switch"><input type="checkbox" data-k="closeToTray"><i></i></label></div>
   <div class="row"><div class="l"><label data-t="snd"></label><small data-t="snd_d"></small></div><button class="btn ghost sm" id="btnSndTest" data-t="snd_test" style="margin-left:auto;margin-right:10px"></button><label class="switch"><input type="checkbox" data-k="sounds"><i></i></label></div>
@@ -233,9 +245,15 @@
 <div class="wel-tags"><i class="ok" data-t="pv_tag1"></i><i class="pu" data-t="pv_tag2"></i></div></div>
 <div class="btns"><button class="btn w" id="welGo"></button><a class="wel-link" id="welPol" href="#" hidden data-t="pv_policy"></a></div><div class="wel-dots" id="welDots" hidden><i class="on"></i><i></i></div></div></div>
 <div class="tip" id="tip" hidden><div class="tx"><b data-t="tip_t"></b><span id="tipX"></span></div><button class="btn ghost" id="tipGo" data-t="tip_go"></button><button class="x" id="tipClose" aria-label="Cerrar">✕</button><i class="tip-bar" id="tipBar"></i></div>
+<div class="news" id="VN" hidden><div class="news-in">
+<div class="nh"><div><h2 data-t="news_t"></h2><p data-t="news_d"></p></div><div class="btns"><button class="btn ghost sm" id="newsCheck" data-t="news_check"></button></div></div>
+<div class="nvw"><div class="card vl" id="newsList"></div><div class="card dt"><div class="hw" id="newsImg"></div><div class="bd" id="newsBody"></div></div></div>
+</div></div>
+<div class="dialog" id="dWeek"><div class="box wk-box"><button class="x rk-x" data-close aria-label="Cerrar">✕</button><h3 data-t="wk_t"></h3><p class="rk-sub" id="wkRange"></p><div id="wkBody"></div></div></div>
 <div class="dialog" id="dFlame"><div class="box flame-box" id="flBox"></div></div>
 <div class="dialog" id="dRank"><div class="box rk-box"><button class="x rk-x" id="rkClose" aria-label="Cerrar">✕</button><h3 data-t="rk_t"></h3><p class="rk-sub" id="rkSub"></p>
 <div class="opts gtabs" id="rkRange"><button class="opt" data-v="week" data-t="r_week"></button><button class="opt" data-v="month" data-t="r_month"></button><button class="opt" data-v="total" data-t="r_total"></button></div>
+<div class="rk-reset" id="rkReset" hidden></div>
 <div id="rkBody"></div><div class="rk-foot" id="rkFoot"></div></div></div>
 <div class="dialog" id="dShare"><div class="box share-box"><div class="sh-prev"><canvas id="shCanvas" width="10" height="10"></canvas></div>
   <div class="sh-side"><div class="ghead"><h3 data-t="sh_t"></h3><button class="ibtn" data-close aria-label="x">✕</button></div><p class="d" data-t="sh_d"></p><div class="f"><span data-t="sh_period"></span></div>
@@ -253,4 +271,4 @@
   <div class="cmp" id="inCmp"></div>
   <div class="cd"><i id="inBar"></i></div><div class="cdt" id="inTxt"></div>
 </div></div>
-<script src="app.bundle.js?v=2.0.5"></script></body></html>
+<script src="app.bundle.js?v=2.0.6"></script></body></html>

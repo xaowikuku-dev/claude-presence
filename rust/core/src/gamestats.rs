@@ -315,6 +315,15 @@ impl GameStats {
         }
     }
 
+    /// El juego más jugado en esos días: (nombre, segundos, icono).
+    pub fn top_between(&self, days: &[String]) -> Option<(String, i64, String)> {
+        self.games
+            .values()
+            .map(|g| (g.name.clone(), days.iter().filter_map(|d| g.daily.get(d)).sum::<f64>() as i64, g.icon.clone()))
+            .filter(|x| x.1 >= 60)
+            .max_by_key(|x| x.1)
+    }
+
     pub fn total_seconds(&self, name: &str, steam: bool) -> i64 {
         match self.games.get(&name.trim().to_lowercase()) {
             None => 0,

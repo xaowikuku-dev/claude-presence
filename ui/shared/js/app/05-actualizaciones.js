@@ -30,11 +30,5 @@ function showUpdate(info){UPD=info;setVersionLabel();
       if(k==="error"){$("#dUpd").classList.remove("on");toast(p.error)}};
     const r=await call("start_update");if(!r||!r.ok){$("#dUpd").classList.remove("on");toast((r&&r.error)||t("upd_fail"))}}}
 window.onAutoUpdate=()=>updBox(`<h3>${t("upd_inst")}</h3><p>${t("upd_inst_d")}</p>`);
-async function showUpToDate(){
-  const b=updBox(`<h3>${t("upd_ok")}</h3><p>${t("upd_uptodate_d")} (${esc(S.version||"")}).</p><h5>${t("upd_hist")}</h5><div class="vhist"><p>${t("upd_loading")}</p></div><div class="btns"><button class="btn" data-x>${t("close")}</button></div>`,"hist");
-  b.querySelector("[data-x]").onclick=()=>$("#dUpd").classList.remove("on");
-  const box0=b.querySelector(".vhist");box0.addEventListener("wheel",e=>{const ul=e.target.closest("ul");if(ul&&ul.scrollHeight>ul.clientHeight+1)return;if(box0.scrollWidth<=box0.clientWidth+1)return;if(Math.abs(e.deltaY)>Math.abs(e.deltaX)){e.preventDefault();box0.scrollBy({left:e.deltaY>0?240:-240,behavior:"smooth"})}},{passive:false});
-  const r=api?await call("get_release_history"):window.__mockHist,list=(r&&r.releases)||[],box=b.querySelector(".vhist");
-  if(!list.length){box.innerHTML=`<p>${t("upd_nohist")}</p>`;return}
-  const fecha=iso=>{const d=new Date(iso);return isNaN(d)?"":d.toLocaleDateString(LOC(),{day:"numeric",month:"short",year:"numeric"})};
-  box.classList.toggle("multi",list.length>1);box.innerHTML=list.map(v=>`<div class="hcard${v.version===S.version?" cur":""}"><div class="hv">v${esc(v.version)}${v.version===S.version?" · "+t("upd_cur"):""}</div><div class="hd">${esc(fecha(v.date))}</div><ul>${notesOf(v).map(noteLi).join("")}</ul></div>`).join("")}
+/* al día: se cierra la ventana y se abren las Novedades */
+function showUpToDate(){$("#dUpd").classList.remove("on");toast(t("upd_ok"));openNews()}

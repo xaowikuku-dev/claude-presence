@@ -15,9 +15,9 @@ fn defaults() -> &'static Map<String, Value> {
     D.get_or_init(|| serde_json::from_str(include_str!("defaults.json")).unwrap())
 }
 
-const LANG_ES: [(&str, &str); 5] = [("statusWorking", "Trabajando"), ("statusIdle", "En espera"), ("statusOpen", "Abierto"), ("buttonLabel", "Descargar Presence"), ("ownDetails", "Pasando el rato")];
-const LANG_EN: [(&str, &str); 5] = [("statusWorking", "Working"), ("statusIdle", "Idle"), ("statusOpen", "Open"), ("buttonLabel", "Get Presence"), ("ownDetails", "Hanging out")];
-const OLD_BUTTON_LABELS: [(&str, &str); 2] = [("Descargar Claude Presence", "Descargar Presence"), ("Get Claude Presence", "Get Presence")];
+const LANG_ES: [(&str, &str); 5] = [("statusWorking", "Trabajando"), ("statusIdle", "En espera"), ("statusOpen", "Abierto"), ("buttonLabel", "Descargar FreePresence"), ("ownDetails", "Pasando el rato")];
+const LANG_EN: [(&str, &str); 5] = [("statusWorking", "Working"), ("statusIdle", "Idle"), ("statusOpen", "Open"), ("buttonLabel", "Get FreePresence"), ("ownDetails", "Hanging out")];
+const OLD_BUTTON_LABELS: [(&str, &str); 4] = [("Descargar Claude Presence", "Descargar FreePresence"), ("Get Claude Presence", "Get FreePresence"), ("Descargar Presence", "Descargar FreePresence"), ("Get Presence", "Get FreePresence")];
 const OLD_BUTTON_URLS: [&str; 1] = ["https://github.com/xaowikuku-dev/claude-presence"];
 const MERGED: [&str; 3] = ["ui", "musicApps", "hiddenLayers"];
 
@@ -313,7 +313,7 @@ mod tests {
         assert_eq!(c.get("soundVolume").unwrap(), 100);
         assert_eq!(c.get("soundPack").unwrap(), &defaults()["soundPack"]);
         assert_eq!(c.get("dndFrom").unwrap(), &defaults()["dndFrom"]);
-        assert_eq!((c.get("buttonLabel").unwrap(), c.get("startMinimized").unwrap()), (&json!("Get Presence"), &json!(false)));
+        assert_eq!((c.get("buttonLabel").unwrap(), c.get("startMinimized").unwrap()), (&json!("Get FreePresence"), &json!(false)));
         assert!(c.get("zzz").is_none());
         assert!(std::fs::read_to_string(&p).unwrap().contains("\"configVersion\": 3"));
         let mut c = Config::new(p.to_str());

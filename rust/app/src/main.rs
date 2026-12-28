@@ -298,7 +298,8 @@ fn call(app: &AppHandle, st: &Shared, name: &str, args: &Value) -> Result<Value,
             let mut svc = st.svc.lock().map_err(|_| "servicio ocupado".to_string())?;
             match r {
                 Some(r) if r["done"].as_bool().unwrap_or(false) && r["err"].as_str().unwrap_or("").is_empty() => {
-                    svc.cfg.update(&json!({"rankJoined": true, "rankAnon": false, "rankName": r["name"], "rankAvatar": r["avatar"]}));
+                    // primera vez que se entra en esta PC: también se envían los juegos (se puede apagar en «Tus PCs»)
+                    svc.cfg.update(&json!({"rankJoined": true, "rankAnon": false, "rankName": r["name"], "rankAvatar": r["avatar"], "syncGames": true}));
                     json!({"done": true, "ok": true, "name": r["name"], "avatar": r["avatar"]})
                 }
                 Some(r) if r["done"].as_bool().unwrap_or(false) => json!({"done": true, "ok": false, "err": r["err"]}),
@@ -329,7 +330,8 @@ fn call(app: &AppHandle, st: &Shared, name: &str, args: &Value) -> Result<Value,
             let mut svc = st.svc.lock().map_err(|_| "servicio ocupado".to_string())?;
             if r.as_ref().map(|r| r["ok"].as_bool().unwrap_or(false)).unwrap_or(false) {
                 match action.as_str() {
-                    "leave" | "delete" => svc.cfg.update(&json!({"rankJoined": false, "rankAnon": false, "rankName": "", "rankAvatar": ""})),
+                    "delete" => svc.cfg.update(&json!({"rankJoined": false, "rankAnon": false, "rankName": "", "rankAvatar": "", "profileUrl": "", "syncGames": false})),
+                    "leave" => svc.cfg.update(&json!({"rankJoined": false, "rankAnon": false, "rankName": "", "rankAvatar": "", "profileUrl": ""})),
                     "anon" => svc.cfg.update(&json!({"rankAnon": true})),
                     _ => svc.cfg.update(&json!({"rankAnon": false})),
                 };
@@ -346,6 +348,54 @@ fn call(app: &AppHandle, st: &Shared, name: &str, args: &Value) -> Result<Value,
             let r = Counter::new(VERSION, None).rank_call(&format!("/rank?range={range}&id={id}"), None);
             r.unwrap_or(Value::Null)
         }
+        // ---------- Tus PCs y perfil público (con la cuenta de Discord) ----------
+        "account" => {
+            let what = arg(args, 0).as_str().unwrap_or("").to_string();
+            let extra = arg(args, 1).clone();
+            let id = st.counter.lock().unwrap().anon_id(&mut svc.cfg);
+            drop(svc);
+            let c = Counter::new(VERSION, None);
+            let with_id = |mut body: Value| {
+                if !body.is_object() {
+                    body = json!({});
+                }
+                body["id"] = json!(id);
+                body
+            };
+            let r = match what.as_str() {
+                "get" => c.rank_call(&format!("/account?id={id}"), None),
+                "week" => c.rank_call(&format!("/account/week?id={id}"), None),
+                "profile" => c.rank_call(&format!("/profile?id={id}"), None),
+                "setProfile" => c.rank_call("/profile", Some(with_id(extra))),
+                "disconnect" => c.rank_call("/account/disconnect", Some(with_id(extra))),
+                _ => None,
+            };
+            let mut svc = st.svc.lock().map_err(|_| "servicio ocupado".to_string())?;
+            if let Some(r) = &r {
+                if r["off"].as_bool() == Some(true) {
+                    // la desconectaron desde otra PC: se cierra la sesión también aquí
+                    svc.cfg.update(&json!({"rankJoined": false, "rankAnon": false, "rankName": "", "rankAvatar": "", "profileUrl": "", "syncGames": false}));
+                    svc.refresh();
+                }
+                if (what == "profile" || what == "setProfile") && r["linked"].as_bool() == Some(true) {
+                    let url = match r["slug"].as_str() {
+                        Some(slug) if r["pub"].as_bool() == Some(true) && !slug.is_empty() => format!("https://claude-presence.willig.workers.dev/u/{slug}"),
+                        _ => String::new(),
+                    };
+                    if svc.cfg.get("profileUrl").and_then(|v| v.as_str()) != Some(url.as_str()) {
+                        svc.cfg.update(&json!({"profileUrl": url}));
+                        svc.refresh();
+                    }
+                }
+            }
+            r.unwrap_or(Value::Null)
+        }
+        "sync_games" => {
+            drop(svc);
+            sync_games(st);
+            json!(true)
+        }
+        "get_week" => week_data(&mut svc),
         "get_streak" => streak(&svc),
         "clear_game_stats" => {
             svc.clear_game_stats();
@@ -560,6 +610,67 @@ fn auto_update(app: &AppHandle, st: &Shared) -> bool {
 fn notif_summary(st: &Shared) -> Value {
     let n = st.notes.lock().unwrap();
     json!({"unread": n.unread(), "rev": n.rev})
+}
+
+/// Semana pasada con el icono del juego ya listo para la interfaz.
+fn week_data(svc: &mut Service) -> Value {
+    let mut w = svc.last_week();
+    let dir = svc.stats.icons_dir().cloned();
+    if let Some(n) = w["game"]["icon"].as_str().map(String::from) {
+        w["game"]["icon"] = json!(data_url(dir.as_deref(), &n));
+    }
+    w
+}
+
+/// Aviso del lunes: «tu resumen semanal está listo».
+fn check_week(st: &Shared) {
+    let (w, joined, id) = {
+        let Ok(mut s) = st.svc.lock() else { return };
+        if !s.cfg.get("weeklySummary").and_then(|v| v.as_bool()).unwrap_or(true) {
+            return;
+        }
+        let joined = s.cfg.get("rankJoined").and_then(|v| v.as_bool()).unwrap_or(false);
+        let id = if joined { Counter::new(VERSION, None).anon_id(&mut s.cfg) } else { String::new() };
+        (s.last_week(), joined, id)
+    };
+    let monday = w["monday"].as_str().unwrap_or("").to_string();
+    let seen = st.notes.lock().unwrap().get("week");
+    if seen.as_str() == Some(monday.as_str()) {
+        return;
+    }
+    // recién instalada a mitad de semana: se anota sin avisar
+    let first = seen.is_null() && !w["isMonday"].as_bool().unwrap_or(false);
+    let total = w["total"].as_i64().unwrap_or(0);
+    let rank = if joined && !first && total >= 60 {
+        Counter::new(VERSION, None).rank_call(&format!("/account/week?id={id}"), None).map(|r| r["rank"].clone()).unwrap_or(Value::Null)
+    } else {
+        Value::Null
+    };
+    let mut n = st.notes.lock().unwrap();
+    n.set("week", json!(monday));
+    if !first && total >= 60 {
+        n.push("week", format!("week:{monday}"), json!({"seconds": total, "rank": rank}), now());
+    }
+}
+
+/// Envía los juegos con sus horas a tu cuenta (solo si lo activaste en «Tus PCs»).
+fn sync_games(st: &Shared) {
+    let (id, games) = {
+        let Ok(mut s) = st.svc.lock() else { return };
+        let on = |k: &str| s.cfg.get(k).and_then(|v| v.as_bool()).unwrap_or(false);
+        if !on("rankJoined") || s.cfg.get("rankName").and_then(|v| v.as_str()).unwrap_or("").is_empty() {
+            return;
+        }
+        let games = if on("syncGames") {
+            let hidden = s.cfg.get("gamePrivacy").cloned().unwrap_or(json!({}));
+            let all = s.stats.summary(60, "total", false, now()).top;
+            Value::Array(all.iter().filter(|g| hidden.get(g.name.to_lowercase()).is_none()).map(|g| json!({"name": g.name, "seconds": g.total_seconds, "sessions": g.sessions})).collect())
+        } else {
+            Value::Null
+        };
+        (Counter::new(VERSION, None).anon_id(&mut s.cfg), games)
+    };
+    let _ = Counter::new(VERSION, None).rank_call("/account/sync", Some(json!({"id": id, "games": games})));
 }
 
 /// Top Minutos: ¿alguien te pasó esta semana? (con su propia conexión, para no frenar al resto)
@@ -849,9 +960,13 @@ fn main() {
                         }
                         std::thread::sleep(Duration::from_secs(wait));
                     }
+                    check_week(&ast);
+                    sync_games(&ast);
                     for tick in 1u64.. {
                         std::thread::sleep(Duration::from_secs(10 * 60));
+                        sync_games(&ast); // cada 10 min
                         if tick % 3 == 0 {
+                            check_week(&ast);
                             check_rank(&ast); // cada 30 min
                             let _ = call(&ah, &ast, "check_update", &Value::Null); // cada 30 min: solo avisa
                         }

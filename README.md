@@ -18,6 +18,17 @@ Your **Discord** profile, your way. FreePresence shows what you're doing on your
 |---|
 | <img src="docs/img/top.png" width="820"> |
 
+## New in 2.0.6
+| Public profile and your PCs | Weekly summary |
+|---|---|
+| <img src="docs/img/perfil.png" width="400"> | <img src="docs/img/semana.png" width="400"> |
+
+- **What's new** screen with every version, opened by itself after updating.
+- **Your PCs** in one Discord account: hours apart or together, one place in the ranking, disconnect any PC.
+- **Public profile** page (off by default) with a "My profile" button on your presence, and a weekly top 3 on the website.
+- **Weekly summary** every Monday, countdown to the ranking reset, Valentine's, Halloween and Christmas themes.
+- **GeForce NOW** game detection (Beta, off by default).
+
 ## Download
 **[Download the installer (Windows)](../../releases/latest/download/FreePresence-Setup.exe)** · per-user install, no administrator rights needed. Windows may show a SmartScreen warning because the installer is not signed: *More info → Run anyway*.
 

@@ -1,4 +1,5 @@
 import { LOGO } from "./logo.js";
+import { accountRoute, deleteAccount, linkPc, who } from "./account.js";
 /**
  * Top Minutos (opcional). Solo aparece quien se une, con Discord (nombre y foto) o como anónimo.
  *
@@ -71,7 +72,11 @@ async function body(request) {
 const STREAK_MIN = 15;
 
 /** Minutos sumados por /hours: si la instalación está en el ranking, también cuentan ahí. La racha la calcula el servidor. */
-export async function rankAdd(env, uid, day, add, dayOf) {
+export async function rankAdd(env, sender, day, add, dayOf) {
+  const w = await who(env, sender);
+  if (w.off) return;   // PC desconectada desde otra: ya no suma
+  const uid = w.owner;
+  if (w.pc) add = await w.credit(add);
   const u = await env.DB.prepare("SELECT streak, streak_day AS sd FROM rank_users WHERE uid = ? AND active = 1").bind(uid).first();
   if (!u) return;
   if (add > 0) {
@@ -208,16 +213,9 @@ async function authConfirm(request, env) {
       `<form method="post" action="/auth/confirm"><input type="hidden" name="n" value="${n}"><input class="code" name="code" inputmode="numeric" pattern="[0-9]{6}" maxlength="6" autocomplete="off" autofocus required><button class="go" type="submit">Vincular</button></form>`
     );
   }
-  await env.DB.batch([
-    // si la misma cuenta ya estaba en otra instalación (reinstalaste), se queda la nueva
-    env.DB.prepare("DELETE FROM rank_users WHERE did = ? AND uid <> ?").bind(row.did, row.uid),
-    env.DB.prepare(
-      "INSERT INTO rank_users (uid, did, name, avatar, anon, active, joined) VALUES (?, ?, ?, ?, 0, 1, date('now')) " +
-      "ON CONFLICT(uid) DO UPDATE SET did = excluded.did, name = excluded.name, avatar = excluded.avatar, anon = 0, active = 1"
-    ).bind(row.uid, row.did, row.name, row.avatar),
-    env.DB.prepare("UPDATE auth_pending SET done = 1, did = NULL WHERE nonce = ?").bind(n),
-  ]);
-  await seedRank(env, row.uid);
+  const owner = await linkPc(env, row);
+  await env.DB.prepare("UPDATE auth_pending SET done = 1, did = NULL WHERE nonce = ?").bind(n).run();
+  await seedRank(env, owner);
   return page("Listo, ya puedes volver a FreePresence", "Tu cuenta quedó vinculada al Top Minutos. Puedes cerrar esta pestaña.", true);
 }
 
@@ -250,8 +248,9 @@ async function seedRank(env, uid) {
 }
 
 async function rankJoin(request, env) {
-  const b = await body(request), id = String(b?.id || "").toLowerCase();
-  if (!(await installOk(env, id))) return json({ error: "bad id" }, 400);
+  const b = await body(request), sent = String(b?.id || "").toLowerCase();
+  if (!(await installOk(env, sent))) return json({ error: "bad id" }, 400);
+  const id = (await who(env, sent)).owner;
   await env.DB.prepare(
     "INSERT INTO rank_users (uid, did, name, avatar, anon, active, joined) VALUES (?, NULL, NULL, NULL, 1, 1, date('now')) ON CONFLICT(uid) DO UPDATE SET anon = 1, active = 1"
   ).bind(id).run();
@@ -262,23 +261,19 @@ async function rankJoin(request, env) {
 async function rankMe(request, env) {
   const b = await body(request), id = String(b?.id || "").toLowerCase(), action = String(b?.action || "");
   if (!UUID_RE.test(id)) return json({ error: "bad id" }, 400);
+  const w = await who(env, id), owner = w.owner;
+  if (action === "delete") {
+    await deleteAccount(env, id, w);   // si la cuenta tiene varias PCs, se borra todo
+    return json({ ok: true });
+  }
+  if (w.off) return json({ ok: true });
   if (action === "leave") {
     // salir = dejar de aparecer; los minutos y la racha se conservan por si vuelves
-    await env.DB.prepare("UPDATE rank_users SET active = 0 WHERE uid = ?").bind(id).run();
+    await env.DB.prepare("UPDATE rank_users SET active = 0 WHERE uid = ?").bind(owner).run();
     return json({ ok: true });
   }
-  if (action === "delete") {
-    await env.DB.batch([
-      env.DB.prepare("DELETE FROM rank_users WHERE uid = ?").bind(id),
-      env.DB.prepare("DELETE FROM rank_days WHERE uid = ?").bind(id),
-      env.DB.prepare("DELETE FROM rank_total WHERE uid = ?").bind(id),
-      env.DB.prepare("DELETE FROM lifetime WHERE uid = ?").bind(id),   // «Borrar mis datos» también borra tus minutos de por vida
-      env.DB.prepare("DELETE FROM ids WHERE uid = ?").bind(id),
-    ]);
-    return json({ ok: true });
-  }
-  if (action === "anon") await env.DB.prepare("UPDATE rank_users SET anon = 1 WHERE uid = ?").bind(id).run();
-  else if (action === "named") await env.DB.prepare("UPDATE rank_users SET anon = 0 WHERE uid = ? AND did IS NOT NULL").bind(id).run();
+  if (action === "anon") await env.DB.prepare("UPDATE rank_users SET anon = 1 WHERE uid = ?").bind(owner).run();
+  else if (action === "named") await env.DB.prepare("UPDATE rank_users SET anon = 0 WHERE uid = ? AND did IS NOT NULL").bind(owner).run();
   else return json({ error: "bad action" }, 400);
   return json({ ok: true });
 }
@@ -305,7 +300,9 @@ export function periodOf(range, today) {
 /** El ranking agrupa sus consultas en lotes: cada viaje a la base cuesta, y con una por una la app se rendía esperando. */
 async function rankGet(url, env, dayOf) {
   const range = ["week", "month", "total"].includes(url.searchParams.get("range")) ? url.searchParams.get("range") : "week";
-  const id = String(url.searchParams.get("id") || "").toLowerCase();
+  const sent = String(url.searchParams.get("id") || "").toLowerCase();
+  const w = UUID_RE.test(sent) ? await who(env, sent) : null;
+  const id = w && !w.off ? w.owner : "";
   const { from, prevFrom: pFrom, prevTo: pTo } = periodOf(range === "total" ? "month" : range, dayOf(0));
   const valid = UUID_RE.test(id), total = range === "total" || from === null;   // el mes «desde el inicio» se lee como el total
   const q = (sql, ...args) => env.DB.prepare(sql).bind(...args);
@@ -383,5 +380,6 @@ export async function rankRoute(request, env, url, dayOf) {
   if (p === "/rank/join" && m === "POST") return await rankJoin(request, env);
   if (p === "/rank/me" && m === "POST") return await rankMe(request, env);
   if (p === "/rank" && m === "GET") return await rankGet(url, env, dayOf);
+  if (p.startsWith("/account") || p === "/profile") return await accountRoute(request, env, url);
   return null;
 }

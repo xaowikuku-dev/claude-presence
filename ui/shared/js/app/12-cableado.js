@@ -1,5 +1,5 @@
-function wire(){wireGames();ntfWire();nyWire();
-  $$("#nav button").forEach(b=>b.onclick=()=>go(b.dataset.v));
+function wire(){wireGames();ntfWire();nyWire();newsWire();accWire();
+  $$("#nav button").forEach(b=>b.onclick=()=>{closeNews();go(b.dataset.v);if(b.dataset.v==="adv")loadAccount()});
   $$("[data-k]").forEach(e=>e.addEventListener(e.type==="checkbox"||e.tagName==="SELECT"?"change":"input",onEdit));
   $("#btnSettings").onclick=()=>drawer(true);$("#btnCloseDrawer").onclick=()=>drawer(false);$("#scrim").onclick=()=>drawer(false);
   $("#btnSupport").onclick=()=>openD("#dSupport");$("#supGo").onclick=()=>call("open_url",S.supportUrl);
@@ -21,7 +21,7 @@ function wire(){wireGames();ntfWire();nyWire();
   $("#btnRepo").onclick=()=>call("open_url",S.repoUrl);
   $("#btnFlGet").onclick=()=>call("open_url","https://followlog.willig.workers.dev");$("#btnFlRepo").onclick=()=>call("open_url","https://github.com/xaowikuku-dev/followlog");$("#btnData").onclick=()=>call("open_data_folder");
   $("#btnCheck").onclick=async()=>{const r=await call("check_update");if(!r||!r.ok){toast(t("upd_fail"));return}if(r.newer){showUpdate(r)}else showUpToDate();poll()};
-  $("#ver").style.cursor="pointer";$("#ver").onclick=versionClick;$("#vbtn").onclick=versionClick;
+  const verOpen=()=>UPD?versionClick():openNews();$("#ver").style.cursor="pointer";$("#ver").onclick=verOpen;$("#vbtn").onclick=()=>newsIsOpen()?closeNews():verOpen();
   $("#btnReset").onclick=()=>confirmBox(t("reset_q"),async()=>{const r=await call("reset_config");if(r){S.config=r.config;applyUi();applyI18n();bindFields();renderSprites();if(window.FLAME)FLAME.apply();toast(t("done"))}});
   $("#live").onclick=e=>{e.stopPropagation();connOpen(!$("#conn").classList.contains("on"))};
   $("#conn").addEventListener("click",e=>{e.stopPropagation();const b=e.target.closest("[data-layer]");if(b){const h=hiddenL();h[b.dataset.layer]=!h[b.dataset.layer];setHidden(h)}});

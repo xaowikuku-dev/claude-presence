@@ -1,14 +1,20 @@
-/* Tema de Año Nuevo: del 28 de diciembre al 2 de enero (hora local), se puede apagar (píldora o ⚙). Sin animaciones. */
-let NY_DEMO=false;
-const nySeason=d=>(d.getMonth()===11&&d.getDate()>=28)||(d.getMonth()===0&&d.getDate()<=2);
-function nyTick(){if(document.hidden)return;const now=new Date(),season=NY_DEMO||nySeason(now),on=season&&S.config.newYearTheme!==false,r=document.documentElement;
-  if(r.classList.contains("ny")!==on){r.classList.toggle("ny",on);fitHeader();movePill(false)}
-  $("#nyRow").hidden=!season;$("#nyPill").hidden=!on;
-  const year=now.getMonth()===0&&!NY_DEMO?now.getFullYear():now.getFullYear()+1,left=new Date(year,0,1)-now,ver=$("#ver");
-  const sub=on?" · "+t("ny_sub").replace("{y}",year):"";if(ver.dataset.ny!==sub){ver.dataset.ny=sub;fitHeader()}
+/* Temas por temporada (hora local). Año Nuevo: 28 dic – 2 ene; San Valentín: 10–14 feb; Halloween: 24–31 oct; Navidad: 15–25 dic. Se apagan en ⚙ o en la píldora. */
+let NY_DEMO=false,SZ_DEMO="";
+const SZ={newyear:{key:"newYearTheme"},valentine:{key:"themeValentine",day:[1,14],icon:'<svg viewBox="0 0 64 64"><path fill="#c22f63" d="M44 52C30 44 24 36 24 29c0-6 4-10 10-10 4 0 8 2 10 6 2-4 6-6 10-6 6 0 9 4 9 10 0 7-5 15-19 23z"/><path fill="#ff5c93" d="M25 56C10 47 3 39 3 31c0-7 5-12 11-12 5 0 9 3 11 7 2-4 6-7 11-7 6 0 11 5 11 12 0 8-7 16-22 25z"/></svg>'},
+  halloween:{key:"themeHalloween",day:[9,31],icon:'<svg viewBox="0 0 64 64"><path fill="#5b8a3c" d="M30 6h6l-1 12h-5z"/><ellipse fill="#e8720c" cx="32" cy="38" rx="28" ry="21"/><ellipse fill="#ff9326" cx="32" cy="38" rx="17" ry="21"/><path fill="#3a1d02" d="M19 29l8 8H14zM45 29l5 8H37zM15 44c5 3 8-1 11 2l6 3 6-3c3-3 6 1 11-2-3 8-9 12-17 12s-14-4-17-12z"/></svg>'},
+  xmas:{key:"themeXmas",day:[11,25],icon:'<svg viewBox="0 0 64 64"><path fill="#ffd451" d="M32 1l3 7 7 1-5 4 1 7-6-4-6 4 1-7-5-4 7-1z"/><path fill="#1f8a4c" d="M32 12l15 19h-7l12 16h-8l11 12H9l11-12h-8l12-16h-7z"/><path fill="#7a4a21" d="M28 59h8v5h-8z"/><g fill="#ff5b5b"><circle cx="28" cy="28" r="2.6"/><circle cx="39" cy="42" r="2.6"/><circle cx="22" cy="52" r="2.6"/></g><g fill="#ffd451"><circle cx="35" cy="34" r="2.6"/><circle cx="26" cy="43" r="2.6"/><circle cx="42" cy="53" r="2.6"/></g></svg>'}};
+function szNow(d){const m=d.getMonth(),n=d.getDate();return(m===11&&n>=28)||(m===0&&n<=2)?"newyear":m===1&&n>=10&&n<=14?"valentine":m===9&&n>=24?"halloween":m===11&&n>=15&&n<=25?"xmas":""}
+function nyTick(){if(document.hidden)return;const now=new Date(),c=S.config||{},season=SZ_DEMO||(NY_DEMO?"newyear":szNow(now)),on=!!season&&c.seasonThemes!==false&&c[SZ[season].key]!==false,r=document.documentElement,cls=on?"ny sz-"+season:"";
+  if((r.dataset.sz||"")!==cls){r.classList.remove("ny","sz-newyear","sz-valentine","sz-halloween","sz-xmas");if(on)r.classList.add("ny","sz-"+season);r.dataset.sz=cls;fitHeader();movePill(false)}
+  $("#nyPill").hidden=!on;if(on)$("#nyPill span").textContent=t("sz_on").replace("{n}",t("sz_"+season));
+  const year=now.getMonth()===0&&!NY_DEMO?now.getFullYear():now.getFullYear()+1,ver=$("#ver");
+  const sub=on&&season==="newyear"?" · "+t("ny_sub").replace("{y}",year):"";if(ver.dataset.ny!==sub){ver.dataset.ny=sub;fitHeader()}
   let box=$("#nyCount");if(!on){if(box)box.remove();return}
   if(!box){box=document.createElement("div");box.id="nyCount";box.className="ny-count";$("#v-status .grid").prepend(box)}
-  const s=Math.max(0,Math.floor(left/1000)),cells=[[Math.floor(s/86400),"ny_d"],[Math.floor(s%86400/3600),"ny_h"],[Math.floor(s%3600/60),"ny_m"],[s%60,"ny_s"]];
-  const html=left<=0?`<b class="ny-t">${t("ny_happy").replace("{y}",year)}</b>`:`<div class="ny-h"><small>${t("ny_count")}</small><b class="ny-y">${year}</b></div><div class="ny-cells">${cells.map(c=>`<div><b>${String(c[0]).padStart(2,"0")}</b><small>${t(c[1])}</small></div>`).join("")}</div><small class="ny-note">${t("ny_note")}</small>`;
+  let target=new Date(year,0,1),dayTxt="";
+  if(season!=="newyear"){const d=SZ[season].day;target=new Date(now.getFullYear()+(SZ_DEMO&&new Date(now.getFullYear(),d[0],d[1])<now?1:0),d[0],d[1]);dayTxt=target.toLocaleDateString(LOC(),{day:"numeric",month:"long"})}
+  const left=target-now,s=Math.max(0,Math.floor(left/1000)),cells=[[Math.floor(s/86400),"ny_d"],[Math.floor(s%86400/3600),"ny_h"],[Math.floor(s%3600/60),"ny_m"],[s%60,"ny_s"]];
+  const head=season==="newyear"?`<div class="ny-h"><small>${t("ny_count")}</small><b class="ny-y">${year}</b></div>`:`<span class="sz-ic">${SZ[season].icon}</span><div class="ny-h"><small>${t("sz_left").replace("{n}",t("sz_"+season))}</small><b class="sz-day">${dayTxt}</b></div>`;
+  const html=left<=0?(season==="newyear"?`<b class="ny-t">${t("ny_happy").replace("{y}",year)}</b>`:`<span class="sz-ic">${SZ[season].icon}</span><b class="ny-t">${t("sz_hi_"+season)}</b>`):`${head}<div class="ny-cells">${cells.map(c=>`<div><b>${String(c[0]).padStart(2,"0")}</b><small>${t(c[1])}</small></div>`).join("")}</div><small class="ny-note">${season==="newyear"?t("ny_note"):t("sz_note").replace("{n}",t("sz_hi_"+season))}</small>`;
   if(box._h!==html){box._h=html;box.innerHTML=html}}
-function nyWire(){$("#nyOff").onclick=async()=>{S.config.newYearTheme=false;bindFields();nyTick();const r=await call("set_config",{newYearTheme:false});if(r)S.config=r.config}}
+function nyWire(){$("#nyOff").onclick=async()=>{const s=SZ_DEMO||(NY_DEMO?"newyear":szNow(new Date()));if(!s)return;const k=SZ[s].key;S.config[k]=false;bindFields();nyTick();const r=await call("set_config",{[k]:false});if(r)S.config=r.config}}

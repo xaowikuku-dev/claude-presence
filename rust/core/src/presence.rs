@@ -139,8 +139,15 @@ fn http(u: &str) -> bool {
 }
 
 fn button(cfg: &Value) -> Option<Value> {
-    (flag(cfg, "showButton", true) && truthy(cfg.get("buttonLabel")) && http(&s(cfg, "buttonUrl")))
-        .then(|| json!([{"label": clip(&s(cfg, "buttonLabel"), 32), "url": s(cfg, "buttonUrl")}]))
+    let mut list = vec![];
+    if flag(cfg, "showButton", true) && truthy(cfg.get("buttonLabel")) && http(&s(cfg, "buttonUrl")) {
+        list.push(json!({"label": clip(&s(cfg, "buttonLabel"), 32), "url": s(cfg, "buttonUrl")}));
+    }
+    // «Mi perfil»: solo con el perfil público encendido
+    if http(&s(cfg, "profileUrl")) {
+        list.push(json!({"label": if lang_en(cfg) { "My profile" } else { "Mi perfil" }, "url": s(cfg, "profileUrl")}));
+    }
+    (!list.is_empty()).then(|| Value::Array(list))
 }
 
 fn cut(t: &str) -> String {
@@ -233,21 +240,35 @@ pub const NEW_YEAR_LOGO: &str = "https://claude-presence.willig.workers.dev/img/
 
 /// Presence de la primera hora del año: sustituye a cualquier otra. Con un juego abierto se conservan su nombre,
 /// su imagen y su contador; cambian los textos y el logo pequeño. Con música, la segunda línea es la canción.
-pub fn build_new_year(cfg: &Value, start_unix: i64, game: Option<&Value>, np: Option<&Value>) -> Value {
+pub fn build_season(cfg: &Value, season: &str, start_unix: i64, game: Option<&Value>, np: Option<&Value>) -> Value {
     let en = lang_en(cfg);
-    let name = if en { "New Year" } else { "Año Nuevo" };
+    // (nombre, línea 1, línea 2, adorno) en el idioma de la app
+    let (name, details, state, mark) = match (season, en) {
+        ("halloween", false) => ("Halloween", "Feliz Halloween", "Celebrando Halloween", "🎃"),
+        ("halloween", true) => ("Halloween", "Happy Halloween", "Celebrating Halloween", "🎃"),
+        ("xmas", false) => ("Navidad", "Feliz Navidad", "Celebrando la Navidad", "🎄"),
+        ("xmas", true) => ("Christmas", "Merry Christmas", "Celebrating Christmas", "🎄"),
+        ("valentine", false) => ("San Valentín", "Feliz San Valentín", "Celebrando el amor", "💗"),
+        ("valentine", true) => ("Valentine's Day", "Happy Valentine's Day", "Celebrating love", "💗"),
+        (_, false) => ("Año Nuevo", "Feliz Año", "Celebrando Año Nuevo", "🎆"),
+        _ => ("New Year", "Happy New Year", "Celebrating New Year", "🎆"),
+    };
+    let (image, logo) = if season == "newyear" {
+        (NEW_YEAR_IMAGE.to_string(), NEW_YEAR_LOGO.to_string())
+    } else {
+        let u = format!("https://claude-presence.willig.workers.dev/img/{season}.png");
+        (u.clone(), u)
+    };
     let mut act = json!({
-        "activity_type": 0, "name": name, "start": start_unix,
-        "details": if en { "Happy New Year" } else { "Feliz Año" },
-        "state": if en { "Celebrating New Year" } else { "Celebrando Año Nuevo" },
-        "large_image": NEW_YEAR_IMAGE, "large_text": name, "small_image": NEW_YEAR_LOGO, "small_text": "FreePresence",
+        "activity_type": 0, "name": name, "start": start_unix, "details": details, "state": state,
+        "large_image": image, "large_text": name, "small_image": logo, "small_text": "FreePresence",
     });
     let song = np.filter(|n| !s(n, "title").is_empty()).map(|n| {
         let artist = s(n, "artist");
         if artist.is_empty() { s(n, "title") } else { format!("{} – {artist}", s(n, "title")) }
     });
     if let Some(song) = song {
-        act["details"] = json!(if en { "Happy New Year 🎆" } else { "Feliz Año 🎆" });
+        act["details"] = json!(format!("{details} {mark}"));
         act["state"] = json!(clip(&format!("♪ {song}"), 128));
     }
     if let Some(g) = game.filter(|g| truthy(Some(g))) {
@@ -369,6 +390,14 @@ pub fn build_free_activity(st: Option<&Value>, cfg: &Value, now_playing: Option<
             }
         }
         let own = !own_d.is_empty() || !own_s.is_empty();
+        if !own && !anon && truthy(game.get("cloud")) {
+            // juego en la nube: «en GeForce NOW» en la línea 1 y lo que había baja a la 2
+            let first = act.get("details").and_then(|x| x.as_str()).filter(|x| x.starts_with('♪')).map(String::from);
+            sv(&mut act, "details", if en { "on GeForce NOW" } else { "en GeForce NOW" }.into());
+            if let Some(song) = first {
+                sv(&mut act, "state", song);
+            }
+        }
         if !own && !native && flag(cfg, "showGameTotal", false) && big {
             let tot = fmt_total(game_total.unwrap(), en);
             let cur = act.get("state").and_then(|x| x.as_str()).unwrap_or("").to_string();

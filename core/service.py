@@ -708,7 +708,7 @@ class Service:
             txt = {"gameDetails": "{game} · {time}", "gameState": "♪ {title} - {artist} · {platform}", "showGameTotal": False}
             add("game_text", run({**base, **txt}, None, np, mk_game(g), (sg or {}).get("cover", "")), g, sg, np)
         own = {**cfg, "ownName": "", "ownDetails": "My status" if en else "Mi estado", "ownState": "Hanging out" if en else "Pasando el rato",
-               "showButton": True, "buttonLabel": cfg.get("buttonLabel") or "Descargar Presence",
+               "showButton": True, "buttonLabel": cfg.get("buttonLabel") or "Descargar FreePresence",
                "buttonUrl": cfg.get("buttonUrl") or "https://claude-presence.willig.workers.dev", "showElapsed": True}
         add("custom", run(own, None, None, None, "", own=True))
         rnd.shuffle(out)

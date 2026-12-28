@@ -62,7 +62,7 @@ DEFAULTS = {
     "smallWeb": "claude_web",
     "smallHello": "clawd_hello",
     "showButton": True,             # botón en tu perfil de Discord (lo ven los demás)
-    "buttonLabel": "Descargar Presence",
+    "buttonLabel": "Descargar FreePresence",
     "buttonUrl": "https://claude-presence.willig.workers.dev",
     "extraPaths": "",
     "showMusic": True,
@@ -123,12 +123,12 @@ DEFAULTS = {
 # Textos de estado que se ven en Discord, por idioma. Si el usuario no los cambió, siguen al idioma de la app.
 LANG_TEXTS = {
     "es": {"statusWorking": "Trabajando", "statusIdle": "En espera", "statusOpen": "Abierto",
-           "buttonLabel": "Descargar Presence", "ownDetails": "Pasando el rato"},
+           "buttonLabel": "Descargar FreePresence", "ownDetails": "Pasando el rato"},
     "en": {"statusWorking": "Working", "statusIdle": "Idle", "statusOpen": "Open",
-           "buttonLabel": "Get Presence", "ownDetails": "Hanging out"},
+           "buttonLabel": "Get FreePresence", "ownDetails": "Hanging out"},
 }
 
-OLD_BUTTON_LABELS = {"Descargar Claude Presence": "Descargar Presence", "Get Claude Presence": "Get Presence"}
+OLD_BUTTON_LABELS = {"Descargar Claude Presence": "Descargar FreePresence", "Get Claude Presence": "Get FreePresence", "Descargar Presence": "Descargar FreePresence", "Get Presence": "Get FreePresence"}
 OLD_BUTTON_URLS = {"https://github.com/xaowikuku-dev/claude-presence"}
 
 ENUMS = {"gameRange": ("today", "3d", "week", "month", "year", "total"),

@@ -29,6 +29,23 @@ pub fn player_app_id(platform: &str) -> Option<u64> {
     })
 }
 
+/// Marca (en lugar del ejecutable) de un juego que corre en la nube.
+pub const CLOUD_EXE: &str = "geforcenow";
+
+/// Nombre del juego si el título de la ventana dice que corre en GeForce NOW («X en GeForce NOW»).
+pub fn geforce_title(title: &str) -> Option<String> {
+    let lower = title.to_lowercase();
+    for mark in [" en geforce now", " on geforce now", " - geforce now"] {
+        // to_lowercase puede cambiar el largo en bytes: se corta solo si cae en un límite de carácter
+        if let Some(name) = lower.find(mark).and_then(|i| title.get(..i)).map(|n| n.trim().trim_end_matches('®').trim_end_matches('™').trim()) {
+            if !name.is_empty() && name.chars().count() <= 80 {
+                return Some(name.to_string());
+            }
+        }
+    }
+    None
+}
+
 pub fn exe_base(v: &str) -> String {
     v.trim().trim_matches('"').replace('\\', "/").rsplit('/').next().unwrap_or("").trim().to_lowercase()
 }
@@ -251,6 +268,17 @@ impl Games {
         let start = *self.seen.entry(gid.clone()).or_insert(now as i64);
         self.seen.retain(|k, _| *k == gid);
         Some(Running { id: gid, name, icon, start, exe })
+    }
+
+    /// Juego en la nube: se busca por nombre en la lista de Discord para ponerle su icono.
+    pub fn cloud(&mut self, name: &str, now: f64) -> Running {
+        let want = norm(name);
+        let found = self.idx.as_ref().and_then(|i| i.as_object()).and_then(|o| o.values().flat_map(|l| l.as_array().into_iter().flatten()).find(|e| norm(e[1].as_str().unwrap_or("")) == want).map(|e| (e[0].as_str().unwrap_or("").to_string(), e[1].as_str().unwrap_or("").to_string())));
+        let (id, name) = found.unwrap_or_else(|| (format!("gfn:{want}"), name.to_string()));
+        let icon = if id.starts_with("gfn:") { String::new() } else { self.icon(&id) };
+        let start = *self.seen.entry(id.clone()).or_insert(now as i64);
+        self.seen.retain(|k, _| *k == id);
+        Running { id, name, icon, start, exe: CLOUD_EXE.into() }
     }
 
     pub fn icon(&mut self, gid: &str) -> String {

@@ -1,7 +1,15 @@
 /* Top Minutos: ranking opcional por minutos con presence. Solo aparece quien se une (Discord o anónimo). */
 let rkRange="week",rkPoll=null;
 const RK_FLAME='<svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 2c1 3.5-1 5-2.5 7C8 11 7 12.5 7 15a5 5 0 0 0 10 0c0-2-1-3.5-2-4.5.2 1.5-.3 2.3-1 3 .5-3-.5-6-2-11.5z"/></svg>';
-function rkCard(){const d=$("#rkDesc"),b=$("#rkBtns");if(!d)return;const c=S.config||{};
+/* «Reinicio en»: semana = lunes 00:00 de Perú; mes = lunes tras el último domingo (el primero, 01-02-2027), igual que el servidor */
+function rkReset(){const el=$("#rkReset");if(!el)return;el.hidden=rkRange==="total";if(el.hidden)return;
+  const lima=new Date(Date.now()-5*3600e3),day=Date.UTC(lima.getUTCFullYear(),lima.getUTCMonth(),lima.getUTCDate());let to;
+  if(rkRange==="week")to=day+(7-(lima.getUTCDay()+6)%7)*864e5;
+  else{const reset=(y,m)=>{const l=new Date(Date.UTC(y,m+1,0));return l.getTime()+(1-l.getUTCDay())*864e5},first=Date.UTC(2027,1,1);let m=lima.getUTCMonth()-1;
+    do{to=reset(lima.getUTCFullYear(),m++)}while(to<=day);to=Math.max(to,first)}
+  const h=Math.max(1,Math.ceil((to-lima.getTime())/36e5));
+  el.innerHTML=`<b>⏳ ${t("rk_reset").replace("{t}",h>=24?Math.floor(h/24)+" d "+h%24+" h":h+" h")}</b><small>${t(rkRange==="week"?"rk_reset_w":"rk_reset_m")}</small>`}
+function rkCard(){const d=$("#rkDesc"),b=$("#rkBtns");if(!d)return;const c=S.config||{};loadAccount();
   if(c.rankJoined){d.textContent=t(c.rankName&&!c.rankAnon?"rk_in_named":"rk_in_anon").replace("{n}",c.rankName||"");b.innerHTML=`<button class="btn" id="rkOpen">${t("rk_open")}</button>`}
   else{d.textContent=t("rk_desc");b.innerHTML=`<button class="btn rk-dc" id="rkLogin">${t("rk_login")}</button><button class="btn ghost" id="rkAnon">${t("rk_anon")}</button><button class="btn ghost sm" id="rkOpen">${t("rk_view")}</button>`}
   const o=$("#rkOpen"),l=$("#rkLogin"),a=$("#rkAnon");if(o)o.onclick=()=>openRank();if(l)l.onclick=rkLogin;if(a)a.onclick=rkJoinAnon;rkPos()}
@@ -28,7 +36,7 @@ let rkTm=0;
 function rkSet(html){const bd=$("#rkBody"),h0=bd.offsetHeight;clearTimeout(rkTm);bd.style.height=h0>0?h0+"px":"";bd.innerHTML=`<div class="rk-in">${html}</div>`;
   if(h0<=0)return;const h1=bd.firstElementChild.offsetHeight+8;void bd.offsetHeight;bd.style.height=h1+"px";rkTm=setTimeout(()=>{bd.style.height=""},560)}
 async function openRank(range){if(range)rkRange=range;const dlg=$("#dRank");if(!dlg.classList.contains("on")){$("#rkBody").innerHTML="";$("#rkBody").style.height="";openD("#dRank")}$$("#rkRange .opt").forEach(b=>b.classList.toggle("on",b.dataset.v===rkRange));
-  rkSet(RK_SK);
+  rkReset();rkSet(RK_SK);
   const r=api?await call("rank_get",rkRange):{people:5,top:[{rank:1,name:"kaito",minutes:2200,streak:96},{rank:2,name:"mochi",minutes:1860,streak:12,me:DEMO},{rank:3,name:null,minutes:1420,streak:23},{rank:4,name:"nyxie",minutes:980,streak:41},{rank:5,name:"dante",minutes:610,streak:7}],me:DEMO?{rank:2,name:"mochi",avatar:"",anon:false,streak:12,minutes:1860,pct:21.4}:null};
   if(!r||!r.top){rkSet(`<p class="rk-empty">${t("rk_off")}</p>`);return}
   $("#rkSub").textContent=t("rk_sub").replace("{p}",Number(r.people||0).toLocaleString(LOC()));

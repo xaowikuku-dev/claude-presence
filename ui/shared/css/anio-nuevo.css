@@ -1,26 +1,32 @@
 /* cuadro «Qué se muestra ahora» con el interruptor de la presencia dentro */
 .nowh{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:14px}
 .nowh-sw{display:flex;align-items:center;gap:10px;font-size:13px}.nowh-b{margin-top:16px}
+/* colores por temporada */
+.ny{--sr:242,193,78;--s1:#f2c14e;--s2:#ffe9a8;--s3:#c9962f;--sf:sepia(1) saturate(2.4) hue-rotate(-8deg)}
+.ny.sz-halloween{--sr:255,147,38;--s1:#ff9326;--s2:#ffd3a3;--s3:#d96c0b;--sf:sepia(1) saturate(3.4) hue-rotate(-20deg)}
+.ny.sz-xmas{--sr:240,82,82;--s1:#f05252;--s2:#ffc2c2;--s3:#c23b3b;--sf:sepia(1) saturate(4) hue-rotate(-52deg)}
+.ny.sz-valentine{--sr:255,108,154;--s1:#ff6c9a;--s2:#ffc9da;--s3:#d94a7c;--sf:sepia(1) saturate(3.4) hue-rotate(-62deg)}
+.sz-ic svg{display:block;width:72px;height:72px}.sz-day{display:block;font-size:30px;font-weight:800;color:var(--s1);white-space:nowrap}
 /* Tema de Año Nuevo: siempre dorados el logo, los minutos, la cuenta atrás y la píldora; lo demás, solo al pasar el ratón */
-.brand small::after{content:attr(data-ny)}
-.ny .ny-count,.ny .ghours,.ny .ny-pill,.ny .card:hover,.ny nav:hover,.ny .live:hover,.ny .support:hover,.ny .ibtn:hover,.ny .vbtn:hover,.ny .help:hover,.ny .btn:hover,.ny .row:hover{--line:rgba(242,193,78,.45);--line2:rgba(242,193,78,.7);--accent:#f2c14e;--main:#f2c14e;--main-hi:#ffe9a8;--ok:#f2c14e}
-.ny .brand img{box-shadow:0 0 14px rgba(242,193,78,.4);filter:sepia(1) saturate(2.4) hue-rotate(-8deg)}
-.ny .brand b,.ny #ghN,.ny #ver,.ny .card:hover h3,.ny .vbtn:hover span{background:linear-gradient(180deg,#ffe9a8,#f2c14e 55%,#b8862b);-webkit-background-clip:text;background-clip:text;color:transparent}
-.ny .brand small::after{color:#f2c14e}
-.ny .ghours{border-color:var(--line);box-shadow:0 0 14px rgba(242,193,78,.4)}
-.ny .card:hover{border-color:var(--line2);box-shadow:0 0 14px rgba(242,193,78,.4)}
-.ny .live:hover,.ny .support:hover,.ny .ibtn:hover,.ny .vbtn:hover,.ny .help:hover{border-color:var(--line2);box-shadow:0 0 14px rgba(242,193,78,.4);color:#ffe9a8}
-.ny nav:hover{border-color:var(--line)}.ny nav:hover .pill{background:rgba(242,193,78,.2);box-shadow:0 0 14px rgba(242,193,78,.4)}.ny nav button:hover{color:#ffe9a8}
-.ny .card:hover .btn:not(.ghost),.ny .btn:not(.ghost):hover,.ny .ny-pill .btn:hover{background:linear-gradient(180deg,#ffe39a,#d9a23c);color:#2a1d05;box-shadow:0 0 14px rgba(242,193,78,.4)}
-.ny .card:hover .btn.ghost,.ny .btn.ghost:hover,.ny .ny-pill .btn{color:#ffe9a8;border-color:var(--line2)}
-.ny .card:hover .switch input:checked+i,.ny .row:hover .switch input:checked+i{background:#d9a23c;box-shadow:0 0 14px rgba(242,193,78,.4)}
-.ny .card:hover .sk-n b,.ny .card:hover .sk-n span{color:#f2c14e}
-.ny-count{grid-column:1/-1;display:flex;align-items:center;gap:28px;padding:12px 22px;border:1px solid rgba(242,193,78,.55);border-radius:16px;background:linear-gradient(160deg,rgba(60,45,12,.55),#1c1c1e 60%);box-shadow:0 0 30px rgba(242,193,78,.15)}
-.ny-h small{display:block;font-size:11px;font-weight:700;letter-spacing:.12em;color:#f2c14e;white-space:nowrap}
-.ny-y{display:block;font-size:58px;font-weight:800;line-height:1;letter-spacing:-.02em;background:linear-gradient(180deg,#ffe9a8,#f2c14e 55%,#b8862b);-webkit-background-clip:text;background-clip:text;color:transparent;filter:drop-shadow(0 0 16px rgba(242,193,78,.45))}
-.ny-t{font-size:15px;letter-spacing:.6px;color:#ffe9a8}
-.ny-cells{flex:1;display:flex;gap:8px}.ny-cells div{flex:1;padding:8px 0;border:1px solid rgba(242,193,78,.35);border-radius:10px;background:#151515;text-align:center}
-.ny-cells b{display:block;font-size:24px;line-height:1.15;color:#f2c14e;font-variant-numeric:tabular-nums}.ny-cells small{font-size:10.5px;color:#9a9a9e}
+
+.ny .ny-count,.ny .ghours,.ny .ny-pill,.ny .card:hover,.ny nav:hover,.ny .live:hover,.ny .support:hover,.ny .ibtn:hover,.ny .vbtn:hover,.ny .help:hover,.ny .btn:hover,.ny .row:hover{--line:rgba(var(--sr),.45);--line2:rgba(var(--sr),.7);--accent:var(--s1);--main:var(--s1);--main-hi:var(--s2);--ok:var(--s1)}
+.ny .brand img{box-shadow:0 0 14px rgba(var(--sr),.4);filter:var(--sf)}
+.ny .brand b,.ny #ghN,.ny #ver,.ny .card:hover h3,.ny .vbtn:hover span{background:linear-gradient(180deg,var(--s2),var(--s1) 55%,var(--s3));-webkit-background-clip:text;background-clip:text;color:transparent}
+.ny .brand small::after{color:var(--s1)}
+.ny .ghours{border-color:var(--line);box-shadow:0 0 14px rgba(var(--sr),.4)}
+.ny .card:hover{border-color:var(--line2);box-shadow:0 0 14px rgba(var(--sr),.4)}
+.ny .live:hover,.ny .support:hover,.ny .ibtn:hover,.ny .vbtn:hover,.ny .help:hover{border-color:var(--line2);box-shadow:0 0 14px rgba(var(--sr),.4);color:var(--s2)}
+.ny nav:hover{border-color:var(--line)}.ny nav:hover .pill{background:rgba(var(--sr),.2);box-shadow:0 0 14px rgba(var(--sr),.4)}.ny nav button:hover{color:var(--s2)}
+.ny .card:hover .btn:not(.ghost),.ny .btn:not(.ghost):hover,.ny .ny-pill .btn:hover{background:linear-gradient(180deg,var(--s2),var(--s3));color:#2a1d05;box-shadow:0 0 14px rgba(var(--sr),.4)}
+.ny .card:hover .btn.ghost,.ny .btn.ghost:hover,.ny .ny-pill .btn{color:var(--s2);border-color:var(--line2)}
+.ny .card:hover .switch input:checked+i,.ny .row:hover .switch input:checked+i{background:var(--s3);box-shadow:0 0 14px rgba(var(--sr),.4)}
+.ny .card:hover .sk-n b,.ny .card:hover .sk-n span{color:var(--s1)}
+.ny-count{grid-column:1/-1;display:flex;align-items:center;gap:28px;padding:12px 22px;border:1px solid rgba(var(--sr),.55);border-radius:16px;background:linear-gradient(160deg,rgba(var(--sr),.2),#1c1c1e 60%);box-shadow:0 0 30px rgba(var(--sr),.15)}
+.ny-h small{display:block;font-size:11px;font-weight:700;letter-spacing:.12em;color:var(--s1);white-space:nowrap}
+.ny-y{display:block;font-size:58px;font-weight:800;line-height:1;letter-spacing:-.02em;background:linear-gradient(180deg,var(--s2),var(--s1) 55%,var(--s3));-webkit-background-clip:text;background-clip:text;color:transparent;filter:drop-shadow(0 0 16px rgba(var(--sr),.45))}
+.ny-t{font-size:15px;letter-spacing:.6px;color:var(--s2)}
+.ny-cells{flex:1;display:flex;gap:8px}.ny-cells div{flex:1;padding:8px 0;border:1px solid rgba(var(--sr),.35);border-radius:10px;background:#151515;text-align:center}
+.ny-cells b{display:block;font-size:24px;line-height:1.15;color:var(--s1);font-variant-numeric:tabular-nums}.ny-cells small{font-size:10.5px;color:#9a9a9e}
 .ny-note{white-space:pre-line;line-height:1.5;text-align:center;color:#d9cfae;font-size:12.5px}
-.ny-pill{position:fixed;left:50%;bottom:16px;transform:translateX(-50%);z-index:20;display:flex;align-items:center;gap:12px;padding:6px 8px 6px 16px;border-radius:999px;border:1px solid var(--line);background:#161616f2;box-shadow:0 0 14px rgba(242,193,78,.4);font-size:12.5px;color:#ffe9a8;white-space:nowrap}
+.ny-pill{position:fixed;left:50%;bottom:16px;transform:translateX(-50%);z-index:20;display:flex;align-items:center;gap:12px;padding:6px 8px 6px 16px;border-radius:999px;border:1px solid var(--line);background:#161616f2;box-shadow:0 0 14px rgba(var(--sr),.4);font-size:12.5px;color:var(--s2);white-space:nowrap}
 .ny-pill[hidden]{display:none}.ny main{padding-bottom:70px}

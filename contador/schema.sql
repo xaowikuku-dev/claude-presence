@@ -84,3 +84,27 @@ CREATE TABLE IF NOT EXISTS lifetime (
   uid TEXT PRIMARY KEY,
   n   INTEGER NOT NULL DEFAULT 0
 );
+
+-- ---------- 2.0.6: tus PCs en una cuenta y perfil público (tablas nuevas, sin migraciones) ----------
+-- PCs que entraron con la misma cuenta de Discord. owner = uid donde se guardan los minutos del ranking (la primera PC)
+CREATE TABLE IF NOT EXISTS pcs (
+  uid       TEXT PRIMARY KEY,
+  did       TEXT NOT NULL,
+  owner     TEXT NOT NULL,
+  num       INTEGER NOT NULL,
+  active    INTEGER NOT NULL DEFAULT 1,
+  last_ts   INTEGER,             -- última vez que envió algo
+  credit_ts INTEGER,             -- solo en la fila del owner: hasta cuándo ya se contó (dos PCs a la vez = una vez)
+  games     TEXT                 -- juegos con sus horas, solo si activas «Enviar también mis juegos»
+);
+CREATE INDEX IF NOT EXISTS pcs_did ON pcs (did);
+CREATE TABLE IF NOT EXISTS profiles (
+  owner  TEXT PRIMARY KEY,
+  slug   TEXT NOT NULL UNIQUE,
+  pub    INTEGER NOT NULL DEFAULT 0,
+  photo  INTEGER NOT NULL DEFAULT 1,
+  rank   INTEGER NOT NULL DEFAULT 1,
+  streak INTEGER NOT NULL DEFAULT 1,
+  badges INTEGER NOT NULL DEFAULT 1,
+  home   INTEGER NOT NULL DEFAULT 1
+);
