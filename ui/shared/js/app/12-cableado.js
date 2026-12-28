@@ -1,4 +1,4 @@
-function wire(){wireGames();
+function wire(){wireGames();ntfWire();nyWire();
   $$("#nav button").forEach(b=>b.onclick=()=>go(b.dataset.v));
   $$("[data-k]").forEach(e=>e.addEventListener(e.type==="checkbox"||e.tagName==="SELECT"?"change":"input",onEdit));
   $("#btnSettings").onclick=()=>drawer(true);$("#btnCloseDrawer").onclick=()=>drawer(false);$("#scrim").onclick=()=>drawer(false);

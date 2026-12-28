@@ -29,6 +29,7 @@ function showUpdate(info){UPD=info;setVersionLabel();
       if(k==="installing")updBox(`<h3>${t("upd_inst")}</h3><p>${t("upd_inst_d")}</p>`);
       if(k==="error"){$("#dUpd").classList.remove("on");toast(p.error)}};
     const r=await call("start_update");if(!r||!r.ok){$("#dUpd").classList.remove("on");toast((r&&r.error)||t("upd_fail"))}}}
+window.onAutoUpdate=()=>updBox(`<h3>${t("upd_inst")}</h3><p>${t("upd_inst_d")}</p>`);
 async function showUpToDate(){
   const b=updBox(`<h3>${t("upd_ok")}</h3><p>${t("upd_uptodate_d")} (${esc(S.version||"")}).</p><h5>${t("upd_hist")}</h5><div class="vhist"><p>${t("upd_loading")}</p></div><div class="btns"><button class="btn" data-x>${t("close")}</button></div>`,"hist");
   b.querySelector("[data-x]").onclick=()=>$("#dUpd").classList.remove("on");

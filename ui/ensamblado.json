@@ -18,7 +18,7 @@
     "shared/html/fin.html"
   ],
   "tabs": [
-    {"id": "status", "columnas": [["vista-previa", "ahora", "presencia"], ["bienvenida", "racha", "top-global"]]},
+    {"id": "status", "columnas": [["vista-previa", "ahora"], ["bienvenida", "racha", "top-global"]]},
     {"id": "custom", "columnas": [["actividad", "imagenes"], ["vista-previa", "boton", "prioridad"]]},
     {"id": "music", "columnas": [["estadisticas"], ["ahora-suena", "plataformas", "ajustes"]]},
     {"id": "lyrics", "columnas": [["panel"], ["ajustes", "origen", "vista-discord"]]},
@@ -30,6 +30,7 @@
     "shared/css/00-base.css",
     "shared/css/cabecera.css",
     "shared/css/conexiones.css",
+    "shared/css/notificaciones.css",
     "shared/css/componentes.css",
     "shared/css/superposiciones.css",
     "shared/css/actualizacion.css",
@@ -40,6 +41,7 @@
     "shared/css/esqueletos.css",
     "shared/css/mover-cuadros.css",
     "shared/css/bienvenida.css",
+    "shared/css/anio-nuevo.css",
     "tabs/status/vista-previa/card.css",
     "tabs/status/racha/card.css",
     "tabs/status/racha/flame.css",
@@ -95,6 +97,8 @@
     "tabs/status/racha/card.js",
     "shared/js/app/07-sondeo.js",
     "shared/js/app/08-conexiones.js",
+    "shared/js/app/08b-notificaciones.js",
+    "shared/js/app/08c-anio-nuevo.js",
     "shared/js/app/09-navegacion.js",
     "shared/js/app/10-tutorial.js",
     "shared/js/app/11-scroll.js",

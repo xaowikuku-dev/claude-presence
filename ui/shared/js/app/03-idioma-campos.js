@@ -2,7 +2,7 @@ function applyI18n(){document.documentElement.lang=lang;
   $$("[data-t]").forEach(e=>e.textContent=t(e.dataset.t));$$("[data-ph]").forEach(e=>e.placeholder=t(e.dataset.ph));
   $("#vars").innerHTML=(VARS_L[lang]||VARS_L.es).map(v=>`<tr><td>${v[0]}</td><td>${v[1]}</td></tr>`).join("");
   $("#gVars").innerHTML=(VARS_G[lang]||VARS_G.es).map(v=>`<tr data-var="${v[0]}" title="${esc(t("g_var_add"))}"><td>${v[0]}</td><td>${esc(v[1])}</td></tr>`).join("");
-  $("#btnSettings").title=t("settings");$("#btnHelp").title=t("help");$("#ghours").title=t("gh_tip");setVersionLabel();if($("#plats")&&S.config)renderPlats();renderGameStats();renderMusicStats();renderStreak();fitHeader();movePill(false);renderState();renderHours();if(window.ADV)ADV.render();if(window.FLAME)FLAME.render()}
+  $("#btnSettings").title=t("settings");$("#btnSupport").title=t("support");$("#btnBell").title=t("ntf_title");ntfRender();$("#btnHelp").title=t("help");$("#ghours").title=t("gh_tip");setVersionLabel();if($("#plats")&&S.config)renderPlats();renderGameStats();renderMusicStats();renderStreak();fitHeader();movePill(false);renderState();renderHours();if(window.ADV)ADV.render();if(window.FLAME)FLAME.render()}
 function applyUi(){const u=S.config.ui||{};lang=u.lang||"es";
   document.documentElement.dataset.theme=u.theme||"gray";document.documentElement.dataset.motion=u.motion||"full";
   document.documentElement.style.setProperty("--z",u.scale||"1");fitHeader();

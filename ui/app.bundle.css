@@ -38,7 +38,8 @@ nav button:hover{color:var(--txt)}nav button.on{color:var(--main-hi)}
 /* cabecera con 7 pestañas: app.js (fitHeader) va compactando por pasos hasta que cabe, también con el tamaño 115 %/130 %.
    Antes de bajar las pestañas a otra fila se encoge todo lo demás: así el menú sigue en la misma línea que la marca */
 .hdr1 .app>header{gap:10px;padding:14px 16px}.hdr1 nav button{padding:7px 10px}
-.hdr2 .ghours{padding:5px 10px}.hdr2 .brand div{display:none}
+.hdr2 .ghours{padding:5px 8px;gap:7px;margin-left:0}.hdr2 nav button{padding:7px 8px;font-size:13px}.hdr2 .app>header{gap:7px;padding:14px 12px}
+.hdr3 .brand div{display:none}
 .hdr3 nav button{padding:6px 8px;font-size:13px}.hdr3 .app>header{gap:8px}
 /* paso 4: las pestañas bajan a su propia fila; «Conexiones» y «Apoyar» nunca se ocultan */
 .hdr4 .app>header{flex-wrap:wrap;row-gap:10px;padding-bottom:10px}.hdr4 nav{order:9;margin:0 auto}.hdr4 nav button{padding:7px 12px;font-size:14px}
@@ -70,11 +71,24 @@ nav button:hover{color:var(--txt)}nav button.on{color:var(--main-hi)}
 .live.warn i{background:#e0b25f}.live.warn{color:#e0b25f}
 /* solo opacidad, en 8 pasos y en su propia capa: animar la sombra repintaba la cabecera (con desenfoque) 60 veces por segundo, ~3,5 % de CPU */
 @keyframes blink{50%{opacity:.35}}
+.bell-wrap{position:relative;flex:none}
+.bell{position:relative}.ibtn.bell:hover{transform:none}.bell:hover svg{transform:rotate(14deg)}.bell svg{transition:transform .2s var(--ease)}
+.bell b{position:absolute;top:-4px;right:-4px;min-width:16px;height:16px;padding:0 4px;border-radius:999px;background:var(--accent);color:#141416;font-size:10.5px;line-height:16px;text-align:center}
+.ntf{width:360px}
+.ntf-h{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:6px 6px 8px 10px;border-bottom:1px solid var(--line)}.ntf-h b{font-size:13px}
+.ntf-list{max-height:380px;overflow-y:auto;display:flex;flex-direction:column;gap:2px;padding-top:4px}
+.ntf-list p{padding:22px 10px;text-align:center;color:var(--mut);font-size:12px}
+.ntf-row{display:flex;align-items:center;gap:10px;width:100%;padding:8px 10px;border:0;border-radius:9px;background:none;color:inherit;font:inherit;text-align:left;cursor:pointer}
+.ntf-row:hover{background:var(--panel2)}
+.ntf-ic{width:32px;height:32px;border-radius:8px;background:var(--panel2);border:1px solid var(--line);display:grid;place-items:center;overflow:hidden;flex:none;color:var(--accent);font-weight:600}
+.ntf-ic img{grid-area:1/1;width:100%;height:100%;object-fit:cover}.ntf-ic svg{width:20px;height:24px}.ntf-ic.round{border-radius:50%}
+.ntf-tx{flex:1;min-width:0}.ntf-tx b{display:block;font-size:12.5px}.ntf-tx small{display:block;color:var(--mut);font-size:11px;line-height:1.35}
+.ntf-row i{width:8px;height:8px;border-radius:50%;background:var(--accent);flex:none}.ntf-row:not(.new) i{visibility:hidden}
 main{flex:1;overflow:auto;padding:24px 28px 70px}
 .view{display:none;max-width:1040px;margin:0 auto;animation:in .35s var(--ease)}.view.on{display:block}
 @keyframes in{from{opacity:0;transform:translateY(8px)}}
-.grid{display:grid;grid-template-columns:1fr 1fr;gap:18px}
-@media(max-width:980px){.grid{grid-template-columns:1fr}nav{position:static;transform:none}}
+.grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:18px}
+@media(max-width:980px){.grid{grid-template-columns:minmax(0,1fr)}nav{position:static;transform:none}}
 .card{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:18px 20px;transition:border-color .2s}
 .card+.card{margin-top:0}.card:hover{border-color:var(--line2)}
 .card h3{font-size:14px;margin-bottom:4px}.card p.d{color:var(--mut);font-size:12.5px;margin-bottom:12px}
@@ -332,6 +346,29 @@ html[data-bgall="1"] .prlist,html[data-bgall="1"] .sk-week{background:color-mix(
 .wel-box .btn.w:disabled{opacity:.45;cursor:default}
 .wel-link{font-size:12.5px;color:var(--mut);text-decoration:underline;margin-left:14px;align-self:center}.wel-link:hover{color:var(--txt)}
 .wel-dots{display:flex;gap:6px;justify-content:center;margin-top:14px}.wel-dots i{width:7px;height:7px;border-radius:99px;background:var(--line2)}.wel-dots i.on{width:22px;background:var(--ok)}
+/* cuadro «Qué se muestra ahora» con el interruptor de la presencia dentro */
+.nowh{display:flex;justify-content:space-between;align-items:flex-start;gap:12px;margin-bottom:12px}
+.nowh-r{display:flex;flex-direction:column;align-items:flex-end;gap:8px}.nowh-sw{display:flex;align-items:center;gap:10px;font-size:13px}.nowh-r .btns{justify-content:flex-end;gap:8px}
+/* Tema de Año Nuevo: dorado sobre el fondo de siempre */
+html.ny{--line:rgba(242,193,78,.45);--line2:rgba(242,193,78,.7);--accent:#f2c14e;--main:#f2c14e;--main-hi:#ffe9a8;--ok:#f2c14e}
+.ny .brand img{box-shadow:0 0 14px rgba(242,193,78,.4);filter:sepia(1) saturate(2.4) hue-rotate(-8deg)}
+.brand small::after{content:attr(data-ny)}
+.ny .brand b,.ny #ghN,.ny .vbtn span,.ny .card h3,.ny #ver{background:linear-gradient(180deg,#ffe9a8,#f2c14e 55%,#b8862b);-webkit-background-clip:text;background-clip:text;color:transparent}
+.ny .brand small::after{color:#f2c14e}
+.ny .card{box-shadow:0 0 14px rgba(242,193,78,.12)}
+.ny nav .pill{background:rgba(242,193,78,.2);box-shadow:0 0 14px rgba(242,193,78,.4)}
+.ny .btn:not(.ghost){background:linear-gradient(180deg,#ffe39a,#d9a23c);color:#2a1d05;box-shadow:0 0 14px rgba(242,193,78,.4)}
+.ny .btn.ghost{color:#ffe9a8}
+.ny .switch input:checked+i{background:#d9a23c;box-shadow:0 0 14px rgba(242,193,78,.4)}
+.ny .sk-n b,.ny .sk-n span{color:#f2c14e}
+.ny .vbtn{border-color:var(--line)}
+.ny-count{grid-column:1/-1;display:flex;align-items:center;flex-wrap:wrap;gap:12px 22px;padding:14px 20px;border:1px solid var(--line);border-radius:16px;background:var(--panel);box-shadow:0 0 14px rgba(242,193,78,.4)}
+.ny-t{font-size:15px;letter-spacing:.6px;color:#ffe9a8}
+.ny-cells{display:flex;gap:8px}.ny-cells div{min-width:54px;padding:6px 8px;border:1px solid var(--line);border-radius:10px;text-align:center}
+.ny-cells b{display:block;font-size:22px;line-height:1.1;color:#f2c14e;font-variant-numeric:tabular-nums}.ny-cells small{font-size:10.5px;color:var(--mut)}
+.ny-note{margin-left:auto;max-width:260px;text-align:right;color:var(--mut);font-size:12px}
+.ny-pill{position:fixed;left:50%;bottom:16px;transform:translateX(-50%);z-index:20;display:flex;align-items:center;gap:12px;padding:6px 8px 6px 16px;border-radius:999px;border:1px solid var(--line);background:#161616f2;box-shadow:0 0 14px rgba(242,193,78,.4);font-size:12.5px;color:#ffe9a8;white-space:nowrap}
+.ny-pill[hidden]{display:none}.ny main{padding-bottom:70px}
 /* tarjeta estilo Discord */
 .dc{background:#1e1f22;border-radius:12px;padding:14px;border:1px solid #2b2d31;font-family:"gg sans","Segoe UI",sans-serif}
 .dc h4{font-size:12px;color:#b5bac1;text-transform:uppercase;letter-spacing:.4px;margin-bottom:10px;font-weight:700}
@@ -581,7 +618,7 @@ html[data-bgall="1"] .prlist,html[data-bgall="1"] .sk-week{background:color-mix(
 .cal i{display:block;aspect-ratio:1;border-radius:2px;background:#ffffff0d}.cal i.l1,.cal-leg i.l1{background:#2ecc7138}.cal i.l2,.cal-leg i.l2{background:#2ecc7166}.cal i.l3,.cal-leg i.l3{background:#2ecc7199}.cal i.l4,.cal-leg i.l4{background:var(--ok)}
 .cal i.fut{background:transparent}.cal i.today{outline:1px solid var(--txt);outline-offset:1px}
 .cal-leg{display:flex;align-items:center;gap:4px;justify-content:flex-end;margin-top:8px;font-size:11px;color:var(--mut)}.cal-leg i{width:11px;height:11px;border-radius:3px;background:#ffffff0d}
-/* Top Global (opcional) */
+/* Top Minutos (opcional) */
 .rk-box{width:min(640px,94vw);position:relative}.rk-x{position:absolute;right:14px;top:12px;background:none;border:0;color:var(--mut);font-size:16px}.rk-x:hover{color:var(--txt)}
 .rk-sub{color:var(--mut);font-size:12.5px;margin:2px 0 12px}
 .rk-pod{display:flex;align-items:flex-end;justify-content:center;gap:14px;margin:14px 0 8px}.rk-p{display:flex;flex-direction:column;align-items:center;gap:3px;width:150px;text-align:center}

@@ -8,6 +8,7 @@ pub mod fetch;
 pub mod games;
 pub mod gamestats;
 pub mod net;
+pub mod notify;
 pub mod lrc;
 pub mod lyrics;
 pub mod presence;

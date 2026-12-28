@@ -114,5 +114,5 @@ function open(){render();P().openD("#dFlame")}
 function init(){const b=$("#skMenu");if(b)b.onclick=open;const sw=$("#skAll");if(sw)sw.onchange=e=>save({bgAll:e.target.checked});
   const box=$("#flBox");if(box)box.addEventListener("click",e=>{const t=e.target.closest("[data-kind]");if(t)pick(t.dataset.kind,t.dataset.id)});
   apply()}
-window.FLAME={init,apply,open,render:()=>{apply();if($("#dFlame").classList.contains("on"))render()},days};
+window.FLAME={init,apply,open,svg:(id,uid)=>flameSVG(find(COLORS,id),uid),render:()=>{apply();if($("#dFlame").classList.contains("on"))render()},days};
 })();

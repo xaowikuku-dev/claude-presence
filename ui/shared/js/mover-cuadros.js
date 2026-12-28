@@ -17,6 +17,7 @@ function init(){
   $$(".view").forEach(v=>{const tab=v.id.replace(/^v-/,"");orig[tab]={c:[],h:[]};let n=0;
     [...v.querySelectorAll(".stack")].forEach((st,ci)=>{const col=[];
       [...st.children].forEach(c=>{if(!c.classList.contains("card")||c.id==="card")return;
+        if(tab==="status"&&n===1)n++;/* hueco del antiguo cuadro «Presencia en Discord»: así no se desordena lo guardado */
         c.classList.add("mv");c.dataset.mvk=tab+":"+(n++);byKey[c.dataset.mvk]=c;col.push(c.dataset.mvk);
         const b=document.createElement("button");b.type="button";b.className="mv-eye";b.innerHTML=EYE;
         b.addEventListener("click",e=>{e.stopPropagation();setHidden(c,true)});

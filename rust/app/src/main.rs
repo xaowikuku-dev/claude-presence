@@ -1,7 +1,7 @@
 // FreePresence con Tauri: la misma interfaz (carpeta ui/) sobre el núcleo de Rust, sin Python.
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 use base64::Engine;
-use fp_core::{config::Config, counter::Counter, detect::Detector, games::Games, gamestats::GameStats, musicstats::MusicStats, service::*, streak::Streak, winsys};
+use fp_core::{config::Config, counter::Counter, detect::Detector, games::Games, gamestats::GameStats, musicstats::MusicStats, notify::Notes, service::*, streak::Streak, winsys};
 use serde_json::{json, Value};
 use std::sync::{Arc, Mutex};
 use std::time::{Duration, Instant, SystemTime, UNIX_EPOCH};
@@ -24,6 +24,7 @@ struct App {
     welcome: Mutex<String>,
     intro: Mutex<bool>,
     events: Mutex<Vec<Value>>,
+    notes: Mutex<Notes>,
 }
 type Shared = Arc<App>;
 
@@ -140,6 +141,7 @@ fn call(app: &AppHandle, st: &Shared, name: &str, args: &Value) -> Result<Value,
             "supportUrl": SUPPORT_URL, "repoUrl": REPO_URL, "autostartReal": autostart_on(app), "update": st.update.lock().unwrap().clone(), "updateChecked": *st.update_checked.lock().unwrap(), "events": std::mem::take(&mut *st.events.lock().unwrap()),
             "welcome": if *st.intro.lock().unwrap() { String::new() } else { std::mem::take(&mut *st.welcome.lock().unwrap()) },
             "intro": intro_pending(st),
+            "notif": notif_summary(st),
         }),
         "set_config" => {
             let patch = arg(args, 0).clone();
@@ -279,7 +281,7 @@ fn call(app: &AppHandle, st: &Shared, name: &str, args: &Value) -> Result<Value,
             Some((title, artist, cover, plays, secs)) => json!({"title": title, "artist": artist, "cover": cover, "plays": plays, "secs": secs}),
             None => Value::Null,
         },
-        // ---------- Top Global (opcional; solo si el usuario se une) ----------
+        // ---------- Top Minutos (opcional; solo si el usuario se une) ----------
         "rank_login" => {
             let mut c = st.counter.lock().unwrap();
             c.ensure_registered(&mut svc.cfg);
@@ -383,6 +385,7 @@ fn call(app: &AppHandle, st: &Shared, name: &str, args: &Value) -> Result<Value,
             let newer = r["ok"].as_bool().unwrap_or(false) && r["newer"].as_bool().unwrap_or(false);
             *st.update.lock().unwrap() = newer.then(|| r.clone());
             if newer {
+                st.notes.lock().unwrap().update_available(r["latest"].as_str().unwrap_or(""), now());
                 if let Ok(mut s) = st.svc.lock() {
                     if fp_core::sounds::Notifier::default().update_available(&mut s.cfg, r["latest"].as_str().unwrap_or("")) {
                         play(&s.cfg, "update");
@@ -406,6 +409,16 @@ fn call(app: &AppHandle, st: &Shared, name: &str, args: &Value) -> Result<Value,
             let en = svc.cfg.lang() == "en";
             drop(svc);
             start_update(app, st, en)
+        }
+        "get_notifications" => {
+            drop(svc);
+            let n = st.notes.lock().unwrap();
+            json!({"items": n.list(), "unread": n.unread(), "rev": n.rev})
+        }
+        "read_notifications" => {
+            drop(svc);
+            st.notes.lock().unwrap().mark_read(arg(args, 0).as_str());
+            notif_summary(st)
         }
         "hide_window" => {
             if let Some(w) = app.get_webview_window("main") {
@@ -456,20 +469,10 @@ fn start_update(app: &AppHandle, st: &Shared, en: bool) -> Value {
             Ok(path) => {
                 update_event(&app, "installing", json!({}));
                 std::thread::sleep(Duration::from_millis(1200));
-                if let Ok(mut s) = st.svc.lock() {
-                    let mut c = st.counter.lock().unwrap();
-                    c.flush(&mut s.cfg);
-                    s.stop();
+                if !run_installer(&app, &st, &path) {
+                    *st.updating.lock().unwrap() = false;
+                    update_event(&app, "error", json!({"error": if en { "Couldn't start the installer." } else { "No se pudo abrir el instalador." }}));
                 }
-                use std::os::windows::process::CommandExt;
-                let _ = std::process::Command::new(path).args(["/VERYSILENT", "/SUPPRESSMSGBOXES", "/NORESTART", "/CLOSEAPPLICATIONS"]).creation_flags(0x00000008).spawn();
-                std::thread::sleep(Duration::from_millis(800));
-                std::thread::spawn(|| {
-                    std::thread::sleep(Duration::from_secs(4));
-                    std::process::exit(0);
-                });
-                *st.quit.lock().unwrap() = true;
-                app.exit(0);
             }
             Err(e) => {
                 *st.updating.lock().unwrap() = false;
@@ -479,6 +482,98 @@ fn start_update(app: &AppHandle, st: &Shared, en: bool) -> Value {
         }
     });
     json!({"ok": true})
+}
+
+/// Ejecuta el instalador en silencio y cierra la app. false = no arrancó (la app sigue como estaba).
+fn run_installer(app: &AppHandle, st: &Shared, path: &std::path::Path) -> bool {
+    use std::os::windows::process::CommandExt;
+    if let Ok(mut s) = st.svc.lock() {
+        let mut c = st.counter.lock().unwrap();
+        c.flush(&mut s.cfg);
+        s.flush_data();
+    }
+    if std::process::Command::new(path).args(["/VERYSILENT", "/SUPPRESSMSGBOXES", "/NORESTART", "/CLOSEAPPLICATIONS"]).creation_flags(0x00000008).spawn().is_err() {
+        return false;
+    }
+    if let Ok(mut s) = st.svc.lock() {
+        s.stop();
+    }
+    std::thread::sleep(Duration::from_millis(800));
+    std::thread::spawn(|| {
+        std::thread::sleep(Duration::from_secs(4));
+        std::process::exit(0);
+    });
+    *st.quit.lock().unwrap() = true;
+    app.exit(0);
+    true
+}
+
+fn window_open(app: &AppHandle) -> bool {
+    app.get_webview_window("main").is_some_and(|w| w.is_visible().unwrap_or(true))
+}
+
+/// Marca que deja la actualización automática para que la versión nueva vuelva a abrirse como estaba («tray» o «window»).
+fn auto_marker() -> std::path::PathBuf {
+    fp_core::config::data_dir().join("auto_update")
+}
+
+/// Actualización automática al iniciar. false = sin conexión (vale la pena reintentar en un momento).
+/// Si falla, queda el aviso manual de siempre; una versión cuya instalación ya se intentó no se repite.
+fn auto_update(app: &AppHandle, st: &Shared) -> bool {
+    let Ok(r) = call(app, st, "check_update", &Value::Null) else { return true };
+    if !r["ok"].as_bool().unwrap_or(false) {
+        return false;
+    }
+    if cfg!(debug_assertions) {
+        return true;
+    }
+    let Some(info) = st.update.lock().unwrap().clone() else { return true };
+    let version = info["latest"].as_str().unwrap_or("").to_string();
+    let wanted = st.svc.lock().map(|s| s.cfg.get("autoUpdate").and_then(|v| v.as_bool()).unwrap_or(true)).unwrap_or(false);
+    if version.is_empty() || !wanted || fp_core::update::download_ok(&info).is_err() || st.notes.lock().unwrap().get("tried").as_str() == Some(&version) {
+        return true;
+    }
+    {
+        let mut u = st.updating.lock().unwrap();
+        if *u {
+            return true;
+        }
+        *u = true;
+    }
+    if let Ok(path) = fp_core::update::download(&info, false, |_, _| {}) {
+        st.notes.lock().unwrap().set("tried", json!(version));
+        let how = if window_open(app) { "window" } else { "tray" };
+        let _ = std::fs::write(auto_marker(), format!("{version} {how}"));
+        if let Some(w) = app.get_webview_window("main") {
+            let _ = w.eval(format!("window.onAutoUpdate && window.onAutoUpdate({})", json!(version)));
+            std::thread::sleep(Duration::from_millis(1500));
+        }
+        if run_installer(app, st, &path) {
+            return true;
+        }
+        let _ = std::fs::remove_file(auto_marker());
+    }
+    *st.updating.lock().unwrap() = false;
+    true
+}
+
+fn notif_summary(st: &Shared) -> Value {
+    let n = st.notes.lock().unwrap();
+    json!({"unread": n.unread(), "rev": n.rev})
+}
+
+/// Top Minutos: ¿alguien te pasó esta semana? (con su propia conexión, para no frenar al resto)
+fn check_rank(st: &Shared) {
+    let id = {
+        let Ok(mut s) = st.svc.lock() else { return };
+        if !s.cfg.get("rankJoined").and_then(|v| v.as_bool()).unwrap_or(false) {
+            return;
+        }
+        Counter::new(VERSION, None).anon_id(&mut s.cfg)
+    };
+    if let Some(r) = Counter::new(VERSION, None).rank_call(&format!("/rank?range=week&id={id}"), None).filter(|r| r["top"].is_array()) {
+        st.notes.lock().unwrap().rank(&r, &chrono_day(), now());
+    }
 }
 
 #[tauri::command]
@@ -608,6 +703,23 @@ fn run_service(st: Shared, need_refresh: bool) {
             let code = s.rt.get("code").and_then(|c| c.as_str()).unwrap_or("").to_string();
             let on = s.cfg.get("enabled").and_then(|v| v.as_bool()).unwrap_or(true);
             let sm = s.streak_summary();
+            {
+                let color = s.cfg.get("flameColor").and_then(|v| v.as_str()).unwrap_or("classic").to_string();
+                let mine = s.cfg.get("myMinutes").and_then(|v| v.as_i64()).unwrap_or(0);
+                let shown = s.rt.get("layersShown").and_then(|v| v.as_array()).is_some_and(|a| a.iter().any(|x| x == "game"));
+                let game = s.rt.get("game").filter(|g| shown && code == "active" && g.is_object()).cloned();
+                let mut n = st.notes.lock().unwrap();
+                n.streak(sm.current as i64, &chrono_day(), &color, now());
+                n.minutes(mine, now());
+                if let Some(g) = game {
+                    let (name, start) = (g["name"].as_str().unwrap_or(""), g["start"].as_i64().unwrap_or(i64::MAX));
+                    if now() as i64 - start > fp_core::notify::LONG_SESSION {
+                        let icon = s.game_names().into_iter().find(|x| x.0.eq_ignore_ascii_case(name)).map(|x| x.1).unwrap_or_default();
+                        let icon = if icon.is_empty() { g["icon"].as_str().unwrap_or("").to_string() } else { data_url(s.stats.icons_dir().map(|p| p.as_path()), &icon) };
+                        n.long_game(name, start, &icon, now());
+                    }
+                }
+            }
             if s.cfg.get("rankJoined").and_then(|v| v.as_bool()).unwrap_or(false) && s.cfg.get("rankStreak").and_then(|v| v.as_i64()) != Some(sm.current as i64) {
                 s.cfg.update(&json!({"rankStreak": sm.current as i64}));
             }
@@ -673,13 +785,18 @@ fn main() {
     }
     let args: Vec<String> = std::env::args().collect();
     let after_update = args.iter().any(|a| a == "--after-update");
+    // tras una actualización automática se vuelve como estaba (bandeja o ventana)
+    let auto_how = std::fs::read_to_string(auto_marker()).ok().and_then(|v| v.strip_prefix(&format!("{VERSION} ")).map(String::from));
+    let _ = std::fs::remove_file(auto_marker());
+    let mut notes = Notes::new(Some(&fp_core::config::data_dir().to_string_lossy()));
+    notes.started(VERSION, after_update, now());
     let boot = args.iter().any(|a| a == "--minimized" || a == "--boot") && !after_update;
     let start_min = svc.cfg.get("startMinimized").and_then(|v| v.as_bool()).unwrap_or(false);
     let welcome = if after_update || start_min { "" } else if boot { "boot" } else { "start" };
-    let start_hidden = boot && start_min;
+    let start_hidden = (boot && start_min) || (after_update && auto_how.as_deref() == Some("tray"));
     let st: Shared = Arc::new(App {
         svc: Mutex::new(svc), counter: Mutex::new(Counter::new(VERSION, None)), quit: Mutex::new(false),
-        update: Mutex::new(None), update_checked: Mutex::new(false), updating: Mutex::new(false), welcome: Mutex::new(welcome.to_string()), events: Mutex::new(vec![]), intro: Mutex::new(!first_run && !fp_core::config::data_dir().join("intro_2_0_visto").exists()),
+        update: Mutex::new(None), update_checked: Mutex::new(false), updating: Mutex::new(false), welcome: Mutex::new(welcome.to_string()), events: Mutex::new(vec![]), notes: Mutex::new(notes), intro: Mutex::new(!first_run && !fp_core::config::data_dir().join("intro_2_0_visto").exists()),
     });
     let for_thread = st.clone();
     let for_updates = st.clone();
@@ -720,14 +837,24 @@ fn main() {
                 })
                 .build(app)?;
             std::thread::Builder::new().name("freepresence-service".into()).spawn(move || run_service(for_thread, need_refresh)).ok();
-            // busca actualizaciones al abrir y luego cada 30 min; si hay una nueva, la luz naranja y el sonido salen solos
+            // actualizaciones (al iniciar se instalan solas; después solo avisan) y Top Minutos
             {
                 let (ah, ast) = (h.clone(), for_updates);
                 std::thread::Builder::new().name("freepresence-updates".into()).spawn(move || {
-                    std::thread::sleep(Duration::from_secs(20));
-                    loop {
-                        let _ = call(&ah, &ast, "check_update", &Value::Null);
-                        std::thread::sleep(Duration::from_secs(30 * 60));
+                    // al iniciar: actualiza sola (si no hay internet aún, prueba un par de veces más)
+                    std::thread::sleep(Duration::from_secs(3));
+                    for wait in [20u64, 60] {
+                        if auto_update(&ah, &ast) {
+                            break;
+                        }
+                        std::thread::sleep(Duration::from_secs(wait));
+                    }
+                    for tick in 1u64.. {
+                        std::thread::sleep(Duration::from_secs(10 * 60));
+                        check_rank(&ast); // cada 10 min
+                        if tick % 3 == 0 {
+                            let _ = call(&ah, &ast, "check_update", &Value::Null); // cada 30 min: solo avisa
+                        }
                     }
                 }).ok();
             }

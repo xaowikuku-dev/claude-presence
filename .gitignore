@@ -10,13 +10,13 @@ venv/
 # Datos personales: nunca se suben
 config.json
 *.log
-datos/
+/datos/
 .env
 # Archivos de la versión antigua (PowerShell)
 ClaudePresence.ps1
 Iniciar Claude Presence.vbs
 LEEME.md
-Imagenes/
+/Imagenes/
 Clawd_Feliz.ico
 # Contador (Cloudflare)
 node_modules/

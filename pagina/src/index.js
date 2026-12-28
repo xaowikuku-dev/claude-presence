@@ -420,7 +420,7 @@ const T = {
       ['Claude, optional','If you use it, shows Claude Code, Desktop or Web with its own tab and switch.'],
       ['Animated backgrounds','Galaxy, aurora, stars and more: apply them to your Streak card or the whole app.'],
       ['Global Top','Optional: join with Discord or anonymously and compete by minutes. See your rank and whether you moved up or down.'],
-      ['Your minutes','How many minutes you have, your share of the total and the whole community\'s total, in a box that unfolds.'],
+      ['Your minutes','How many minutes you have, your share of the total and the whole community\\'s total, in a box that unfolds.'],
       ['Activity calendar','Every day with presence on a calendar, plus a summary each time you close a game.'],
       ['Light and up to date','System tray, start with Windows, 4 themes and automatic updates.']
     ],

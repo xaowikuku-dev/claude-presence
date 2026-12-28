@@ -98,6 +98,12 @@ fn song(np: Option<&Value>) -> String {
     format!("{}{}", np["title"].as_str().unwrap(), if a.is_empty() { String::new() } else { format!(" - {a}") })
 }
 
+/// Primera hora del 1 de enero (hora local).
+pub fn new_year_hour(now: f64) -> bool {
+    use chrono::{Datelike, Local, TimeZone, Timelike};
+    Local.timestamp_opt(now as i64, 0).single().is_some_and(|t| t.month() == 1 && t.day() == 1 && t.hour() == 0)
+}
+
 fn s<'a>(v: &'a Value, k: &str) -> &'a str {
     v.get(k).and_then(|x| x.as_str()).unwrap_or("")
 }
@@ -518,10 +524,13 @@ impl Service {
         let np_send = self.stamp(np.clone(), now);
         let np_send = self.lyric_np(cfg, np_send, st.is_some(), game.is_some());
         let (act, mood) = build_free_activity(det.as_ref(), cfg, np_send.as_ref(), game.as_ref(), &cover, self.start_unix, now, &logo, total);
-        let Some(act) = act else {
+        let Some(mut act) = act else {
             self.clear_presence("nothing", false);
             return;
         };
+        if b(cfg, "newYearTheme", true) && new_year_hour(now) {
+            act["state"] = json!(if self.cfg.lang() == "en" { "Celebrating New Year 🥂" } else { "Celebrando el Año Nuevo 🥂" });
+        }
         let key = act.to_string();
         if key != self.last_json {
             if self.rpc.update(&act) {
@@ -1031,6 +1040,13 @@ mod tests {
         s.tick();
         assert_eq!(s.rt["code"], "dnd");
         assert!(log.lock().unwrap().updates.is_empty());
+    }
+
+    #[test]
+    fn solo_la_primera_hora_del_ano() {
+        use chrono::{Local, TimeZone};
+        let at = |m, d, h| Local.with_ymd_and_hms(2027, m, d, h, 30, 0).unwrap().timestamp() as f64;
+        assert!(new_year_hour(at(1, 1, 0)) && !new_year_hour(at(1, 1, 1)) && !new_year_hour(at(12, 31, 0)));
     }
 
     #[test]

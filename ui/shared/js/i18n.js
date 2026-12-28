@@ -54,7 +54,7 @@ saved:"Guardado",done:"Listo",copy:"Copiar",copied:"Copiado",refreshed:"Actualiz
 tut_next:"Siguiente",tut_prev:"Atrás",tut_end:"Terminar",tut_skip:"Saltar",
 tut2:[
 ["#ghours","Tus minutos y los globales","Pulsa este cuadro para ver cuántos minutos llevas tú, tu porcentaje del total y cuántas instalaciones hay. Tus minutos los guarda el servidor.","status"],
-[".rk-card","Top Global","Nuevo y opcional: entra con Discord o como anónimo y compite por minutos. Verás tu puesto de la semana y si subiste o bajaste.","status"],
+[".rk-card","Top Minutos","Nuevo y opcional: entra con Discord o como anónimo y compite por minutos. Verás tu puesto de la semana y si subiste o bajaste.","status"],
 ["#calGrid","Calendario de actividad","Cada cuadro es un día con presence: más oscuro, más minutos.","adv"],
 ["nav","Y también","Al cerrar un juego ves el resumen de la sesión, hay hitos de 10, 50 y 100 horas y la app avisa sola cuando hay una versión nueva.","status"]
 ],
@@ -123,7 +123,7 @@ saved:"Saved",done:"Done",copy:"Copy",copied:"Copied",refreshed:"Refreshed",
 tut_next:"Next",tut_prev:"Back",tut_end:"Finish",tut_skip:"Skip",
 tut2:[
 ["#ghours","Your minutes and the global total","Click this box to see how many minutes you have, your share of the total and how many installs there are. Your minutes are saved on the server.","status"],
-[".rk-card","Global Top","New and optional: join with Discord or anonymously and compete by minutes. You will see this week's rank and whether you moved up or down.","status"],
+[".rk-card","Top Minutes","New and optional: join with Discord or anonymously and compete by minutes. You will see this week's rank and whether you moved up or down.","status"],
 ["#calGrid","Activity calendar","Each square is a day with presence: darker means more minutes.","adv"],
 ["nav","And more","When a game closes you get a session summary, there are 10, 50 and 100 hour milestones and the app tells you by itself when a new version is out.","status"]
 ],

@@ -1,6 +1,6 @@
 import { LOGO } from "./logo.js";
 /**
- * Top Global (opcional). Solo aparece quien se une, con Discord (nombre y foto) o como anónimo.
+ * Top Minutos (opcional). Solo aparece quien se une, con Discord (nombre y foto) o como anónimo.
  *
  *   GET  /auth/start?uid=<id anonimo>&n=<nonce>   -> redirige a Discord (scope identify)
  *   GET  /auth/callback?code=&state=              -> Discord devuelve la identidad; pide el código de 6 cifras que muestra la app
@@ -56,7 +56,7 @@ p{color:var(--mut);margin-top:8px;font-size:15px}
     }</span></div>
 <h1>${title}</h1><p>${text}</p>${extra}
 ${extra ? "" : `<div class="hint">${ok ? "Ya puedes cerrar esta pestaña" : "Cierra esta pestaña y vuelve a la app"}</div>`}</div>
-<div class="foot">Top Global · FreePresence</div>
+<div class="foot">Top Minutos · FreePresence</div>
 </div>`,
     { status: ok || extra ? 200 : 400, headers: { "content-type": "text/html; charset=utf-8", "cache-control": "no-store" } }
   );
@@ -190,7 +190,7 @@ async function authConfirm(request, env) {
     env.DB.prepare("UPDATE auth_pending SET done = 1, did = NULL WHERE nonce = ?").bind(n),
   ]);
   await seedRank(env, row.uid);
-  return page("Listo, ya puedes volver a FreePresence", "Tu cuenta quedó vinculada al Top Global. Puedes cerrar esta pestaña.", true);
+  return page("Listo, ya puedes volver a FreePresence", "Tu cuenta quedó vinculada al Top Minutos. Puedes cerrar esta pestaña.", true);
 }
 
 async function authStatus(url, env) {

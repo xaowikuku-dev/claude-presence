@@ -1,4 +1,4 @@
-/* Top Global: ranking opcional por minutos con presence. Solo aparece quien se une (Discord o anónimo). */
+/* Top Minutos: ranking opcional por minutos con presence. Solo aparece quien se une (Discord o anónimo). */
 let rkRange="week",rkPoll=null;
 const RK_FLAME='<svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 2c1 3.5-1 5-2.5 7C8 11 7 12.5 7 15a5 5 0 0 0 10 0c0-2-1-3.5-2-4.5.2 1.5-.3 2.3-1 3 .5-3-.5-6-2-11.5z"/></svg>';
 function rkCard(){const d=$("#rkDesc"),b=$("#rkBtns");if(!d)return;const c=S.config||{};

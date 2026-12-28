@@ -6,6 +6,8 @@ async function boot(){if(booted)return;booted=true;api=window.pywebview&&window.
   $("#ver").textContent="v"+(S.version||"");$("#aboutV").textContent=S.version||"";
   applyUi();wire();wireMusic();wireWelcome();wireRank();wireTips();applyI18n();renderSprites();renderPlats();bindFields();skInit();renderState();renderPreview();loadStreak(true);if(window.FLAME)FLAME.init();
   requestAnimationFrame(()=>{movePill(false);setTimeout(()=>{$("#pill").style.opacity=1},50)});
+  ntfSync(s&&s.notif);
+  nyTick();setInterval(nyTick,1000);
   setInterval(poll,2000);loadHours();setInterval(loadHours,30000);setInterval(()=>{if(!document.hidden&&$("#card").offsetParent)renderPreview()},30000);
   /* solo al minimizar (o ir a la bandeja) se pausan animaciones y refrescos; abierta sin foco sigue igual */
   document.addEventListener("visibilitychange",()=>{document.documentElement.classList.toggle("paused",document.hidden);if(!document.hidden){poll();loadHours();schedulePreview()}});
@@ -16,7 +18,7 @@ async function boot(){if(booted)return;booted=true;api=window.pywebview&&window.
   if(!api&&location.hash){const h=location.hash.slice(1).split(",");   /* solo copia de desarrollo: capturas para el README */
     if(h.includes("demo")){DEMO=true;GH={enabled:true,online:true,minutes:12408,hours:206,people:11};Object.assign(S.config,{rankJoined:true,rankAnon:false,rankName:"mochi",myMinutes:2380,onlineCounter:true});S.runtime={...S.runtime,code:"active",mood:"game",layersShown:["game","music"],layers:{game:"Minecraft",music:"LOVE DIVE - IVE"},gameNow:{name:"Minecraft",icon:mockArt("M",110),exe:"javaw.exe"}};S.config.showGameTotal=true;renderState();renderPreview();renderHours();rkCard();bindFields()}
     if(h.includes("en"))setUi({lang:"en"});const v=h.find(x=>["custom","music","lyrics","games","claude","adv"].includes(x));if(v)setTimeout(()=>go(v),100);
-    if(h.includes("intro"))showIntro();if(h.includes("tour"))setTimeout(tourStart,600);if(h.includes("rank"))setTimeout(()=>openRank(),900);if(h.includes("gh"))setTimeout(()=>$("#ghours").click(),900);if(h.includes("settings"))drawer(true);if(h.includes("support"))openD("#dSupport")}}
+    if(h.includes("intro"))showIntro();if(h.includes("tour"))setTimeout(tourStart,600);if(h.includes("rank"))setTimeout(()=>openRank(),900);if(h.includes("gh"))setTimeout(()=>$("#ghours").click(),900);if(h.includes("ny")){NY_DEMO=true;nyTick()}if(h.includes("settings"))drawer(true);if(h.includes("notif"))setTimeout(()=>{ntfDemo();$("#btnBell").click()},700);if(h.includes("support"))openD("#dSupport")}}
 window.addEventListener("pywebviewready",boot);
 window.addEventListener("DOMContentLoaded",()=>setTimeout(()=>{if(!window.pywebview)boot()},400));
 })();

@@ -26,6 +26,8 @@ DEFAULTS = {
     "startMinimized": False,        # al iniciar con Windows se queda en la bandeja (apagado: abre la ventana con un saludo)
     "closeToTray": True,
     "checkUpdates": True,
+    "autoUpdate": True,
+    "newYearTheme": True,
     "hideWhenNothing": True,
     "detectCode": True,
     "detectWork": True,
