@@ -1,6 +1,6 @@
 /* cuadro «Qué se muestra ahora» con el interruptor de la presencia dentro */
-.nowh{display:flex;justify-content:space-between;align-items:flex-start;gap:12px;margin-bottom:12px}
-.nowh-r{display:flex;flex-direction:column;align-items:flex-end;gap:8px}.nowh-sw{display:flex;align-items:center;gap:10px;font-size:13px}.nowh-r .btns{justify-content:flex-end;gap:8px}
+.nowh{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:14px}
+.nowh-sw{display:flex;align-items:center;gap:10px;font-size:13px}.nowh-b{margin-top:16px}
 /* Tema de Año Nuevo: siempre dorados el logo, los minutos, la cuenta atrás y la píldora; lo demás, solo al pasar el ratón */
 .brand small::after{content:attr(data-ny)}
 .ny .ny-count,.ny .ghours,.ny .ny-pill,.ny .card:hover,.ny nav:hover,.ny .live:hover,.ny .support:hover,.ny .ibtn:hover,.ny .vbtn:hover,.ny .help:hover,.ny .btn:hover,.ny .row:hover{--line:rgba(242,193,78,.45);--line2:rgba(242,193,78,.7);--accent:#f2c14e;--main:#f2c14e;--main-hi:#ffe9a8;--ok:#f2c14e}
@@ -19,6 +19,6 @@
 .ny-t{font-size:15px;letter-spacing:.6px;color:#ffe9a8}
 .ny-cells{display:flex;gap:8px}.ny-cells div{min-width:54px;padding:6px 8px;border:1px solid var(--line);border-radius:10px;text-align:center}
 .ny-cells b{display:block;font-size:22px;line-height:1.1;color:#f2c14e;font-variant-numeric:tabular-nums}.ny-cells small{font-size:10.5px;color:var(--mut)}
-.ny-note{margin-left:auto;max-width:260px;text-align:right;color:var(--mut);font-size:12px}
+.ny-note{margin-left:auto;white-space:pre-line;line-height:1.5;text-align:right;color:var(--mut);font-size:12px}
 .ny-pill{position:fixed;left:50%;bottom:16px;transform:translateX(-50%);z-index:20;display:flex;align-items:center;gap:12px;padding:6px 8px 6px 16px;border-radius:999px;border:1px solid var(--line);background:#161616f2;box-shadow:0 0 14px rgba(242,193,78,.4);font-size:12.5px;color:#ffe9a8;white-space:nowrap}
 .ny-pill[hidden]{display:none}.ny main{padding-bottom:70px}
