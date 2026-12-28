@@ -142,7 +142,7 @@ async function cleanup(env) {
     env.DB.prepare("DELETE FROM ip_hits WHERE day < ?").bind(limit),
   ]);
   await rankCleanup(env, dayOf(c, -35));
-  await rankExamples(env, dayOf(c), dayOf(c, -1));
+  await rankExamples(env, dayOf(c));
 }
 
 export default {

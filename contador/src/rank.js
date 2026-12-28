@@ -99,14 +99,18 @@ export async function rankAdd(env, uid, day, add, dayOf) {
 /** Racha que se muestra: si no sumó ayer ni hoy, ya se perdió. */
 const streakShown = (r, dayOf) => (r && r.sd && r.sd >= dayOf(-1) ? r.streak : 0);
 
-/** Perfiles de ejemplo (uid «ex-…», no son instalaciones): suman 15–40 min al día y su racha llega a 5 y se pierde.
+/** Racha de cada perfil de ejemplo, día a día desde el 28-12-2026 (máx. 5). Ciclos de distinto largo para que no vayan a la par. */
+const EXAMPLE_STREAKS = { "ex-alphagator": [1, 2, 3, 4, 5, 0], "ex-avitus": [0, 0, 1, 2, 3, 4, 5] };
+
+/** Perfiles de ejemplo (uid «ex-…», no son instalaciones): suman 15–40 min al día.
  *  Solo se mueven si el nombre lo dice («(ejemplo)»), para que nadie los tome por personas. Una vez por día. */
-export async function rankExamples(env, day, yesterday) {
-  const list = (await env.DB.prepare("SELECT uid, streak, streak_day AS sd FROM rank_users WHERE uid LIKE 'ex-%' AND active = 1 AND name LIKE '%(ejemplo)'").all()).results || [];
+export async function rankExamples(env, day) {
+  const list = (await env.DB.prepare("SELECT uid FROM rank_users WHERE uid LIKE 'ex-%' AND active = 1 AND name LIKE '%(ejemplo)'").all()).results || [];
   for (const u of list) {
     if (await env.DB.prepare("SELECT 1 AS x FROM rank_days WHERE day = ? AND uid = ?").bind(day, u.uid).first()) continue;
     const n = 15 + Math.floor(Math.random() * 26);
-    const streak = u.sd !== yesterday ? 1 : u.streak >= 5 ? 0 : u.streak + 1;
+    const cycle = EXAMPLE_STREAKS[u.uid] || [0];
+    const streak = cycle[Math.max(0, Math.round((Date.parse(day) - Date.parse("2026-12-28")) / 86400e3)) % cycle.length];
     await env.DB.batch([
       env.DB.prepare("INSERT INTO rank_days (day, uid, n) VALUES (?, ?, ?)").bind(day, u.uid, n),
       env.DB.prepare("INSERT INTO rank_total (uid, n) VALUES (?, ?) ON CONFLICT(uid) DO UPDATE SET n = n + excluded.n").bind(u.uid, n),
