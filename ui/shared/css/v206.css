@@ -1,7 +1,7 @@
 /* Novedades: ocupa todo lo que hay bajo la cabecera */
 .news{position:fixed;left:0;right:0;bottom:0;top:var(--newstop,64px);z-index:22;background:var(--bg);padding:22px 28px 56px;display:flex;justify-content:center}
 .news[hidden]{display:none}.news-in{width:100%;max-width:1040px;display:flex;flex-direction:column;min-height:0}
-.nh{display:flex;align-items:center;gap:12px;margin-bottom:16px}.nh h2{font-size:20px}.nh p{color:var(--mut);font-size:12.5px;margin-top:2px}.nh .btns{margin-left:auto}
+.nh{display:flex;align-items:center;gap:12px;margin-bottom:16px}.nh h2{font-size:20px}.nh p{color:var(--mut);font-size:12.5px;margin-top:2px}.nh .btns{margin-left:auto;align-items:center}.nh .ibtn:hover{transform:none}
 .nvw{display:grid;grid-template-columns:296px minmax(0,1fr);grid-template-rows:minmax(0,1fr);gap:18px;flex:1;min-height:0}
 .vl{padding:8px;display:flex;flex-direction:column;gap:2px;overflow-y:auto;overflow-x:hidden;position:relative;scrollbar-gutter:stable}
 .vsel{position:absolute;left:8px;right:8px;top:0;height:59.5px;border-radius:11px;background:#ffffff0f;border:1px solid var(--line2);pointer-events:none}

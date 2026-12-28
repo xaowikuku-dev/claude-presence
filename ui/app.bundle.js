@@ -1040,6 +1040,7 @@ function openNews(){const N=$("#VN");if(!N.hidden)return;N.style.setProperty("--
 function closeNews(){const N=$("#VN");if(N.hidden)return;if(!N.animate||document.documentElement.dataset.motion==="reduced"){N.hidden=true;return}
   const a=N.animate([{opacity:1,transform:"none"},{opacity:0,transform:"translateY(14px)"}],{duration:190,easing:"ease-in"});a.onfinish=()=>{N.hidden=true}}
 function newsWire(){$("#newsList").onclick=e=>{const b=e.target.closest(".vi");if(b)newsPick(b.dataset.v)};
+  $("#newsClose").onclick=closeNews;
   $("#newsCheck").onclick=()=>{closeNews();versionClick()};
   addEventListener("keydown",e=>{if(e.key==="Escape")closeNews()})}
 /* tras actualizar se abre sola una vez; en una instalación nueva solo se anota la versión */
