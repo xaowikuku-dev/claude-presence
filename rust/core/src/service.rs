@@ -505,7 +505,7 @@ impl Service {
         let det = st.map(|c| c.as_value());
         if b(cfg, "newYearTheme", true) && new_year_hour(now) {
             if self.ensure_rpc(now, &Value::Null) {
-                self.send_new_year(cfg, now);
+                self.send_new_year(cfg, now, game.as_ref());
             }
             return;
         }
@@ -558,10 +558,10 @@ impl Service {
         self.set(&[("code", json!("active")), ("shown", json!(true)), ("detected", detv), ("mood", json!(mood)), ("activity", act), ("startUnix", json!(self.start_unix)), ("layersShown", json!(shown))]);
     }
 
-    fn send_new_year(&mut self, cfg: &Value, now: f64) {
+    fn send_new_year(&mut self, cfg: &Value, now: f64, game: Option<&Value>) {
         // el contador de Discord empieza a las 00:00
         let start = now as i64 - now as i64 % 3600;
-        let act = crate::presence::build_new_year(cfg, start);
+        let act = crate::presence::build_new_year(cfg, start, game);
         let key = act.to_string();
         if key != self.last_json {
             if !self.rpc.update(&act) {
@@ -572,7 +572,7 @@ impl Service {
             self.sent = true;
         }
         self.cur_source = "newyear".into();
-        self.set(&[("code", json!("active")), ("shown", json!(true)), ("detected", Value::Null), ("mood", json!("own")), ("activity", act), ("startUnix", json!(start)), ("layersShown", json!([]))]);
+        self.set(&[("code", json!("active")), ("shown", json!(true)), ("detected", Value::Null), ("mood", json!("own")), ("activity", act), ("startUnix", json!(start)), ("layersShown", if game.is_some() { json!(["game"]) } else { json!([]) })]);
     }
 
     fn game_preview(&mut self, cfg: &Value, game: Option<Value>, np: Option<&Value>, cover: &str, logo: &str) -> Value {
@@ -608,7 +608,8 @@ impl Service {
             return json!({"activity": null, "mood": null, "empty": "dnd", "hidden": false, "ownPreview": own, "gamePreview": gp0});
         }
         if b(&cfg, "newYearTheme", true) && new_year_hour(now) {
-            return json!({"activity": crate::presence::build_new_year(&cfg, now as i64 - 60), "mood": "own", "gamePreview": gp0});
+            let game = self.rt.get("game").filter(|g| !g.is_null());
+            return json!({"activity": crate::presence::build_new_year(&cfg, now as i64 - 60, game), "mood": "own", "gamePreview": gp0});
         }
         let g = |k: &str| self.rt.get(k).cloned().unwrap_or(Value::Null);
         let (mut det, mut np, mut game) = (g("detected"), g("music"), g("game"));
@@ -1089,6 +1090,15 @@ mod tests {
         s.hooks.now = Box::new(move || t + 3600.0);
         s.tick();
         assert_eq!(s.rt["code"], "nothing");
+    }
+
+    #[test]
+    fn con_juego_se_conserva_el_juego_y_cambia_lo_demas() {
+        let game = json!({"name": "Minecraft", "icon": "https://x/i.png", "start": 100});
+        let a = crate::presence::build_new_year(&json!({}), 5, Some(&game));
+        assert_eq!((&a["name"], &a["large_image"], &a["start"]), (&json!("Minecraft"), &json!("https://x/i.png"), &json!(100)));
+        assert_eq!(a["small_image"], json!(crate::presence::NEW_YEAR_LOGO));
+        assert_eq!(a["state"], "Celebrando Año Nuevo");
     }
 
     #[test]

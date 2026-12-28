@@ -231,8 +231,9 @@ pub fn build_activity(st: &Value, cfg: &Value, now_playing: Option<&Value>, star
 pub const NEW_YEAR_IMAGE: &str = "https://claude-presence.willig.workers.dev/img/anionuevo.png?v=2";
 pub const NEW_YEAR_LOGO: &str = "https://claude-presence.willig.workers.dev/img/anionuevo_logo.png?v=2";
 
-/// Presence de la primera hora del año: sustituye a cualquier otra.
-pub fn build_new_year(cfg: &Value, start_unix: i64) -> Value {
+/// Presence de la primera hora del año: sustituye a cualquier otra. Con un juego abierto se conservan su nombre,
+/// su imagen y su contador; cambian los textos y el logo pequeño.
+pub fn build_new_year(cfg: &Value, start_unix: i64, game: Option<&Value>) -> Value {
     let en = lang_en(cfg);
     let name = if en { "New Year" } else { "Año Nuevo" };
     let mut act = json!({
@@ -241,6 +242,17 @@ pub fn build_new_year(cfg: &Value, start_unix: i64) -> Value {
         "state": if en { "Celebrating New Year" } else { "Celebrando Año Nuevo" },
         "large_image": NEW_YEAR_IMAGE, "large_text": name, "small_image": NEW_YEAR_LOGO, "small_text": "FreePresence",
     });
+    if let Some(g) = game.filter(|g| truthy(Some(g))) {
+        let anon = truthy(g.get("anon"));
+        let game_name = if anon { (if en { "a game" } else { "un juego" }).to_string() } else { cut(&s(g, "name")) };
+        if !game_name.is_empty() {
+            let icon = if anon { String::new() } else { s(g, "icon") };
+            act["name"] = json!(game_name);
+            act["large_text"] = json!(game_name);
+            act["large_image"] = json!(if icon.is_empty() { DEFAULT_LARGE_IMAGE.to_string() } else { icon });
+            act["start"] = json!(g.get("start").and_then(|x| x.as_i64()).unwrap_or(start_unix));
+        }
+    }
     if let Some(b) = button(cfg) {
         act["buttons"] = b;
     }
