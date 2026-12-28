@@ -283,9 +283,9 @@ async function rankMe(request, env) {
   return json({ ok: true });
 }
 
-/** Periodos del ranking (hora de Perú). Semana: de lunes a domingo. Mes: se reinicia cada día 30 (el último en febrero);
- *  el primero va del lunes 28-12-2026 al 29-01-2027. prevFrom/prevTo = periodo anterior (rango vacío si no hay). */
-const MONTH_FIRST = "2026-12-28", MONTH_FIRST_RESET = "2027-01-30";
+/** Periodos del ranking (hora de Perú). Semana: de lunes a domingo. Mes: hasta el 30-03-2027 cuenta todo desde el inicio
+ *  (igual que Total) y desde ahí se reinicia cada día 30 (el último en febrero). prevFrom/prevTo = periodo anterior (vacío si no hay). */
+const MONTH_FIRST_RESET = "2027-03-30";
 const shift = (day, n) => new Date(Date.parse(day) + n * 86400e3).toISOString().slice(0, 10);
 const resetOf = (y, m) => new Date(Date.UTC(y, m, Math.min(30, new Date(Date.UTC(y, m + 1, 0)).getUTCDate()))).toISOString().slice(0, 10);
 export function periodOf(range, today) {
@@ -294,20 +294,20 @@ export function periodOf(range, today) {
     return { from, prevFrom: shift(from, -7), prevTo: shift(from, -1) };
   }
   const none = { prevFrom: "1", prevTo: "0" };
-  if (today < MONTH_FIRST_RESET) return { from: MONTH_FIRST, ...none };
+  if (today < MONTH_FIRST_RESET) return { from: null, ...none };   // null = desde el inicio
   const d = new Date(today), y = d.getUTCFullYear();
   let m = d.getUTCMonth();
   if (today < resetOf(y, m)) m -= 1;
   const from = resetOf(y, m), before = resetOf(y, m - 1);
-  return { from, prevFrom: before < MONTH_FIRST_RESET ? MONTH_FIRST : before, prevTo: shift(from, -1) };
+  return before < MONTH_FIRST_RESET ? { from, ...none } : { from, prevFrom: before, prevTo: shift(from, -1) };
 }
 
 /** El ranking agrupa sus consultas en lotes: cada viaje a la base cuesta, y con una por una la app se rendía esperando. */
 async function rankGet(url, env, dayOf) {
   const range = ["week", "month", "total"].includes(url.searchParams.get("range")) ? url.searchParams.get("range") : "week";
   const id = String(url.searchParams.get("id") || "").toLowerCase();
-  const valid = UUID_RE.test(id), total = range === "total";
-  const { from, prevFrom: pFrom, prevTo: pTo } = periodOf(range, dayOf(0));
+  const { from, prevFrom: pFrom, prevTo: pTo } = periodOf(range === "total" ? "month" : range, dayOf(0));
+  const valid = UUID_RE.test(id), total = range === "total" || from === null;   // el mes «desde el inicio» se lee como el total
   const q = (sql, ...args) => env.DB.prepare(sql).bind(...args);
   const rows = (r) => r?.results || [];
   const one = (r) => rows(r)[0];
