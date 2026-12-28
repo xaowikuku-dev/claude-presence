@@ -141,7 +141,7 @@ async function cleanup(env) {
     env.DB.prepare("DELETE FROM ips WHERE day < ?").bind(limit),
     env.DB.prepare("DELETE FROM ip_hits WHERE day < ?").bind(limit),
   ]);
-  await rankCleanup(env, dayOf(c, -35));
+  await rankCleanup(env, dayOf(c, -70));   // el mes anterior se compara: hacen falta dos meses
   await rankExamples(env, dayOf(c));
 }
 
