@@ -228,8 +228,8 @@ pub fn build_activity(st: &Value, cfg: &Value, now_playing: Option<&Value>, star
     (Value::Object(act), mood)
 }
 
-pub const NEW_YEAR_IMAGE: &str = "https://claude-presence.willig.workers.dev/img/anionuevo.png";
-pub const NEW_YEAR_LOGO: &str = "https://claude-presence.willig.workers.dev/img/anionuevo_logo.png";
+pub const NEW_YEAR_IMAGE: &str = "https://claude-presence.willig.workers.dev/img/anionuevo.png?v=2";
+pub const NEW_YEAR_LOGO: &str = "https://claude-presence.willig.workers.dev/img/anionuevo_logo.png?v=2";
 
 /// Presence de la primera hora del año: sustituye a cualquier otra.
 pub fn build_new_year(cfg: &Value, start_unix: i64) -> Value {
