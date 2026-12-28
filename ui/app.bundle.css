@@ -363,11 +363,13 @@ html[data-bgall="1"] .prlist,html[data-bgall="1"] .sk-week{background:color-mix(
 .ny .card:hover .btn.ghost,.ny .btn.ghost:hover,.ny .ny-pill .btn{color:#ffe9a8;border-color:var(--line2)}
 .ny .card:hover .switch input:checked+i,.ny .row:hover .switch input:checked+i{background:#d9a23c;box-shadow:0 0 14px rgba(242,193,78,.4)}
 .ny .card:hover .sk-n b,.ny .card:hover .sk-n span{color:#f2c14e}
-.ny-count{grid-column:1/-1;display:flex;align-items:center;flex-wrap:wrap;gap:12px 22px;padding:14px 20px;border:1px solid var(--line);border-radius:16px;background:var(--panel);box-shadow:0 0 14px rgba(242,193,78,.4)}
+.ny-count{grid-column:1/-1;display:flex;align-items:center;gap:28px;padding:12px 22px;border:1px solid rgba(242,193,78,.55);border-radius:16px;background:linear-gradient(160deg,rgba(60,45,12,.55),#1c1c1e 60%);box-shadow:0 0 30px rgba(242,193,78,.15)}
+.ny-h small{display:block;font-size:11px;font-weight:700;letter-spacing:.12em;color:#f2c14e;white-space:nowrap}
+.ny-y{display:block;font-size:58px;font-weight:800;line-height:1;letter-spacing:-.02em;background:linear-gradient(180deg,#ffe9a8,#f2c14e 55%,#b8862b);-webkit-background-clip:text;background-clip:text;color:transparent;filter:drop-shadow(0 0 16px rgba(242,193,78,.45))}
 .ny-t{font-size:15px;letter-spacing:.6px;color:#ffe9a8}
-.ny-cells{display:flex;gap:8px}.ny-cells div{min-width:54px;padding:6px 8px;border:1px solid var(--line);border-radius:10px;text-align:center}
-.ny-cells b{display:block;font-size:22px;line-height:1.1;color:#f2c14e;font-variant-numeric:tabular-nums}.ny-cells small{font-size:10.5px;color:var(--mut)}
-.ny-note{margin-left:auto;white-space:pre-line;line-height:1.5;text-align:right;color:var(--mut);font-size:12px}
+.ny-cells{flex:1;display:flex;gap:8px}.ny-cells div{flex:1;padding:8px 0;border:1px solid rgba(242,193,78,.35);border-radius:10px;background:#151515;text-align:center}
+.ny-cells b{display:block;font-size:24px;line-height:1.15;color:#f2c14e;font-variant-numeric:tabular-nums}.ny-cells small{font-size:10.5px;color:#9a9a9e}
+.ny-note{white-space:pre-line;line-height:1.5;text-align:center;color:#d9cfae;font-size:12.5px}
 .ny-pill{position:fixed;left:50%;bottom:16px;transform:translateX(-50%);z-index:20;display:flex;align-items:center;gap:12px;padding:6px 8px 6px 16px;border-radius:999px;border:1px solid var(--line);background:#161616f2;box-shadow:0 0 14px rgba(242,193,78,.4);font-size:12.5px;color:#ffe9a8;white-space:nowrap}
 .ny-pill[hidden]{display:none}.ny main{padding-bottom:70px}
 /* tarjeta estilo Discord */

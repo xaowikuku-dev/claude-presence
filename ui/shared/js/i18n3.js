@@ -44,7 +44,7 @@ Object.assign(en,{ntf_title:"Notifications",ntf_all:"Mark all read",ntf_empty:"N
 ntf_streak:"Your streak reached {n} days",ntf_streak1:"You started a streak",ntf_streak_d:"Keep it up to unlock more flames.",ntf_update:"Update available: v{v}",ntf_update_d:"Click to see what's new.",ntf_updated:"FreePresence updated to v{v}",ntf_updated_d:"Click to see what's new.",
 ntf_rank:"{n} passed you in the Top Minutes",ntf_rank_anon:"Someone anonymous",ntf_rank_d:"You're now #{p} this week.",ntf_min:"You reached {n} minutes",ntf_min_d:"Minutes with your presence on Discord.",ntf_game:"Over {n} h in {g}",ntf_game_d:"With your presence on. Take a break!",
 au_set:"Update automatically",au_set_d:"Installs new versions when the app starts."});
-Object.assign(es,{ny_set:"Tema de Año Nuevo",ny_on:"🥂 Tema de Año Nuevo activo",ny_off:"Desactivar tema dorado",ny_sub:"✨ Feliz {y}",ny_count:"🎆 CUENTA ATRÁS PARA {y}",ny_happy:"🎆 ¡Feliz {y}!",ny_d:"días",ny_h:"horas",ny_m:"min",ny_s:"seg",ny_note:"A las 00:00 tu presence\ncelebrará el Año Nuevo 🥂"});
-Object.assign(en,{ny_set:"New Year theme",ny_on:"🥂 New Year theme on",ny_off:"Turn off gold theme",ny_sub:"✨ Happy {y}",ny_count:"🎆 COUNTDOWN TO {y}",ny_happy:"🎆 Happy {y}!",ny_d:"days",ny_h:"hours",ny_m:"min",ny_s:"sec",ny_note:"At 00:00 your presence\nwill celebrate the New Year 🥂"});
+Object.assign(es,{ny_set:"Tema de Año Nuevo",ny_on:"🥂 Tema de Año Nuevo activo",ny_off:"Desactivar tema dorado",ny_sub:"✨ Feliz {y}",ny_count:"🎆 CUENTA ATRÁS PARA",ny_happy:"🎆 ¡Feliz {y}!",ny_d:"días",ny_h:"horas",ny_m:"min",ny_s:"seg",ny_note:"A las 00:00 tu presence\ncelebrará el Año Nuevo 🥂"});
+Object.assign(en,{ny_set:"New Year theme",ny_on:"🥂 New Year theme on",ny_off:"Turn off gold theme",ny_sub:"✨ Happy {y}",ny_count:"🎆 COUNTDOWN TO",ny_happy:"🎆 Happy {y}!",ny_d:"days",ny_h:"hours",ny_m:"min",ny_s:"sec",ny_note:"At 00:00 your presence\nwill celebrate the New Year 🥂"});
 Object.assign(I18N.es,es);Object.assign(I18N.en,en);
 })();

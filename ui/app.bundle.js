@@ -242,8 +242,8 @@ Object.assign(en,{ntf_title:"Notifications",ntf_all:"Mark all read",ntf_empty:"N
 ntf_streak:"Your streak reached {n} days",ntf_streak1:"You started a streak",ntf_streak_d:"Keep it up to unlock more flames.",ntf_update:"Update available: v{v}",ntf_update_d:"Click to see what's new.",ntf_updated:"FreePresence updated to v{v}",ntf_updated_d:"Click to see what's new.",
 ntf_rank:"{n} passed you in the Top Minutes",ntf_rank_anon:"Someone anonymous",ntf_rank_d:"You're now #{p} this week.",ntf_min:"You reached {n} minutes",ntf_min_d:"Minutes with your presence on Discord.",ntf_game:"Over {n} h in {g}",ntf_game_d:"With your presence on. Take a break!",
 au_set:"Update automatically",au_set_d:"Installs new versions when the app starts."});
-Object.assign(es,{ny_set:"Tema de Año Nuevo",ny_on:"🥂 Tema de Año Nuevo activo",ny_off:"Desactivar tema dorado",ny_sub:"✨ Feliz {y}",ny_count:"🎆 CUENTA ATRÁS PARA {y}",ny_happy:"🎆 ¡Feliz {y}!",ny_d:"días",ny_h:"horas",ny_m:"min",ny_s:"seg",ny_note:"A las 00:00 tu presence\ncelebrará el Año Nuevo 🥂"});
-Object.assign(en,{ny_set:"New Year theme",ny_on:"🥂 New Year theme on",ny_off:"Turn off gold theme",ny_sub:"✨ Happy {y}",ny_count:"🎆 COUNTDOWN TO {y}",ny_happy:"🎆 Happy {y}!",ny_d:"days",ny_h:"hours",ny_m:"min",ny_s:"sec",ny_note:"At 00:00 your presence\nwill celebrate the New Year 🥂"});
+Object.assign(es,{ny_set:"Tema de Año Nuevo",ny_on:"🥂 Tema de Año Nuevo activo",ny_off:"Desactivar tema dorado",ny_sub:"✨ Feliz {y}",ny_count:"🎆 CUENTA ATRÁS PARA",ny_happy:"🎆 ¡Feliz {y}!",ny_d:"días",ny_h:"horas",ny_m:"min",ny_s:"seg",ny_note:"A las 00:00 tu presence\ncelebrará el Año Nuevo 🥂"});
+Object.assign(en,{ny_set:"New Year theme",ny_on:"🥂 New Year theme on",ny_off:"Turn off gold theme",ny_sub:"✨ Happy {y}",ny_count:"🎆 COUNTDOWN TO",ny_happy:"🎆 Happy {y}!",ny_d:"days",ny_h:"hours",ny_m:"min",ny_s:"sec",ny_note:"At 00:00 your presence\nwill celebrate the New Year 🥂"});
 Object.assign(I18N.es,es);Object.assign(I18N.en,en);
 })();
 /* «Tu llama»: menú de la tarjeta de Racha (colores, efectos, fondos, hitos) y fondo en toda la app. Se desbloquea con la racha. */
@@ -980,7 +980,7 @@ function nyTick(){if(document.hidden)return;const now=new Date(),season=NY_DEMO|
   let box=$("#nyCount");if(!on){if(box)box.remove();return}
   if(!box){box=document.createElement("div");box.id="nyCount";box.className="ny-count";$("#v-status .grid").prepend(box)}
   const s=Math.max(0,Math.floor(left/1000)),cells=[[Math.floor(s/86400),"ny_d"],[Math.floor(s%86400/3600),"ny_h"],[Math.floor(s%3600/60),"ny_m"],[s%60,"ny_s"]];
-  const html=left<=0?`<b class="ny-t">${t("ny_happy").replace("{y}",year)}</b>`:`<b class="ny-t">${t("ny_count").replace("{y}",year)}</b><div class="ny-cells">${cells.map(c=>`<div><b>${String(c[0]).padStart(2,"0")}</b><small>${t(c[1])}</small></div>`).join("")}</div><small class="ny-note">${t("ny_note")}</small>`;
+  const html=left<=0?`<b class="ny-t">${t("ny_happy").replace("{y}",year)}</b>`:`<div class="ny-h"><small>${t("ny_count")}</small><b class="ny-y">${year}</b></div><div class="ny-cells">${cells.map(c=>`<div><b>${String(c[0]).padStart(2,"0")}</b><small>${t(c[1])}</small></div>`).join("")}</div><small class="ny-note">${t("ny_note")}</small>`;
   if(box._h!==html){box._h=html;box.innerHTML=html}}
 function nyWire(){$("#nyOff").onclick=async()=>{S.config.newYearTheme=false;bindFields();nyTick();const r=await call("set_config",{newYearTheme:false});if(r)S.config=r.config}}
 /* la cabecera se compacta por pasos (hdr1…hdr5) hasta que cabe; se repite si cambia su contenido (contador, idioma, tamaño) */
