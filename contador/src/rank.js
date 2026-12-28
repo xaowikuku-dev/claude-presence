@@ -107,10 +107,10 @@ const REAL_PEOPLE_TO_RETIRE = 10;
 /** Perfiles de ejemplo (uid «ex-…», no son instalaciones): suman 15–40 min al día.
  *  Solo se mueven si el nombre lo dice («(ejemplo)»), para que nadie los tome por personas. Una vez por día. */
 export async function rankExamples(env, day) {
-  // con 10 personas reales se borran los ejemplos (no vuelven: la tarea solo mueve los que existen)
+  // con suficiente gente real los ejemplos se retiran del ranking (active = 0: sus datos quedan, se puede deshacer)
   const real = (await env.DB.prepare("SELECT COUNT(*) AS c FROM rank_users WHERE active = 1 AND uid NOT LIKE 'ex-%'").first())?.c || 0;
   if (real >= REAL_PEOPLE_TO_RETIRE) {
-    await env.DB.batch(["rank_days", "rank_total", "rank_users"].map((t) => env.DB.prepare(`DELETE FROM ${t} WHERE uid LIKE 'ex-%'`)));
+    await env.DB.prepare("UPDATE rank_users SET active = 0 WHERE uid LIKE 'ex-%'").run();
     return;
   }
   const list = (await env.DB.prepare("SELECT uid FROM rank_users WHERE uid LIKE 'ex-%' AND active = 1 AND name LIKE '%(ejemplo)'").all()).results || [];
