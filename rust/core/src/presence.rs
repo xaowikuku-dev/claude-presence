@@ -232,8 +232,8 @@ pub const NEW_YEAR_IMAGE: &str = "https://claude-presence.willig.workers.dev/img
 pub const NEW_YEAR_LOGO: &str = "https://claude-presence.willig.workers.dev/img/anionuevo_logo.png?v=2";
 
 /// Presence de la primera hora del año: sustituye a cualquier otra. Con un juego abierto se conservan su nombre,
-/// su imagen y su contador; cambian los textos y el logo pequeño.
-pub fn build_new_year(cfg: &Value, start_unix: i64, game: Option<&Value>) -> Value {
+/// su imagen y su contador; cambian los textos y el logo pequeño. Con música, la segunda línea es la canción.
+pub fn build_new_year(cfg: &Value, start_unix: i64, game: Option<&Value>, np: Option<&Value>) -> Value {
     let en = lang_en(cfg);
     let name = if en { "New Year" } else { "Año Nuevo" };
     let mut act = json!({
@@ -242,6 +242,14 @@ pub fn build_new_year(cfg: &Value, start_unix: i64, game: Option<&Value>) -> Val
         "state": if en { "Celebrating New Year" } else { "Celebrando Año Nuevo" },
         "large_image": NEW_YEAR_IMAGE, "large_text": name, "small_image": NEW_YEAR_LOGO, "small_text": "FreePresence",
     });
+    let song = np.filter(|n| !s(n, "title").is_empty()).map(|n| {
+        let artist = s(n, "artist");
+        if artist.is_empty() { s(n, "title") } else { format!("{} – {artist}", s(n, "title")) }
+    });
+    if let Some(song) = song {
+        act["details"] = json!(if en { "Happy New Year 🎆" } else { "Feliz Año 🎆" });
+        act["state"] = json!(clip(&format!("♪ {song}"), 128));
+    }
     if let Some(g) = game.filter(|g| truthy(Some(g))) {
         let anon = truthy(g.get("anon"));
         let game_name = if anon { (if en { "a game" } else { "un juego" }).to_string() } else { cut(&s(g, "name")) };
