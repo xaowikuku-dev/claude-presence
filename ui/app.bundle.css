@@ -349,19 +349,20 @@ html[data-bgall="1"] .prlist,html[data-bgall="1"] .sk-week{background:color-mix(
 /* cuadro «Qué se muestra ahora» con el interruptor de la presencia dentro */
 .nowh{display:flex;justify-content:space-between;align-items:flex-start;gap:12px;margin-bottom:12px}
 .nowh-r{display:flex;flex-direction:column;align-items:flex-end;gap:8px}.nowh-sw{display:flex;align-items:center;gap:10px;font-size:13px}.nowh-r .btns{justify-content:flex-end;gap:8px}
-/* Tema de Año Nuevo: dorado sobre el fondo de siempre */
-html.ny{--line:rgba(242,193,78,.45);--line2:rgba(242,193,78,.7);--accent:#f2c14e;--main:#f2c14e;--main-hi:#ffe9a8;--ok:#f2c14e}
-.ny .brand img{box-shadow:0 0 14px rgba(242,193,78,.4);filter:sepia(1) saturate(2.4) hue-rotate(-8deg)}
+/* Tema de Año Nuevo: siempre dorados el logo, los minutos, la cuenta atrás y la píldora; lo demás, solo al pasar el ratón */
 .brand small::after{content:attr(data-ny)}
-.ny .brand b,.ny #ghN,.ny .vbtn span,.ny .card h3,.ny #ver{background:linear-gradient(180deg,#ffe9a8,#f2c14e 55%,#b8862b);-webkit-background-clip:text;background-clip:text;color:transparent}
+.ny .ny-count,.ny .ghours,.ny .ny-pill,.ny .card:hover,.ny nav:hover,.ny .live:hover,.ny .support:hover,.ny .ibtn:hover,.ny .vbtn:hover,.ny .help:hover,.ny .btn:hover,.ny .row:hover{--line:rgba(242,193,78,.45);--line2:rgba(242,193,78,.7);--accent:#f2c14e;--main:#f2c14e;--main-hi:#ffe9a8;--ok:#f2c14e}
+.ny .brand img{box-shadow:0 0 14px rgba(242,193,78,.4);filter:sepia(1) saturate(2.4) hue-rotate(-8deg)}
+.ny .brand b,.ny #ghN,.ny #ver,.ny .card:hover h3,.ny .vbtn:hover span{background:linear-gradient(180deg,#ffe9a8,#f2c14e 55%,#b8862b);-webkit-background-clip:text;background-clip:text;color:transparent}
 .ny .brand small::after{color:#f2c14e}
-.ny .card{box-shadow:0 0 14px rgba(242,193,78,.12)}
-.ny nav .pill{background:rgba(242,193,78,.2);box-shadow:0 0 14px rgba(242,193,78,.4)}
-.ny .btn:not(.ghost){background:linear-gradient(180deg,#ffe39a,#d9a23c);color:#2a1d05;box-shadow:0 0 14px rgba(242,193,78,.4)}
-.ny .btn.ghost{color:#ffe9a8}
-.ny .switch input:checked+i{background:#d9a23c;box-shadow:0 0 14px rgba(242,193,78,.4)}
-.ny .sk-n b,.ny .sk-n span{color:#f2c14e}
-.ny .vbtn{border-color:var(--line)}
+.ny .ghours{border-color:var(--line);box-shadow:0 0 14px rgba(242,193,78,.4)}
+.ny .card:hover{border-color:var(--line2);box-shadow:0 0 14px rgba(242,193,78,.4)}
+.ny .live:hover,.ny .support:hover,.ny .ibtn:hover,.ny .vbtn:hover,.ny .help:hover{border-color:var(--line2);box-shadow:0 0 14px rgba(242,193,78,.4);color:#ffe9a8}
+.ny nav:hover{border-color:var(--line)}.ny nav:hover .pill{background:rgba(242,193,78,.2);box-shadow:0 0 14px rgba(242,193,78,.4)}.ny nav button:hover{color:#ffe9a8}
+.ny .card:hover .btn:not(.ghost),.ny .btn:not(.ghost):hover,.ny .ny-pill .btn:hover{background:linear-gradient(180deg,#ffe39a,#d9a23c);color:#2a1d05;box-shadow:0 0 14px rgba(242,193,78,.4)}
+.ny .card:hover .btn.ghost,.ny .btn.ghost:hover,.ny .ny-pill .btn{color:#ffe9a8;border-color:var(--line2)}
+.ny .card:hover .switch input:checked+i,.ny .row:hover .switch input:checked+i{background:#d9a23c;box-shadow:0 0 14px rgba(242,193,78,.4)}
+.ny .card:hover .sk-n b,.ny .card:hover .sk-n span{color:#f2c14e}
 .ny-count{grid-column:1/-1;display:flex;align-items:center;flex-wrap:wrap;gap:12px 22px;padding:14px 20px;border:1px solid var(--line);border-radius:16px;background:var(--panel);box-shadow:0 0 14px rgba(242,193,78,.4)}
 .ny-t{font-size:15px;letter-spacing:.6px;color:#ffe9a8}
 .ny-cells{display:flex;gap:8px}.ny-cells div{min-width:54px;padding:6px 8px;border:1px solid var(--line);border-radius:10px;text-align:center}
