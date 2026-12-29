@@ -22,7 +22,7 @@ function ntfRead(id){NTF.forEach(x=>{if(id===null||x.id===id)x.read=true});ntfCo
 function ntfWire(){
   $("#btnBell").onclick=e=>{e.stopPropagation();$("#ghPop").classList.remove("on");ntfOpen(!$("#ntf").classList.contains("on"))};
   $("#ntf").addEventListener("click",e=>{e.stopPropagation();const r=e.target.closest("[data-i]");if(!r)return;const x=NTF[+r.dataset.i];ntfRead(x.id);
-    if(x.kind==="update"){ntfOpen(false);versionClick()}if(x.kind==="updated"){ntfOpen(false);openNews()}if(x.kind==="week"){ntfOpen(false);openWeek()}if(x.kind==="badge"){ntfOpen(false);go("adv");setTimeout(()=>$("#bdCard").scrollIntoView({behavior:"smooth",block:"nearest"}),300)}});
+    if(x.kind==="update"){ntfOpen(false);versionClick()}if(x.kind==="updated"){ntfOpen(false);openNews()}if(x.kind==="week"){ntfOpen(false);openWeek()}if(x.kind==="badge"){ntfOpen(false);go("status");setTimeout(()=>$("#bdCard").scrollIntoView({behavior:"smooth",block:"nearest"}),300)}});
   $("#ntfAll").onclick=()=>ntfRead(null);
   document.addEventListener("click",()=>ntfOpen(false));$("#live").addEventListener("click",()=>ntfOpen(false));$("#ghours").addEventListener("click",()=>ntfOpen(false));
   addEventListener("keydown",e=>{if(e.key==="Escape")ntfOpen(false)})}

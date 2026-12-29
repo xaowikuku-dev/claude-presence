@@ -1070,7 +1070,7 @@ function ntfRead(id){NTF.forEach(x=>{if(id===null||x.id===id)x.read=true});ntfCo
 function ntfWire(){
   $("#btnBell").onclick=e=>{e.stopPropagation();$("#ghPop").classList.remove("on");ntfOpen(!$("#ntf").classList.contains("on"))};
   $("#ntf").addEventListener("click",e=>{e.stopPropagation();const r=e.target.closest("[data-i]");if(!r)return;const x=NTF[+r.dataset.i];ntfRead(x.id);
-    if(x.kind==="update"){ntfOpen(false);versionClick()}if(x.kind==="updated"){ntfOpen(false);openNews()}if(x.kind==="week"){ntfOpen(false);openWeek()}if(x.kind==="badge"){ntfOpen(false);go("adv");setTimeout(()=>$("#bdCard").scrollIntoView({behavior:"smooth",block:"nearest"}),300)}});
+    if(x.kind==="update"){ntfOpen(false);versionClick()}if(x.kind==="updated"){ntfOpen(false);openNews()}if(x.kind==="week"){ntfOpen(false);openWeek()}if(x.kind==="badge"){ntfOpen(false);go("status");setTimeout(()=>$("#bdCard").scrollIntoView({behavior:"smooth",block:"nearest"}),300)}});
   $("#ntfAll").onclick=()=>ntfRead(null);
   document.addEventListener("click",()=>ntfOpen(false));$("#live").addEventListener("click",()=>ntfOpen(false));$("#ghours").addEventListener("click",()=>ntfOpen(false));
   addEventListener("keydown",e=>{if(e.key==="Escape")ntfOpen(false)})}
@@ -1225,7 +1225,7 @@ document.addEventListener("visibilitychange",()=>{const on=$(".view.on");if(!on)
 function go(v){const prev=$(".view.on");if(prev&&prev.id!=="v-"+v)sleepView(prev.id.slice(2));wakeView(v);$$("#nav button").forEach(b=>b.classList.toggle("on",b.dataset.v===v));$$(".view").forEach(x=>x.classList.toggle("on",x.id==="v-"+v));movePill();
   /* la misma Vista previa se ve en Inicio, en Personalizar (tu texto propio) y en Juegos (cómo se ve al jugar) */
   const pv=$(v==="custom"?"#pvCustom":v==="games"?"#pvGames":"#pvStatus"),card=$("#card");if(pv&&card.parentNode!==pv)pv.appendChild(card);
-  if(v==="status"||v==="custom"||v==="games")schedulePreview();if(v==="games"){renderGameNow();loadGameStats(true)}if(v==="music")loadMusicStats(true);if(v==="adv")loadBadges();if(v==="lyrics")lyStart();else lyStop();if(v==="status")loadStreak(true);if(v==="adv"&&window.ADV)ADV.show()}
+  if(v==="status"||v==="custom"||v==="games")schedulePreview();if(v==="games"){renderGameNow();loadGameStats(true)}if(v==="music")loadMusicStats(true);if(v==="status")loadBadges();if(v==="lyrics")lyStart();else lyStop();if(v==="status")loadStreak(true);if(v==="adv"&&window.ADV)ADV.show()}
 async function setUi(patch){S.config.ui={...S.config.ui,...patch};applyUi();applyI18n();renderSprites();const r=await call("set_ui",patch);
   if(r&&r.config){S.config=r.config;bindFields()}schedulePreview()}
 function openD(id){$(id).classList.add("on")}
@@ -1347,13 +1347,13 @@ function wireTips(){$("#tipClose").onclick=tipClose;
   $("#tipGo").onclick=()=>{const f=tipCur&&tipCur[1];tipClose();if(!f)return;const el=f();
     if(el)setTimeout(()=>{el.scrollIntoView({behavior:"smooth",block:"center"});el.classList.add("tip-hl");setTimeout(()=>el.classList.remove("tip-hl"),2200)},250)};
   setInterval(tipsTick,10000)}
-function applyAll(){applyUi();applyI18n();renderSprites();renderPlats();bindFields();schedulePreview();loadStreak(true)}
+function applyAll(){applyUi();applyI18n();renderSprites();renderPlats();bindFields();schedulePreview();loadStreak(true);loadBadges()}
 window.FP={t:k=>t(k),call,esc,toast,openD,confirmBox,fmtDur,schedulePreview,applyAll,showUpdate,welcome,tipShow:i=>tipShow(TIPS[i]),S:()=>S,sk:()=>SK,api:()=>api,lang:()=>lang};
 async function boot(){if(booted)return;booted=true;api=window.pywebview&&window.pywebview.api;
   const s=api?await call("get_state"):null;
   if(s){S={...S,...s}}else{GH={enabled:true,online:true,minutes:2162,hours:36,people:10};S.config={...Object.fromEntries([["enabled",true],["showButton",true],["buttonLabel","Descargar Presence"],["buttonUrl","https://claude-presence.willig.workers.dev"],["musicPlatform",true],["musicInHover",true],["musicLine","♪ {title} - {artist}"],["showProject",true],["showModel",true],["showSmall",true],["hideWhenNothing",true],["detectCode",true],["detectWork",true],["detectDesktop",true],["detectWeb",true],["autostart",true],["startMinimized",true],["closeToTray",true],["checkUpdates",true],["onlineCounter",true],["activityType",0],["largeImage","https://claude-presence.willig.workers.dev/img/freepresence.png"],["nameCode","Claude Code"],["nameWork","Claude Work"],["nameDesktop","Claude Desktop"],["nameWeb","Claude Web"],["statusWorking","Trabajando"],["statusIdle","En espera"],["statusOpen","Abierto"],["smallHello","clawd_hello"],["smallSubagents","claude_work"],["smallWorking","claude_code"],["smallIdle","clawd_idle"],["smallOpen","claude_desktop"],["smallWeb","claude_web"],["updateSeconds",5],["livenessSeconds",3],["idleSeconds",45],["details","{app} · {model}"],["state","{status} · {project} {subagents}"],["ownName",""],["ownDetails","Pasando el rato"],["ownState",""],["largeText","FreePresence"],["showElapsed",true],["showMusic",true],["claudeEnabled",true],["freeMode",true],["freeGames",true],["musicWhileGaming",true],["gameActivityName","game"],["gameDetails",""],["gameState",""],["freeCovers",true],["steamConnected",false]]),ui:{lang:"es",theme:"gray",scale:"1",motion:"full"},tutorialDone:true};S.version=((document.querySelector('link[href*="?v="]')||{}).href||"").split("?v=")[1]||"1.0.0";const en0=location.hash.includes("en");S.runtime={code:"nothing",gameNow:{name:"Counter-Strike 2",icon:"",exe:"cs2.exe",custom:false},music:en0?{title:"Song",artist:"Artist",album:"Album",platform:"apple"}:{title:"Canción",artist:"Artista",album:"Álbum",platform:"apple"}}}
   $("#ver").textContent="v"+(S.version||"");$("#aboutV").textContent=S.version||"";
-  applyUi();wire();wireMusic();wireWelcome();wireRank();wireTips();applyI18n();renderSprites();renderPlats();bindFields();skInit();renderState();renderPreview();loadStreak(true);if(window.FLAME)FLAME.init();
+  applyUi();wire();wireMusic();wireWelcome();wireRank();wireTips();applyI18n();renderSprites();renderPlats();bindFields();skInit();renderState();renderPreview();loadStreak(true);loadBadges();if(window.FLAME)FLAME.init();
   requestAnimationFrame(()=>{movePill(false);setTimeout(()=>{$("#pill").style.opacity=1},50)});
   ntfSync(s&&s.notif);
   nyTick();setInterval(nyTick,1000);
