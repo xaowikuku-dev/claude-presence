@@ -2,7 +2,9 @@
 let rkRange="week",rkPoll=null;
 const RK_FLAME='<svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 2c1 3.5-1 5-2.5 7C8 11 7 12.5 7 15a5 5 0 0 0 10 0c0-2-1-3.5-2-4.5.2 1.5-.3 2.3-1 3 .5-3-.5-6-2-11.5z"/></svg>';
 /* «Reinicio en»: semana = lunes 00:00 de Perú; mes = lunes tras el último domingo (el primero, 01-02-2027), igual que el servidor */
-function rkReset(){const el=$("#rkReset");if(!el)return;el.hidden=rkRange==="total";if(el.hidden)return;
+function rkReset(){const el=$("#rkReset");if(!el)return;
+  /* en «Total» no hay reinicio: se guarda su hueco para que el cuadro no salte */
+  el.hidden=false;el.style.visibility=rkRange==="total"?"hidden":"";if(rkRange==="total"){el.innerHTML="<b>&nbsp;</b><small>&nbsp;</small>";return}
   const lima=new Date(Date.now()-5*3600e3),day=Date.UTC(lima.getUTCFullYear(),lima.getUTCMonth(),lima.getUTCDate());let to;
   if(rkRange==="week")to=day+(7-(lima.getUTCDay()+6)%7)*864e5;
   else{const reset=(y,m)=>{const l=new Date(Date.UTC(y,m+1,0));return l.getTime()+(1-l.getUTCDay())*864e5},first=Date.UTC(2027,1,1);let m=lima.getUTCMonth()-1;
@@ -31,13 +33,20 @@ function rkAv(u,sz){const s=`width:${sz}px;height:${sz}px;font-size:${Math.round
   return`<div class="rk-av" style="${s}">${u.name?(httpsUrl(u.avatar)?`<img src="${esc(u.avatar)}" alt="" onerror="this.remove()">`:esc(u.name.charAt(0).toUpperCase())):"?"}</div>`}
 const rkMin=n=>Number(n||0).toLocaleString(LOC())+" min",rkFl=n=>n>0?`<span class="rk-fl">${RK_FLAME}${n}</span>`:"";
 const RK_SK=`<div class="rk-pod rk-sk">${[2,1,3].map(k=>`<div class="rk-p"><i class="sk c" style="width:${k===1?64:52}px;height:${k===1?64:52}px"></i><i class="sk l" style="width:70px"></i><i class="sk l" style="width:46px;height:9px"></i><div class="rk-step sk" style="height:${k===1?96:k===2?70:54}px"></div></div>`).join("")}</div><div class="rk-row rk-sk"><i class="sk l" style="width:100%;height:30px"></i></div>`;
-let rkTm=0;
-/* pone el contenido y anima la altura del cuadro de la altura anterior a la nueva */
-function rkSet(html){const bd=$("#rkBody"),h0=bd.offsetHeight;clearTimeout(rkTm);bd.style.height=h0>0?h0+"px":"";bd.innerHTML=`<div class="rk-in">${html}</div>`;
-  if(h0<=0)return;const h1=bd.firstElementChild.offsetHeight+8;void bd.offsetHeight;bd.style.height=h1+"px";rkTm=setTimeout(()=>{bd.style.height=""},560)}
+let rkTm=0,rkSeq=0;
+/* Cargando: el cuadro conserva su tamaño y el esqueleto va centrado. Al llegar los datos, la altura se anima y el contenido
+   se funde por encima del esqueleto. */
+function rkSet(html,loading){const bd=$("#rkBody"),h0=bd.offsetHeight,sk=bd.querySelector(".rk-load");clearTimeout(rkTm);bd.style.height=h0?h0+"px":"";
+  bd.innerHTML=`<div class="${loading?"rk-load":"rk-in"}"><div>${html}</div></div>`;
+  if(!loading&&sk){sk.classList.add("rk-out");bd.append(sk)}
+  if(!h0)return;const h1=bd.firstElementChild.firstElementChild.offsetHeight+8;
+  void bd.offsetHeight;bd.style.height=(loading?Math.max(h0,h1):h1)+"px";
+  if(!loading)rkTm=setTimeout(()=>{bd.style.height="";const out=bd.querySelector(".rk-out");if(out)out.remove()},700)}
 async function openRank(range){if(range)rkRange=range;const dlg=$("#dRank");if(!dlg.classList.contains("on")){$("#rkBody").innerHTML="";$("#rkBody").style.height="";openD("#dRank")}$$("#rkRange .opt").forEach(b=>b.classList.toggle("on",b.dataset.v===rkRange));
-  rkReset();rkSet(RK_SK);
+  rkReset();rkSet(RK_SK,true);
+  const seq=++rkSeq,wait=new Promise(ok=>setTimeout(ok,700));
   const r=api?await call("rank_get",rkRange):{people:5,top:[{rank:1,name:"kaito",minutes:2200,streak:96},{rank:2,name:"mochi",minutes:1860,streak:12,me:DEMO},{rank:3,name:null,minutes:1420,streak:23},{rank:4,name:"nyxie",minutes:980,streak:41},{rank:5,name:"dante",minutes:610,streak:7}],me:DEMO?{rank:2,name:"mochi",avatar:"",anon:false,streak:12,minutes:1860,pct:21.4}:null};
+  await wait;if(seq!==rkSeq)return;
   if(!r||!r.top){rkSet(`<p class="rk-empty">${t("rk_off")}</p>`);return}
   $("#rkSub").textContent=t("rk_sub").replace("{p}",Number(r.people||0).toLocaleString(LOC()));
   const nm=u=>u.name||t("rk_anon_name"),pod=[2,1,3].map(k=>{const u=r.top[k-1],h=k===1?96:k===2?70:54;
