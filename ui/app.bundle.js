@@ -1363,10 +1363,18 @@ async function myProfile(){const[srv]=await Promise.all([api&&accLinked()?call("
   const rt=S.runtime||{},g=rt.game&&!rt.game.anon?rt.game:null,mu=rt.music,top=BDG&&(BDG.games||[])[0];
   return{ok:true,mine:true,name:o.name||S.config.rankName||t("pf_me"),avatar:o.avatar||"",streak:SK?SK.current:o.streak,places:o.places||null,badges,show:BDG?BDG.show:[],
     games:top?[{n:top.name,h:top.hours,i:top.icon}]:o.games||[],now:g?{game:g.name,icon:g.icon}:mu&&mu.title?{song:mu.title,icon:mu.art}:null}}
-async function openProfile(slug){$("#pfView").innerHTML=`<div class="pf-in">${pfClose}<p>…</p></div>`;PFD=null;openD("#dProfile");
+/* mientras llegan los datos: la misma forma del perfil, en gris */
+const sk=(w,h,r)=>`<i class="sk-b" style="width:${w};height:${h}px${r?";border-radius:"+r:""}"></i>`;
+const pfSkeleton=()=>`<div class="pf-card"><div class="pf-in">${pfClose}<div class="pf-top"><span class="pf-avx">${sk("88px",88,"50%")}</span><div class="pf-skl">${sk("180px",28)}${sk("130px",13)}</div></div>
+  <div class="pf-mid">${sk("62px",82,"30px")}<div class="pf-skl">${sk("120px",44)}${sk("130px",12)}</div><div class="pf-m pf-skl">${sk("110px",30)}${sk("110px",12)}</div></div>
+  <div class="pf-glass pf-meds">${`<span>${sk("52px",52,"50%")}${sk("48px",10)}</span>`.repeat(6)}</div><div class="pf-glass pf-now">${`<div class="pf-g">${sk("40px",40,"9px")}<div class="pf-skl">${sk("70px",10)}${sk("110px",13)}</div></div>`.repeat(2)}</div>
+  <div class="pf-bt">${sk("112px",38,"10px")}${sk("112px",38,"10px")}</div></div></div>`;
+const preload=u=>httpsUrl(u)?Promise.race([new Promise(ok=>{const i=new Image();i.onload=i.onerror=ok;i.src=u}),new Promise(ok=>setTimeout(ok,1500))]):null;
+async function openProfile(slug){$("#dProfile").classList.remove("edit");$("#pfView").innerHTML=pfSkeleton();PFD=null;openD("#dProfile");
   PF={slug};const p=slug?(api?await call("profile_view",slug):MOCK_PF):await myProfile();if(!PF||PF.slug!==slug||!$("#dProfile").classList.contains("on"))return;
   if(!p||!p.ok){$("#pfView").innerHTML=`<div class="pf-in">${pfClose}<p>${t("pf_gone")}</p></div>`;return}
-  PF.p=p;renderProfile()}
+  await preload(p.avatar);if(PF.slug!==slug)return;
+  PF.p=p;renderProfile();$("#pfView .pf-card").classList.add("pf-fade")}
 function pfCard(p,look){const L=bdLang(),num=n=>Number(n).toLocaleString(LOC()),theme=look.theme;
   const have=BADGES.filter(b=>p.badges[b.id]),chosen=(look.show||[]).map(id=>have.find(b=>b.id===id)).filter(Boolean),list=(chosen.length?chosen:[...have].sort((a,b)=>p.badges[b.id].lvl-p.badges[a.id].lvl)).slice(0,6);
   const game=(x,k)=>`<div class="pf-g">${pfImg(x.icon,x.name)}<div><small>${t(k)}</small><b>${esc(x.name)}</b></div></div>`,top=p.games&&p.games[0];
@@ -1394,7 +1402,7 @@ function pfPop(btn){const old=$("#pfView .pf-pop");const id=btn.dataset.bd,was=o
 /* personalizar: tema (fondo + llama + marco) e insignias, con vista previa */
 function pfEdit(){PFD={theme:myTheme(),frame:S.config.profileFrame!==false,show:[...(BDG?BDG.show:[])]};$("#dProfile").classList.add("edit");renderEdit()}
 function renderEdit(){const L=bdLang(),p=PF.p,days=window.FLAME?FLAME.days():0,keep=($("#pfView .pf-edr")||{}).scrollTop||0;
-  const tiles=(window.FLAME?FLAME.themes():[]).map(x=>{const lk=x.d>days,on=x.id===PFD.theme;return`<button class="pf-tt${on?" on":""}${lk?" lk":""}" data-theme="${x.id}"${lk?" disabled":""}><span class="th">${FLAME.bg(x.id,0)}${pfAvatar(p,x.id,true)}${lk?'<i>🔒</i>':""}</span><b>${t("th_"+x.id)}</b><small>${on?t("pf_inuse"):lk?t("pf_day").replace("{n}",x.d):t("pf_use")}</small></button>`}).join("");
+  const tiles=(window.FLAME?FLAME.themes():[]).map(x=>{const lk=x.d>days,on=x.id===PFD.theme;return`<button class="pf-tt${on?" on":""}${lk?" lk":""}" data-pfth="${x.id}"${lk?" disabled":""}><span class="th">${FLAME.bg(x.id,0)}${pfAvatar(p,x.id,true)}${lk?'<i>🔒</i>':""}</span><b>${t("th_"+x.id)}</b><small>${on?t("pf_inuse"):lk?t("pf_day").replace("{n}",x.d):t("pf_use")}</small></button>`}).join("");
   const own=BADGES.filter(b=>p.badges[b.id]).map(b=>{const i=PFD.show.indexOf(b.id);return`<button class="pf-bs${i<0?"":" on"}" data-pick="${b.id}">${pfMedal(b,p.badges[b.id].lvl,40)}<small>${esc(b[L])}</small>${i<0?"":`<i>${i+1}</i>`}</button>`}).join("");
   $("#pfView").innerHTML=`<div class="pf-edl"><h5>${t("pf_see")}</h5>${pfCard(p,PFD)}<div class="pf-edb"><button class="btn" data-pfsave>${t("pf_save")}</button><button class="btn ghost" data-pfcancel>${t("pf_cancel")}</button></div></div>
   <div class="pf-edr">${pfClose}<h5>${t("pf_theme")}</h5><div class="pf-tts">${tiles}</div>
@@ -1413,7 +1421,7 @@ function pfClick(e){const el=s=>e.target.closest(s);let x;
   if(el("[data-pfedit]"))return pfEdit();
   if(el("[data-pfcancel]"))return renderProfile();
   if(el("[data-pfsave]"))return pfSave();
-  if((x=el("[data-theme]"))){PFD.theme=x.dataset.theme;return renderEdit()}
+  if((x=el("[data-pfth]"))){PFD.theme=x.dataset.pfth;return renderEdit()}
   if((x=el("[data-pick]"))){const id=x.dataset.pick;if(PFD.show.includes(id))PFD.show=PFD.show.filter(v=>v!==id);else if(PFD.show.length>=6)return toast(t("bd_full"));else PFD.show.push(id);return renderEdit()}}
 /* invitar y ganar */
 function renderInvite(){const card=$("#ivCard");if(!card)return;card.hidden=!(accLinked()&&IV&&IV.code);if(card.hidden)return;
