@@ -673,6 +673,9 @@ html[data-bgall="1"] .prlist,html[data-bgall="1"] .sk-week{background:color-mix(
 .fr-av.on::after{content:"";position:absolute;right:-1px;bottom:-1px;width:10px;height:10px;border-radius:50%;background:var(--ok);border:2px solid var(--panel)}
 .fr-gi{width:32px;height:32px;border-radius:8px}.fr-dot{color:var(--accent);font-size:11px}
 .fr-menu{display:flex;flex-wrap:wrap;gap:6px;grid-column:1/-1;justify-content:flex-end}
+.fr-menu.in>*{animation:frIn .3s ease both}.fr-menu.in>*:nth-child(2){animation-delay:.05s}.fr-menu.in>*:nth-child(3){animation-delay:.1s}.fr-menu.in>*:nth-child(4){animation-delay:.15s}
+.fr-menu.out>*{animation:frOut .18s ease both}@keyframes frIn{from{opacity:0;transform:translateY(-7px) scale(.96)}to{opacity:1;transform:none}}@keyframes frOut{to{opacity:0;transform:translateY(-6px)}}
+.fr-first>*{animation:skIn .6s ease both}.fr-skr .sk-b{background:linear-gradient(100deg,#ffffff12 30%,#ffffff38 50%,#ffffff12 70%) 0 0/250% 100%;animation:skShine 1.2s linear infinite}
 .fr-code{display:flex;align-items:center;justify-content:space-between;gap:10px;background:var(--panel2);border:1px solid var(--line2);border-radius:12px;padding:10px 12px;font:700 20px/1 Consolas,monospace;letter-spacing:2px;margin:6px 0}
 .fr-add{display:flex;gap:8px;margin:6px 0 12px}.fr-add input{flex:1;min-width:0}#dFriends h4{margin:14px 0 4px;color:var(--mut);font-size:12.5px}
 #dProfile{z-index:51}

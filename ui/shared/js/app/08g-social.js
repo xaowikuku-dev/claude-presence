@@ -9,13 +9,22 @@ const frDoing=f=>{if(!f.online)return t("fr_offline");const n=f.now;if(!n)return
 const copyText=async v=>{try{await navigator.clipboard.writeText(v);toast(t("copied"))}catch(x){}};
 async function loadSocial(force){if(!accLinked()){FR=IV=null;renderFriends();renderInvite();return}
   if(!force&&Date.now()-frAt<20000){renderFriends();return}frAt=Date.now();
-  if(api){const[f,i]=await Promise.all([friends("sync"),call("invite","mine","")]);FR=f&&f.ok?f:FR;IV=i&&i.ok?i:IV}else{FR=MOCK_FR;IV={ok:true,code:"mochi",people:[]}}
+  if(api){if(!FR){frLoading=true;renderFriends()}const[f,i]=await Promise.all([friends("sync"),call("invite","mine","")]);frLoading=false;FR=f&&f.ok?f:FR;IV=i&&i.ok?i:IV}else{FR=MOCK_FR;IV={ok:true,code:"mochi",people:[]}}
   renderFriends();renderInvite()}
 function frSet(r){if(r&&r.ok&&r.friends){FR=r;renderFriends();return true}toast(t(r&&I18N.es["fr_e_"+r.err]?"fr_e_"+r.err:"rk_err"));return false}
+/* el cuadro crece o encoge con la misma animación que el ranking, en vez de saltar */
+function frAnim(box,draw){if(!box)return;const seen=box.offsetParent!==null,h0=box.offsetHeight;clearTimeout(box._tm);box.style.transition=box.style.height=box.style.overflow="";
+  draw();const h1=box.offsetHeight;if(!seen||!h0||h0===h1)return;
+  box.style.overflow="hidden";box.style.height=h0+"px";void box.offsetHeight;box.style.transition="height .45s cubic-bezier(.4,0,.2,1)";box.style.height=h1+"px";
+  box._tm=setTimeout(()=>{box.style.transition=box.style.height=box.style.overflow=""},480)}
+let frFresh="",frLoading=false,frShown=false;
+const FR_SK=`<div class="fr-row fr-skr"><i class="sk-b" style="width:38px;height:38px;border-radius:50%"></i><div class="gt"><i class="sk-b" style="width:120px;height:12px;margin-bottom:6px"></i><i class="sk-b" style="width:170px;height:10px"></i></div><span></span><i class="sk-b" style="width:74px;height:28px;border-radius:9px"></i><i class="sk-b" style="width:34px;height:28px;border-radius:9px"></i></div>`.repeat(2);
 function frRow(f){const n=f.now;return`<div class="fr-row">${frAv(f)}<div class="gt"><b>${esc(f.name)} ${f.unread?`<span class="fr-dot">● ${f.unread}</span>`:""}</b><small>${esc(frDoing(f))}</small></div>
   ${n&&httpsUrl(n.icon)?`<img class="fr-gi" src="${esc(n.icon)}" alt="">`:"<span></span>"}<button class="btn sm fr-msg" data-chat="${f.fid}"${f.online?"":" disabled"}>${t("fr_msg")}</button><button class="btn ghost sm" data-menu="${f.fid}" aria-label="menu">···</button>
-  ${frMenu===f.fid?`<div class="fr-menu">${f.slug?`<button class="btn ghost sm" data-pf="${esc(f.slug)}">${t("fr_profile")}</button>`:`<span class="chip">${t("fr_noprofile")}</span>`}<button class="btn ghost sm" data-fr="mute" data-fid="${f.fid}" data-on="${f.muted?"":"1"}">${t(f.muted?"fr_unmute":"fr_mute")}</button><button class="btn ghost sm" data-fr="remove" data-fid="${f.fid}">${t("fr_del")}</button><button class="btn ghost sm" data-fr="block" data-fid="${f.fid}">${t("fr_block")}</button></div>`:""}</div>`}
-function renderFriends(){const box=$("#frBody");if(!box)return;renderShare();const ok=accLinked()&&FR;$("#frBtns").hidden=!ok;$("#frCount").textContent="";
+  ${frMenu===f.fid?`<div class="fr-menu${frFresh===f.fid?" in":""}">${f.slug?`<button class="btn ghost sm" data-pf="${esc(f.slug)}">${t("fr_profile")}</button>`:`<span class="chip">${t("fr_noprofile")}</span>`}<button class="btn ghost sm" data-fr="mute" data-fid="${f.fid}" data-on="${f.muted?"":"1"}">${t(f.muted?"fr_unmute":"fr_mute")}</button><button class="btn ghost sm" data-fr="remove" data-fid="${f.fid}">${t("fr_del")}</button><button class="btn ghost sm" data-fr="block" data-fid="${f.fid}">${t("fr_block")}</button></div>`:""}</div>`}
+function renderFriends(){frAnim($("#frBody"),drawFriends)}
+function drawFriends(){const box=$("#frBody");if(!box)return;renderShare();const ok=accLinked()&&FR;$("#frBtns").hidden=!ok;$("#frCount").textContent="";
+  if(!ok&&accLinked()&&frLoading){box.innerHTML=FR_SK;return}
   if(!ok){box.innerHTML=accLinked()?`<p class="d">${t("rk_off")}</p>`:`<p class="d">${t("fr_login_d")}</p><button class="btn rk-dc" data-login>${t("rk_login")}</button>`;const b=box.querySelector("[data-login]");if(b)b.onclick=rkLogin;return}
   const on=FR.friends.filter(f=>f.online),show=FR.friends.filter(f=>f.online||f.unread);
   $("#frCount").textContent=on.length?t("fr_active").replace("{n}",on.length):"";$("#frAll").textContent=t("fr_all").replace("{n}",FR.friends.length);$("#frAll").hidden=!FR.friends.length;
@@ -23,13 +32,15 @@ function renderFriends(){const box=$("#frBody");if(!box)return;renderShare();con
   const ask=FR.friends.length&&!FR.share&&!S.config.shareAsked?`<div class="fr-ask"><p class="d">${t("fr_ask")}</p><button class="btn sm" data-askshare="1">${t("fr_ask_yes")}</button> <button class="btn ghost sm" data-askshare="">${t("fr_ask_no")}</button></div>`:"";
   box.innerHTML=ask+(!FR.friends.length?`<p class="d">${t("fr_empty")}</p><button class="btn sm" data-copy="${SITE}/amigo/${FR.code}">${t("fr_copy")}</button> <button class="btn ghost sm" data-add>${t("fr_have")}</button>`
     :show.length?show.map(frRow).join(""):`<p class="d">${t("fr_none_on")}</p>`);
+  if(!frShown){frShown=true;box.classList.add("fr-first");setTimeout(()=>box.classList.remove("fr-first"),700)}
   if($("#dFriends").classList.contains("on"))renderFriendsDlg()}
 /* Ajustes → «Amigos y perfil»: lo que se comparte vive en el servidor */
 function renderShare(){const ok=accLinked()&&FR;$$("#drawer [data-share]").forEach(i=>{const k=i.dataset.share;i.disabled=!ok||(k!=="share"&&!FR.share);i.checked=!!(ok&&FR[k])});const h=$("#shareHint");if(h)h.hidden=ok}
 async function setShare(e){const k=e.target.dataset.share;if(!k)return;frSet(await friends("share",{[k]:e.target.checked}));renderShare()}
 let frView="add";
 function openFriends(view){if(!FR)return;frView=view;openD("#dFriends");renderFriendsDlg()}
-function renderFriendsDlg(){const box=$("#frDlg"),typed=($("#frTheir")||{}).value||pendingCode;
+function renderFriendsDlg(){frAnim($("#frDlg"),drawFriendsDlg)}
+function drawFriendsDlg(){const box=$("#frDlg"),typed=($("#frTheir")||{}).value||pendingCode;
   if(frView==="all"){box.innerHTML=`<h3>${t("fr_mine")}</h3>${FR.friends.map(frRow).join("")}`;return}
   box.innerHTML=`<h3>${t("fr_dlg_t")}</h3><p>${t("fr_dlg_d")}</p><h4>${t("fr_code")}</h4><div class="fr-code">${esc(FR.code)}<button class="btn sm" data-copy="${SITE}/amigo/${FR.code}">${t("fr_link")}</button></div><button class="btn ghost sm" data-fr="newcode">${t("fr_newcode")}</button>
   <h4>${t("fr_their")}</h4><div class="fr-add"><input id="frTheir" maxlength="80" value="${esc(typed)}"><button class="btn" data-send>${t("fr_send")}</button></div>
@@ -150,7 +161,9 @@ function socWire(){
     if((x=el("[data-askshare]"))){S.config.shareAsked=true;call("set_config",{shareAsked:true});if(x.dataset.askshare)frSet(await friends("share",{share:true,sg:true,sm:true,st:true}));return renderFriends()}
     if((x=el("[data-copy]")))return copyText(x.dataset.copy);
     if(el("[data-add]"))return openFriends("add");
-    if((x=el("[data-menu]"))){frMenu=frMenu===x.dataset.menu?"":x.dataset.menu;return renderFriends()}
+    if((x=el("[data-menu]"))){const id=x.dataset.menu,open=frMenu!==id,old=$$(".fr-menu");frMenu=open?id:"";
+      const paint=()=>{frFresh=frMenu;renderFriends();frFresh=""};
+      if(!open&&old.length){old.forEach(m=>m.classList.add("out"));return void setTimeout(paint,180)}return paint()}
     if((x=el("[data-chat]")))return openChat(x.dataset.chat);
     if((x=el("[data-pf]"))){$("#dFriends").classList.remove("on");return openProfile(x.dataset.pf)}
     if(el("[data-send]")){const code=$("#frTheir").value.trim();if(code&&frSet(await friends("add",{code}))){pendingCode="";$("#frTheir").value="";toast(t("fr_sent"))}return}
