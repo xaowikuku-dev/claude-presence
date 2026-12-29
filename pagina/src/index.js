@@ -21,6 +21,12 @@ const DESCARGAS_ACTIVAS = true;
 // Al publicar una version nueva, anadirla aqui arriba y redesplegar.
 const FALLBACK_RELEASES = [
   {
+    version: "2.0.8",
+    date: "2026-12-29T01:30:00Z",
+    es: ["Nuevo: 16 insignias con niveles: tu progreso en Inicio y las que elijas en tu perfil", "Nuevo: Aviso en la campana al ganar cada una, con un sonido de logro que puedes cambiar", "Nuevo: Perfil público con tu llama, su fondo y tus insignias", "Arreglo: Tu foto del perfil ya no muestra tu ID de Discord en la web"],
+    en: ["New: 16 badges with levels: your progress on Home and the ones you pick on your profile", "New: A bell notice for each one, with an achievement sound you can change", "New: Public profile with your flame, its background and your badges", "Fix: Your profile photo no longer exposes your Discord ID on the web"],
+  },
+  {
     version: "2.0.7",
     date: "2026-12-28T23:58:00Z",
     es: ["Arreglo: Novedades ya tiene una ✕ para cerrarla"],
