@@ -98,6 +98,9 @@ DEFAULTS = {
     "flameEffect": "sparks",
     "cardBg": "normal",
     "bgAll": False,                 # el fondo elegido cubre toda la app (no solo la tarjeta de Racha)
+    "profileFrame": True,           # marco del tema en la foto del perfil
+    "chatNotify": True,             # aviso cuando un amigo escribe
+    "shareAsked": False,            # ya se preguntó si compartir con los amigos
     "dndEnabled": False,            # No molestar por horario: en esas horas Discord no muestra nada
     "dndFrom": "00:00",
     "dndTo": "07:00",

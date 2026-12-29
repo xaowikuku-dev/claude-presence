@@ -15,13 +15,13 @@ Aparte de esas búsquedas, lo único que sale es un **contador anónimo de minut
 
 **Perfil público (apagado por defecto):** si lo activas, cualquiera con el enlace ve tu nombre y, según lo que elijas, tu foto, puesto, minutos, racha e insignias; y si estás en el top 3 de la semana puedes salir con tu nombre en la web. Nunca se muestran tus juegos, tu música ni tu ID de Discord.
 
-**Insignias:** si estás en el Top Minutos, el servidor guarda las insignias que ganas y su fecha, tus días con presence, tu mejor racha y el top 3 de cada semana. Con el perfil público activado la app envía además el color y efecto de tu llama y las insignias que elegiste. Solo si activas «Insignias de juegos y música» (apagado por defecto) envía números: horas jugadas, horas en el juego que más juegas, cuántos juegos, canciones y artistas, y si jugaste de madrugada o con música. Nunca nombres de juegos, canciones ni artistas. Apagar el perfil o «Borrar mis datos» borra lo enviado y las insignias que salieron de ello.
+**Insignias:** si estás en el Top Minutos, el servidor guarda las insignias que ganas y su fecha, tus días con presence, tu mejor racha y el top 3 de cada semana. Con el perfil público activado la app envía además el color y efecto de tu llama, si usas marco en la foto y las insignias que elegiste. Solo si activas «Insignias de juegos y música» (apagado por defecto) envía números: horas jugadas, horas en el juego que más juegas, cuántos juegos, canciones y artistas, y si jugaste de madrugada o con música. Nunca nombres de juegos, canciones ni artistas. Apagar el perfil o «Borrar mis datos» borra lo enviado y las insignias que salieron de ello.
 
 Puedes borrar tus datos locales cuando quieras con «Borrar mis datos».
 
 ## Amigos, chat, juegos en el perfil e invitaciones (todo opcional)
 
-- **Amigos** (apagado de fábrica, necesita iniciar sesión con Discord): el servidor guarda quién es amigo de quién y tu código de amigo. Lo que haces ahora (juego, música, tiempo) solo lo ven los amigos que aceptaste, según tus interruptores; lo oculto en «Conexiones» no se envía. Solo vive en la memoria del servidor, sin historial.
+- **Amigos** (necesita iniciar sesión con Discord; compartir viene activado en cuentas nuevas y se apaga en Ajustes → Amigos y perfil): el servidor guarda quién es amigo de quién y tu código de amigo. Lo que haces ahora (juego, música, tiempo) solo lo ven los amigos que aceptaste, según tus interruptores; lo oculto en «Conexiones» no se envía. Solo vive en la memoria del servidor, sin historial. Dentro de la app, tus amigos pueden recibir de ti «¿Jugamos?» con el nombre del juego que ellos mismos están compartiendo.
 - **Chat temporal**: solo mensajes ya hechos. Nunca se guardan en la base de datos; se borran cuando uno de los dos cierra la app.
 - **Insignias por juego** (apagado de fábrica): envía a tu perfil público los nombres, logos y horas de tus juegos más jugados. Al apagarlo se borran.
 - **Tarjeta del perfil**: al pegar tu enlace público en Discord se genera una imagen con lo que tu perfil ya muestra.

@@ -114,5 +114,8 @@ function open(){render();P().openD("#dFlame")}
 function init(){const b=$("#skMenu");if(b)b.onclick=open;const sw=$("#skAll");if(sw)sw.onchange=e=>save({bgAll:e.target.checked});
   const box=$("#flBox");if(box)box.addEventListener("click",e=>{const t=e.target.closest("[data-kind]");if(t)pick(t.dataset.kind,t.dataset.id)});
   apply()}
-window.FLAME={init,apply,open,svg:(id,uid)=>flameSVG(find(COLORS,id),uid),render:()=>{apply();if($("#dFlame").classList.contains("on"))render()},days};
+/* Un tema = color de llama + su fondo de pareja (mismo orden que COLORS y BGS). */
+const themes=()=>COLORS.map((c,i)=>({id:c.id,d:c.d,bg:BGS[i].id,c:c.c}));
+const theme=id=>themes().find(x=>x.id===id)||themes()[0];
+window.FLAME={init,apply,open,themes,theme,bg:(id,n=40)=>bgLayer(theme(id).bg,n),svg:(id,uid)=>flameSVG(find(COLORS,id),uid),render:()=>{apply();if($("#dFlame").classList.contains("on"))render()},days};
 })();

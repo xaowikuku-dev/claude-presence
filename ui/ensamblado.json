@@ -25,7 +25,7 @@
     {"id": "lyrics", "columnas": [["panel"], ["ajustes", "origen", "vista-discord"]]},
     {"id": "games", "columnas": [["ahora-jugando", "mostrar-en-discord", "geforce"], ["vista-previa", "historial"]]},
     {"id": "claude", "columnas": [["activar", "contexto", "variables", "deteccion"], ["nombres", "estados-animo", "tiempos"]]},
-    {"id": "adv", "columnas": [["bienvenida", "ahora", "estadisticas", "calendario"], ["perfil", "pcs", "rendimiento", "privacidad", "datos", "discord-id", "acerca-de", "otros-proyectos"]]}
+    {"id": "adv", "columnas": [["bienvenida", "ahora", "estadisticas"], ["perfil", "pcs", "rendimiento", "privacidad", "datos", "discord-id", "acerca-de", "otros-proyectos"]]}
   ],
   "css": [
     "shared/css/00-base.css",
@@ -57,7 +57,6 @@
     "tabs/games/historial/card.css",
     "tabs/claude/estados-animo/card.css",
     "tabs/adv/estadisticas/card.css",
-    "tabs/adv/calendario/card.css",
     "tabs/status/insignias/card.css",
     "tabs/status/amigos/card.css",
     "tabs/status/top-global/card.css",
@@ -71,10 +70,10 @@
     "shared/js/i18n3.js",
     "shared/js/novedades-data.js",
     "shared/js/badges-data.js",
+    "shared/js/marcos.js",
     "tabs/status/racha/flame.js",
     "tabs/adv/_comun/00-cabecera.js",
     "tabs/adv/estadisticas/card.js",
-    "tabs/adv/calendario/card.js",
     "tabs/adv/compartir-resumen/card.js",
     "tabs/adv/privacidad/card.js",
     "tabs/adv/rendimiento/card.js",

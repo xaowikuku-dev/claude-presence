@@ -157,7 +157,7 @@ fn call(app: &AppHandle, st: &Shared, name: &str, args: &Value) -> Result<Value,
                 set_autostart(app, a);
             }
             svc.refresh();
-            if ["profileApp", "profileGames", "flameColor", "flameEffect"].iter().any(|k| patch.get(*k).is_some()) {
+            if ["profileApp", "profileGames", "flameColor", "flameEffect", "profileFrame"].iter().any(|k| patch.get(*k).is_some()) {
                 sync_badges_later(st);
             }
             json!({"config": cfg})
@@ -435,6 +435,7 @@ fn call(app: &AppHandle, st: &Shared, name: &str, args: &Value) -> Result<Value,
             }
             body["id"] = json!(id);
             body["op"] = json!(op);
+            body["v"] = json!(2);
             let r = Counter::new(VERSION, None).rank_call("/friends", Some(body)).unwrap_or(Value::Null);
             // con amigos o compartiendo, la app sigue avisando que está conectada aunque se cierre la ventana
             if r["friends"].is_array() {
@@ -756,14 +757,33 @@ fn friends_tick(st: &Shared, seen: &mut std::collections::HashMap<String, i64>) 
     };
     body["id"] = json!(id);
     body["op"] = json!("sync");
+    body["v"] = json!(2);
     let Some(r) = Counter::new(VERSION, None).rank_call("/friends", Some(body)) else { return };
-    let mut ev = st.events.lock().unwrap();
+    let mut fresh = vec![];
     for f in r["friends"].as_array().into_iter().flatten() {
         let (fid, n) = (f["fid"].as_str().unwrap_or("").to_string(), f["unread"].as_i64().unwrap_or(0));
         if n > seen.get(&fid).copied().unwrap_or(0) && f["muted"] != true {
-            ev.push(json!({"kind": "chat", "fid": fid, "name": f["name"]}));
+            fresh.push((fid.clone(), f["name"].clone()));
         }
         seen.insert(fid, n);
+    }
+    if fresh.is_empty() {
+        return;
+    }
+    // un solo candado a la vez: el hilo del servicio toma svc y luego events
+    {
+        let Ok(s) = st.svc.lock() else { return };
+        if !s.cfg.get("chatNotify").and_then(|v| v.as_bool()).unwrap_or(true) {
+            return;
+        }
+        if s.cfg.get("sounds").and_then(|v| v.as_bool()).unwrap_or(true) {
+            play(&s.cfg, "streak");
+        }
+    }
+    for (fid, name) in fresh {
+        // campana: así se nota aunque la ventana esté cerrada
+        st.notes.lock().unwrap().push("chat", format!("chat:{fid}:{}", now() as i64), json!({"fid": fid, "name": name}), now());
+        st.events.lock().unwrap().push(json!({"kind": "chat", "fid": fid, "name": name}));
     }
 }
 
@@ -944,7 +964,7 @@ fn sync_badges(st: &Shared) {
             Value::Null
         };
         let extra = s.badges.as_ref().filter(|_| public).map(|b| {
-            json!({"v": 1, "look": {"flame": flame, "effect": effect}, "app": if app { b.numbers(&games) } else { Value::Null }, "top": top, "show": b.show()})
+            json!({"v": 1, "look": {"flame": flame, "effect": effect, "frame": s.cfg.get("profileFrame").and_then(|v| v.as_bool()).unwrap_or(true)}, "app": if app { b.numbers(&games) } else { Value::Null }, "top": top, "show": b.show()})
         });
         (Counter::new(VERSION, None).anon_id(&mut s.cfg), joined, extra)
     };

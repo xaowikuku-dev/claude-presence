@@ -104,6 +104,22 @@ pub fn norm(text: &str) -> String {
     t.chars().filter(|c| c.is_alphanumeric()).collect()
 }
 
+/// Nombre sin el apellido de edición («X Ultimate Edition» -> «x»), ya normalizado.
+fn base_title(name: &str) -> String {
+    norm(&strip_edition(name))
+}
+
+fn strip_edition(name: &str) -> String {
+    static E: OnceLock<Regex> = OnceLock::new();
+    let t = name.to_lowercase().replace(['®', '™', '©'], "");
+    re(r"[\s:\-–—]*\b(((ultimate|deluxe|standard|definitive|gold|complete|premium|enhanced)( edition)?)|game of the year( edition)?|goty( edition)?)\s*$", &E).replace(&t, "").into_owned()
+}
+
+/// (appid, miniatura) del resultado de Steam que se llama igual.
+fn steam_match(r: &Value, want: &str) -> Option<(u64, String)> {
+    r["items"].as_array()?.iter().find(|i| base_title(i["name"].as_str().unwrap_or("")) == want).and_then(|i| Some((i["id"].as_u64()?, i["tiny_image"].as_str().unwrap_or("").to_string())))
+}
+
 fn artist_parts(artist: &str) -> Vec<String> {
     static S: OnceLock<Regex> = OnceLock::new();
     re(r"\s*(?:,|&|;|/|\bx\b|\by\b|\band\b|\bfeat\.?|\bft\.?)\s*", &S).split(&artist.to_lowercase()).map(norm).filter(|n| !n.is_empty()).collect()
@@ -270,15 +286,47 @@ impl Games {
         Some(Running { id: gid, name, icon, start, exe })
     }
 
-    /// Juego en la nube: se busca por nombre en la lista de Discord para ponerle su icono.
+    /// Juego en la nube: se busca por nombre en la lista de Discord para ponerle su icono y,
+    /// si no está o no tiene, se usa la portada de Steam.
     pub fn cloud(&mut self, name: &str, now: f64) -> Running {
         let want = norm(name);
-        let found = self.idx.as_ref().and_then(|i| i.as_object()).and_then(|o| o.values().flat_map(|l| l.as_array().into_iter().flatten()).find(|e| norm(e[1].as_str().unwrap_or("")) == want).map(|e| (e[0].as_str().unwrap_or("").to_string(), e[1].as_str().unwrap_or("").to_string())));
+        let base = base_title(name);
+        let list = || self.idx.as_ref().and_then(|i| i.as_object()).into_iter().flat_map(|o| o.values()).flat_map(|l| l.as_array().into_iter().flatten());
+        let title = |e: &Value| e[1].as_str().unwrap_or("").to_string();
+        let found = list().find(|e| norm(&title(e)) == want).or_else(|| list().find(|e| base_title(&title(e)) == base)).map(|e| (e[0].as_str().unwrap_or("").to_string(), title(e)));
         let (id, name) = found.unwrap_or_else(|| (format!("gfn:{want}"), name.to_string()));
-        let icon = if id.starts_with("gfn:") { String::new() } else { self.icon(&id) };
+        let mut icon = if id.starts_with("gfn:") { String::new() } else { self.icon(&id) };
+        if icon.is_empty() {
+            icon = self.steam_cover(&name);
+        }
         let start = *self.seen.entry(id.clone()).or_insert(now as i64);
         self.seen.retain(|k, _| *k == id);
         Running { id, name, icon, start, exe: CLOUD_EXE.into() }
+    }
+
+    /// Portada del juego en la tienda de Steam. Vacío si no está; sin red no se guarda, para reintentar.
+    fn steam_cover(&mut self, name: &str) -> String {
+        let want = base_title(name);
+        let key = format!("steam:{want}");
+        if let Some(v) = self.icons.get(&key) {
+            return v.as_str().unwrap_or("").to_string();
+        }
+        if want.is_empty() {
+            return String::new();
+        }
+        let term: String = strip_edition(name).bytes().map(|c| if c.is_ascii_alphanumeric() { (c as char).to_string() } else { format!("%{c:02X}") }).collect();
+        let Some(r) = net::get_json(&format!("https://store.steampowered.com/api/storesearch/?term={term}&l=english&cc=us"), 8) else { return String::new() };
+        let url = match steam_match(&r, &want) {
+            None => String::new(),
+            Some((id, small)) => {
+                // La ficha da la portada grande; si falla, sirve la miniatura de la búsqueda.
+                let info = net::get_json(&format!("https://store.steampowered.com/api/appdetails?appids={id}&filters=basic"), 8);
+                info.and_then(|i| i[id.to_string()]["data"]["header_image"].as_str().map(str::to_string)).unwrap_or(small)
+            }
+        };
+        self.icons.insert(key, json!(url));
+        self.save("games_icons.json", &Value::Object(self.icons.clone()));
+        url
     }
 
     pub fn icon(&mut self, gid: &str) -> String {
@@ -355,5 +403,33 @@ mod tests {
         assert_eq!(pick_cover(&items, "Cancion", "Ana"), "https://b/512x512bb.jpg");
         assert_eq!(pick_cover(&items, "Cancion", "Zed"), "");
         assert_eq!(norm("Canción (feat. X) [Remix]"), "cancion");
+    }
+}
+
+#[cfg(test)]
+mod cover_tests {
+    use super::*;
+
+    #[test]
+    fn nombres_de_edicion_y_busqueda_en_steam() {
+        assert_eq!(base_title("Forza Horizon 5 Ultimate Edition"), "forzahorizon5");
+        assert_eq!(base_title("Cyberpunk 2077®: Ultimate Edition"), "cyberpunk2077");
+        assert_eq!(base_title("Ultimate"), "");
+        let r = json!({"items": [{"id": 1, "name": "Rust Soundtrack", "tiny_image": "a"}, {"id": 2, "name": "Rust", "tiny_image": "b"}]});
+        assert_eq!(steam_match(&r, "rust"), Some((2, "b".to_string())));
+    }
+
+    #[test]
+    #[ignore] // usa la red
+    fn portada_real_de_steam() {
+        let dir = std::env::temp_dir().join("fp_cover_test");
+        let _ = std::fs::remove_dir_all(&dir);
+        std::fs::create_dir_all(&dir).unwrap();
+        let (mut g, _) = Games::new(dir.to_str().unwrap(), "", 0.0);
+        for n in ["Forza Horizon 5", "Cyberpunk 2077 Ultimate Edition"] {
+            let url = g.cloud(n, 1.0).icon;
+            println!("{n}: {url}");
+            assert!(url.starts_with("https://"));
+        }
     }
 }

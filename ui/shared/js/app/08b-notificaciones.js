@@ -13,6 +13,7 @@ function ntfView(x){const d=x.data||{},img=u=>httpsUrl(u)||/^img\//.test(u||"")?
   if(x.kind==="badge"){const b=BADGES.find(y=>y.id===d.badge);if(b){const L=bdLang(),name=b[L]+(b.id!=="streak"&&b.steps.length>1?" · "+LEVELS[L][d.lvl-1]:b.id==="streak"?" · "+b.steps[d.lvl-1]+" "+t("bd_u_streak"):"");
     return{ic:b.id==="streak"?(window.FLAME?FLAME.svg(flameColorFor(b.steps[d.lvl-1]),"ntfb"+x.t+d.lvl):""):medal(b,d.lvl,34),h:t("ntf_badge").replace("{n}",name),p:t("ntf_badge_d")}}}
   if(x.kind==="game")return{ic:`<span style="grid-area:1/1">${esc((d.game||"?").charAt(0))}</span>${img(d.icon)}`,h:t("ntf_game").replace("{n}",d.hours).replace("{g}",d.game),p:t("ntf_game_d")};
+  if(x.kind==="chat")return{cls:" round",ic:`<span style="grid-area:1/1">${esc((d.name||"?").charAt(0).toUpperCase())}</span>`,h:t("ntf_chat").replace("{n}",d.name),p:t("ntf_chat_d")};
   return{ic:NTF_UP,h:t(x.kind==="updated"?"ntf_updated":"ntf_update").replace("{v}",d.version),p:t(x.kind==="updated"?"ntf_updated_d":"ntf_update_d")}}
 function ntfRender(){const box=$("#ntfList");if(!box)return;
   box.innerHTML=NTF.length?NTF.map((x,i)=>{const v=ntfView(x);return`<button class="ntf-row${x.read?"":" new"}" data-i="${i}"><span class="ntf-ic${v.cls||""}">${v.ic}</span><span class="ntf-tx"><b>${esc(v.h)}</b><small>${esc(v.p)}</small><small>${ntfAgo(x.t)}</small></span><i></i></button>`}).join(""):`<p>${t("ntf_empty")}</p>`;
@@ -22,7 +23,7 @@ function ntfRead(id){NTF.forEach(x=>{if(id===null||x.id===id)x.read=true});ntfCo
 function ntfWire(){
   $("#btnBell").onclick=e=>{e.stopPropagation();$("#ghPop").classList.remove("on");ntfOpen(!$("#ntf").classList.contains("on"))};
   $("#ntf").addEventListener("click",e=>{e.stopPropagation();const r=e.target.closest("[data-i]");if(!r)return;const x=NTF[+r.dataset.i];ntfRead(x.id);
-    if(x.kind==="update"){ntfOpen(false);versionClick()}if(x.kind==="updated"){ntfOpen(false);openNews()}if(x.kind==="week"){ntfOpen(false);openWeek()}if(x.kind==="badge"){ntfOpen(false);go("status");setTimeout(()=>$("#bdCard").scrollIntoView({behavior:"smooth",block:"nearest"}),300)}});
+    if(x.kind==="chat"){ntfOpen(false);go("status");loadSocial(true).then(()=>openChat((x.data||{}).fid))}if(x.kind==="update"){ntfOpen(false);versionClick()}if(x.kind==="updated"){ntfOpen(false);openNews()}if(x.kind==="week"){ntfOpen(false);openWeek()}if(x.kind==="badge"){ntfOpen(false);go("status");setTimeout(()=>$("#bdCard").scrollIntoView({behavior:"smooth",block:"nearest"}),300)}});
   $("#ntfAll").onclick=()=>ntfRead(null);
   document.addEventListener("click",()=>ntfOpen(false));$("#live").addEventListener("click",()=>ntfOpen(false));$("#ghours").addEventListener("click",()=>ntfOpen(false));
   addEventListener("keydown",e=>{if(e.key==="Escape")ntfOpen(false)})}

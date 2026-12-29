@@ -85,6 +85,7 @@ export function cleanExtra(x) {
   const look = {};
   if (FLAME_IDS.includes(x.look?.flame)) look.flame = x.look.flame;
   if (FX_IDS.includes(x.look?.effect)) look.effect = x.look.effect;
+  if (x.look?.frame === false) look.frame = false;
   if (Object.keys(look).length) out.look = look;
   if (x.app === null) out.app = null;
   else if (x.app && typeof x.app === "object") {

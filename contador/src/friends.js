@@ -1,5 +1,5 @@
 /**
- * Amigos (opcional y apagado de fábrica, necesita iniciar sesión con Discord).
+ * Amigos (opcional, necesita iniciar sesión con Discord).
  *   POST /friends {id, op, ...}  op: sync|share|add|accept|reject|cancel|remove|block|mute|newcode|send|chat|bye
  * Hacia fuera solo salen un identificador de amigo (fid), nombre y foto: nunca ids de instalación ni de Discord.
  * Solo se guarda lo actual y en memoria (hub.js); la base solo guarda quién es amigo de quién.
@@ -28,10 +28,11 @@ const cleanNow = (n, me) => {
   return out.game || out.song ? out : null;
 };
 
-async function mine(env, owner) {
+/* Desde la 2.0.10 (v: 2) las cuentas nuevas empiezan compartiendo; las que ya existían se quedan como estaban. */
+async function mine(env, owner, fresh) {
   let row = await q(env, "SELECT fid, code, share, sg, sm, st FROM friends_me WHERE owner = ?", owner).first();
   if (!row) {
-    await q(env, "INSERT OR IGNORE INTO friends_me (owner, fid, code) VALUES (?, ?, ?)", owner, rnd(12), code()).run();
+    await q(env, "INSERT OR IGNORE INTO friends_me (owner, fid, code, share) VALUES (?, ?, ?, ?)", owner, rnd(12), code(), fresh ? 1 : 0).run();
     row = await q(env, "SELECT fid, code, share, sg, sm, st FROM friends_me WHERE owner = ?", owner).first();
   }
   return row;
@@ -70,7 +71,7 @@ export async function friendsRoute(request, env, url) {
   const w = await who(env, id), owner = w.owner;
   const user = w.off ? null : await q(env, "SELECT did FROM rank_users WHERE uid = ?", owner).first();
   if (!user?.did) return json({ ok: false, err: "login" });
-  const me = await mine(env, owner);
+  const me = await mine(env, owner, Number(b.v) >= 2);
   if (op === "bye") { await hub(env, { op: "bye", fid: me.fid }); return json({ ok: true }); }
   if (op === "sync") return json(await state(env, owner, me, url.origin, b));
   if (op === "share") {

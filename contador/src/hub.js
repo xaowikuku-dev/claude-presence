@@ -13,7 +13,14 @@ export class Hub {
     this.live.delete(fid);
     for (const k of this.chats.keys()) if (k.split("|").includes(fid)) this.chats.delete(k);
   }
+  /* Sin nada pendiente, Cloudflare descarta la memoria a los 10 s sin peticiones y todos salían desconectados
+     (y se perdía el chat). Un temporizador la mantiene mientras alguien pueda seguir conectado. */
+  keep() {
+    clearTimeout(this.timer);
+    this.timer = setTimeout(() => {}, TTL);
+  }
   async fetch(request) {
+    this.keep();
     const b = await request.json();
     for (const [fid, x] of this.live) if (Date.now() - x.ts >= TTL) this.drop(fid);
     let out = { ok: true };
@@ -27,7 +34,8 @@ export class Hub {
         const last = c.msgs.filter((m) => m.f === b.fid).slice(-5);
         if (last.length === 5 && Date.now() - last[0].t < 10e3) out = { ok: false, err: "slow" };
         else {
-          c.msgs.push({ f: b.fid, m: b.m, t: Date.now() });
+          // «¿Jugamos?» lleva el juego que la otra persona está compartiendo; nunca texto que mande quien escribe
+          c.msgs.push({ f: b.fid, m: b.m, g: b.m === 0 ? this.on(b.other)?.now?.game || "" : "", t: Date.now() });
           if (c.msgs.length > MAX_MSG) c.msgs.shift();
           c.seen[b.fid] = c.msgs.length;
           this.chats.set(k, c);
@@ -37,7 +45,7 @@ export class Hub {
     if (b.op === "chat" || (b.op === "send" && out.ok)) {
       const c = this.chats.get(this.key(b.fid, b.other)) || { msgs: [], seen: {} };
       if (b.read !== false) c.seen[b.fid] = c.msgs.length;
-      out = { ok: true, msgs: c.msgs.map((m) => ({ mine: m.f === b.fid, m: m.m })), seen: (c.seen[b.other] || 0) >= c.msgs.length, online: !!this.on(b.other) };
+      out = { ok: true, msgs: c.msgs.map((m) => ({ mine: m.f === b.fid, m: m.m, ...(m.g ? { g: m.g } : {}) })), seen: (c.seen[b.other] || 0) >= c.msgs.length, online: !!this.on(b.other), now: this.on(b.other)?.now || null };
     }
     if (b.op === "beat" || b.op === "list") {
       out.friends = {};

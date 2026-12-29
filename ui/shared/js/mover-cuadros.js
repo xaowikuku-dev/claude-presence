@@ -9,6 +9,8 @@ const EYE_OFF='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke
 const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
 const T=(k,v)=>{let s=window.FP?FP.t(k):k;if(v)for(const x in v)s=s.replace("{"+x+"}",v[x]);return s};
 let editing=false,orig={},byKey={},bar,drag=null,hold=null,ready=false,suppress=0;
+/* Orden de fábrica desde la 2.0.10. Quien ya movió cuadros de una pestaña conserva el suyo. */
+const DEF={status:[[3],[5,2,0,4]],adv:[[2,0,1,9,10,11,13],[4,3,6,7,8,12]]};
 const tabOf=el=>(el.closest(".view")||{id:""}).id.replace(/^v-/,"");
 const keyOf=el=>el.dataset.mvk;
 const cardsIn=stack=>[...stack.children].filter(c=>c.classList&&c.classList.contains("mv"));
@@ -18,11 +20,16 @@ function init(){
     [...v.querySelectorAll(".stack")].forEach((st,ci)=>{const col=[];
       [...st.children].forEach(c=>{if(!c.classList.contains("card")||c.id==="card")return;
         if(tab==="status"&&n===1)n++;/* hueco del antiguo cuadro «Presencia en Discord»: así no se desordena lo guardado */
+        if(tab==="adv"&&n===5)n++;/* hueco del antiguo calendario */
         c.classList.add("mv");c.dataset.mvk=tab+":"+(n++);byKey[c.dataset.mvk]=c;col.push(c.dataset.mvk);
         const b=document.createElement("button");b.type="button";b.className="mv-eye";b.innerHTML=EYE;
         b.addEventListener("click",e=>{e.stopPropagation();setHidden(c,true)});
         b.addEventListener("pointerdown",e=>e.stopPropagation());c.appendChild(b)});
       orig[tab].c[ci]=col});
+    if(DEF[tab]){const st=[...v.querySelectorAll(".stack")],used=new Set();
+      const def=DEF[tab].map(col=>col.map(i=>tab+":"+i).filter(k=>byKey[k]&&used.add(k)));
+      orig[tab].c.forEach((col,ci)=>col.forEach(k=>{if(!used.has(k))def[ci].push(k)}));
+      def.forEach((col,ci)=>col.forEach(k=>st[ci].appendChild(byKey[k])));orig[tab].c=def}
     const note=document.createElement("button");note.type="button";note.className="mv-note";note.hidden=true;
     note.addEventListener("click",()=>setEdit(true));v.appendChild(note)});
   bar=document.createElement("div");bar.className="mv-bar";
