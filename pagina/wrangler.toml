@@ -14,3 +14,9 @@ database_id = "1a259333-007e-4c90-8e65-19f6d5891613"
 [assets]
 directory = "./public"
 binding = "ASSETS"
+
+# fuente de la tarjeta del perfil (og:image)
+[[rules]]
+type = "Data"
+globs = ["**/*.ttf"]
+fallthrough = true

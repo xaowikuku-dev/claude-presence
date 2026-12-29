@@ -19,8 +19,25 @@ Aparte de esas búsquedas, lo único que sale es un **contador anónimo de minut
 
 Puedes borrar tus datos locales cuando quieras con «Borrar mis datos».
 
+## Amigos, chat, juegos en el perfil e invitaciones (todo opcional)
+
+- **Amigos** (apagado de fábrica, necesita iniciar sesión con Discord): el servidor guarda quién es amigo de quién y tu código de amigo. Lo que haces ahora (juego, música, tiempo) solo lo ven los amigos que aceptaste, según tus interruptores; lo oculto en «Conexiones» no se envía. Solo vive en la memoria del servidor, sin historial.
+- **Chat temporal**: solo mensajes ya hechos. Nunca se guardan en la base de datos; se borran cuando uno de los dos cierra la app.
+- **Insignias por juego** (apagado de fábrica): envía a tu perfil público los nombres, logos y horas de tus juegos más jugados. Al apagarlo se borran.
+- **Tarjeta del perfil**: al pegar tu enlace público en Discord se genera una imagen con lo que tu perfil ya muestra.
+- **Invitar y ganar**: se guarda quién entró con tu código; quien invita ve el nombre y la foto de Discord de quien entró.
+
 # Privacy policy (English)
 
 FreePresence reads open game processes, local Steam hours and the names of installed Epic games (not Epic hours), the music Windows already shows, and connects to the local Discord client. Everything stays on your PC. To look up lyrics and covers, the song title and artist are sent to LRCLIB (lyrics), Apple iTunes (covers) and Deezer (artist image), which also receive your IP. Besides that, only an anonymous minutes counter (a single number, no name, games or songs) is sent, and you can turn it off in Advanced → Privacy. The optional Global Top (off by default) only runs if you join: it shows your Discord name and photo (or "Anonymous"), your minutes and your streak, and you can leave at any time (you stop appearing but your minutes are kept in case you return; "Delete my data" in Advanced → Privacy removes them from the server, including your lifetime minutes). If you sign in with Discord, the server also keeps which installs belong to your account and, only if you enable it, your game names and hours; the public profile is off by default and never shows your games, music or Discord ID.
 
 **Badges:** if you are in Top Minutes, the server stores the badges you earn and their date, your days with presence, best streak and each week's top 3. With the public profile on, the app also sends your flame color and effect and the badges you picked. Only if you turn on "Game and music badges" (off by default) it sends numbers: hours played, hours on your most played game, how many games, songs and artists, and whether you played late at night or with music. Never game, song or artist names. Turning the profile off or deleting your data removes what was sent and the badges that came from it.
+
+
+## Friends, chat, games on your profile and invites (all optional)
+
+- **Friends** (off by default, requires Discord sign-in): the server stores who is friends with whom and your friend code. What you are doing now (game, music, time) is visible only to friends you accepted, following your switches; what you hide in "Connections" is not sent. It lives only in server memory, with no history.
+- **Temporary chat**: ready-made messages only. Never stored in the database; deleted when either of you closes the app.
+- **Per-game badges** (off by default): sends your most played games, their logos and hours to your public profile. Turning it off deletes them.
+- **Profile card**: pasting your public link on Discord generates an image with what your profile already shows.
+- **Invite and earn**: who joined with your code is stored; the inviter sees the Discord name and photo of who joined.

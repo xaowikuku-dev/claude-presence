@@ -57,7 +57,7 @@ export const flameFor=n=>([...COLORS].reverse().find(x=>x.d<=n)||COLORS[0]).id;
 /** chosen = llama que la persona eligió en la app; solo vale si ya la desbloqueó (best = mejor racha). */
 export function look(streak,chosen,best){const col=COLORS.find(x=>x.id===chosen&&x.d<=Math.max(streak,best||0,1))||[...COLORS].reverse().find(x=>x.d<=streak)||COLORS[0],bg=streak>0||chosen===col.id&&col.id!=="classic"?PAIR[col.id]:"normal",c=col.c;
   const vars=["--f0","--f1","--f2","--i0","--i1","--fg","--acc"].map((k,i)=>k+":"+c[i]).join(";");
-  return{accent:c[6],css:`:root{${vars}}`+BASE+(BG_CSS[bg]||""),
+  return{id:col.id,accent:c[6],css:`:root{${vars}}`+BASE+(BG_CSS[bg]||""),
     back:bg==="normal"?"":`<div id="bg" aria-hidden="true">${bgLayer(bg,40)}</div>`,
     big:`<div class="flame lit ${col.id}">${SPECIAL[col.id]?SPECIAL[col.id]():""}<div class="fx">${sparks()}</div>${flameSVG(col,"m")}</div>`,
     small:(i,off)=>`<i class="${off?"o":""}">${flameSVG(col,"w"+i)}</i>`}}

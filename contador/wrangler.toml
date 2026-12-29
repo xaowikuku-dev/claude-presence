@@ -26,3 +26,12 @@ database_id = "1a259333-007e-4c90-8e65-19f6d5891613"
 
 [triggers]
 crons = ["17 6 * * *"]       # limpieza diaria
+
+# amigos conectados y chat temporal: solo en memoria
+[[durable_objects.bindings]]
+name = "HUB"
+class_name = "Hub"
+
+[[migrations]]
+tag = "v1"
+new_sqlite_classes = ["Hub"]

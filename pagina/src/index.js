@@ -9,7 +9,8 @@
  * Las versiones se leen de GitHub (cache de 10 min). Notas de la release: lineas "- " en espanol y "+ " en ingles.
  * Los contadores salen de la misma D1 que usa el contador de la app (solo lectura).
  */
-import { profilePage, profilePhoto, top3 } from "./perfil.js";
+import { invitePage, friendPage, inviteDownload } from "./invitar.js";
+import { profilePage, profilePhoto, profileCard, top3 } from "./perfil.js";
 
 const REPO = "xaowikuku-dev/claude-presence";
 const DOWNLOAD = `https://github.com/${REPO}/releases/latest/download/FreePresence-Setup.exe`;
@@ -20,6 +21,12 @@ const DESCARGAS_ACTIVAS = true;
 // Copia del historial: se muestra cuando GitHub rechaza la consulta (limite de 60 por hora sin token).
 // Al publicar una version nueva, anadirla aqui arriba y redesplegar.
 const FALLBACK_RELEASES = [
+  {
+    version: "2.0.9",
+    date: "2026-12-29T18:45:00Z",
+    es: ["Nuevo: Amigos jugando ahora en Inicio, con su perfil y un chat temporal de mensajes ya hechos", "Nuevo: Perfil dentro de la app, también al pulsar en alguien del Top Minutos", "Nuevo: «Ver mis avances»: todas tus insignias, lo que falta y la fecha de cada nivel", "Nuevo: Insignias por juego en tu perfil (se activa en Avanzado)", "Nuevo: Invita a un amigo y los dos ganan la insignia «Embajador»", "Nuevo: Al pegar tu enlace en Discord sale una tarjeta con tu perfil", "Nuevo: En la web, al pulsar una insignia sale qué es", "Cambio: «Tu presence está activo» y «Qué se muestra ahora» pasan a Avanzado", "Cambio: Cuando no hay nada activo se ve un mando gris con «?»", "Arreglo: La foto del Top en la app ya no lleva tu ID de Discord"],
+    en: ["New: Friends playing now on Home, with their profile and a temporary chat with ready-made messages", "New: Profiles inside the app, also when you click someone in Top Minutes", "New: \"See my progress\": all your badges, what's left and the date of each level", "New: Per-game badges on your profile (turn it on in Advanced)", "New: Invite a friend and you both earn the \"Ambassador\" badge", "New: Pasting your link on Discord shows a card with your profile", "New: On the website, clicking a badge tells you what it is", "Change: \"Your presence is active\" and \"What's showing now\" moved to Advanced", "Change: When nothing is active you see a grey controller with \"?\"", "Fix: The Top photo in the app no longer carries your Discord ID"],
+  },
   {
     version: "2.0.8",
     date: "2026-12-29T01:30:00Z",
@@ -278,8 +285,14 @@ async function route(request, env, ctx) {
     return new Response(PAGE, { headers: { "content-type": "text/html; charset=utf-8", "cache-control": "max-age=300" } });
   }
   if (pathname === "/api/top3") return json({ top: await top3(env).catch(() => []) });
+  const inv = /^\/invitar\/([a-z0-9]{1,20})(\/descargar)?$/.exec(pathname);
+  if (inv) return inv[2] ? (DESCARGAS_ACTIVAS ? inviteDownload(env, inv[1], DOWNLOAD) : Response.redirect(new URL("/", request.url).toString(), 302)) : invitePage(request, env, inv[1]);
+  const amigo = /^\/amigo\/([A-Za-z0-9]{4})-?([A-Za-z0-9]{4})$/.exec(pathname);
+  if (amigo) return friendPage(request, (amigo[1] + amigo[2]).toUpperCase());
   const u = /^\/u\/([a-z0-9-]{1,32})$/.exec(pathname);
   if (u) return profilePage(request, env, u[1]);
+  const tarjeta = /^\/u\/([a-z0-9-]{1,32})\/card\.png$/.exec(pathname);
+  if (tarjeta) return profileCard(env, tarjeta[1]);
   const foto = /^\/u\/([a-z0-9-]{1,32})\/foto$/.exec(pathname);
   if (foto) return profilePhoto(env, foto[1], new URL(request.url).searchParams.get("s"));
   if (env.ASSETS) return env.ASSETS.fetch(request);

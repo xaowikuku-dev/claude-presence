@@ -4,7 +4,9 @@
  */
 import { periodOf } from "../../contador/src/rank.js";
 import { look, flame, flameFor } from "./fondo.js";
-import { BADGES, LEVELS, medal } from "../../contador/src/badges.js";
+import { cardSvg } from "./card.js";
+import { toPng } from "./card-png.js";
+import { BADGES, LEVELS, medal, gameMedal, gameLevel, needText, gameIcon, GAME_STEPS } from "../../contador/src/badges.js";
 import { earned, readExtra } from "../../contador/src/awards.js";
 
 const day = (offset = 0) => new Date(Date.now() - 5 * 3600e3 + offset * 86400e3).toISOString().slice(0, 10);   // hora de Perú
@@ -27,6 +29,30 @@ export async function profilePhoto(env, slug, size) {
   return new Response(r.body, { headers: { "content-type": "image/png", "cache-control": "public, max-age=600", "x-content-type-options": "nosniff" } });
 }
 
+/** Imagen de la tarjeta (og:image). Lo oculto en el perfil tampoco sale aquí. */
+export async function profileCard(env, slug) {
+  const p = await env.DB.prepare(PROFILE_SQL).bind(slug).first();
+  if (!p) return new Response("", { status: 404, headers: { "cache-control": "no-store" } });
+  const d = await profileData(env, p);
+  let avatar = "";
+  if (p.photo && !p.anon && CDN.test(p.avatar || "")) {
+    const r = await fetch(p.avatar.split("?")[0] + "?size=256", { cf: { cacheTtl: 3600 } });
+    if (r.ok) {
+      const u8 = new Uint8Array(await r.arrayBuffer());
+      let bin = "";
+      for (let i = 0; i < u8.length; i += 0x8000) bin += String.fromCharCode(...u8.subarray(i, i + 0x8000));
+      avatar = "data:image/png;base64," + btoa(bin);
+    }
+  }
+  const show = (d.extra.show || []).filter((id) => d.got[id]);
+  const ids = show.length ? show : Object.keys(d.got).sort((a, b) => d.got[b].lvl - d.got[a].lvl);
+  const svg = cardSvg({
+    name: d.name, avatar, rank: p.rank ? d.week.rank : null, streak: p.ps ? d.streak : null, minutes: p.rank ? d.all.minutes : null,
+    flame: d.look.id, accent: d.look.accent, badges: p.badges ? ids.slice(0, 6).map((id) => ({ id, lvl: d.got[id].lvl })) : [],
+  });
+  return new Response(await toPng(svg), { headers: { "content-type": "image/png", "cache-control": "public, max-age=600" } });
+}
+
 export async function top3(env) {
   const from = periodOf("week", day()).from;
   const r = await env.DB.prepare(
@@ -45,29 +71,47 @@ export async function top3(env) {
 const TXT = {
   es: { rank: "Puesto {n} de la semana en Top Minutos", noRank: "Usa FreePresence", streak: "Racha de presencia", days: "días", day1: "día", week: "Semana", month: "Mes", total: "Total", badges: "Insignias",
     all: "Ver las {n}", best: "Mejor: {n} días", since: "Desde 2026",
-    get: "Consigue FreePresence", gone: "Este perfil no está disponible", dl: ["L", "M", "X", "J", "V", "S", "D"], embed: "Puesto {n} de la semana", embedS: "Racha de {n} días" },
+    get: "Consigue FreePresence", gone: "Este perfil no está disponible", games: "Insignias de juegos", most: "Más jugados", won: "Ganada el {d}", close: "Cerrar", dl: ["L", "M", "X", "J", "V", "S", "D"], embed: "Puesto {n} de la semana", embedS: "Racha de {n} días" },
   en: { rank: "#{n} this week in Top Minutes", noRank: "Uses FreePresence", streak: "Presence streak", days: "days", day1: "day", week: "Week", month: "Month", total: "Total", badges: "Badges",
     all: "See all {n}", best: "Best: {n} days", since: "Since 2026",
-    get: "Get FreePresence", gone: "This profile is not available", dl: ["M", "T", "W", "T", "F", "S", "S"], embed: "#{n} this week", embedS: "{n}-day streak" },
+    get: "Get FreePresence", gone: "This profile is not available", games: "Game badges", most: "Most played", won: "Earned on {d}", close: "Close", dl: ["M", "T", "W", "T", "F", "S", "S"], embed: "#{n} this week", embedS: "{n}-day streak" },
 };
 
-const BADGE_CSS = `.bh{display:flex;align-items:baseline;justify-content:space-between}.bg3{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}.bd{text-align:center;padding:12px 8px}.bd svg{display:block;margin:0 auto 4px;height:54px}.bd b{display:block;font-size:14px}details summary{cursor:pointer;text-align:right;color:#b4b7c6;font-size:13px;margin:8px 0;list-style:none}@media(max-width:420px){.bg3{grid-template-columns:repeat(2,1fr)}}`;
+const BADGE_CSS = `.bh{display:flex;align-items:baseline;justify-content:space-between}.bg3{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}.bd{text-align:center;padding:12px 8px;font:inherit;color:inherit;cursor:pointer;width:100%}.bd small{display:block}dialog{margin:auto;background:#222226;color:#ececef;border:1px solid #3a3a40;border-radius:16px;padding:22px;max-width:300px;width:calc(100% - 40px);text-align:center}dialog::backdrop{background:#0009}dialog svg{height:84px;display:block;margin:0 auto 8px}dialog b{display:block;font-size:18px}dialog p{margin:8px 0;color:#b4b7c6}dialog button{margin-top:8px;background:none;border:1px solid #3a3a40;border-radius:10px;padding:5px 14px;color:inherit;cursor:pointer}.mj{display:flex;align-items:center;gap:10px;min-width:0}.mj img,.mj i{width:40px;height:40px;border-radius:9px;background:#33333a;display:grid;place-items:center;font-style:normal;font-weight:800}.mj b{display:block;font-size:14px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.mj span{min-width:0}.bd svg{display:block;margin:0 auto 4px;height:54px}.bd b{display:block;font-size:14px}details summary{cursor:pointer;text-align:right;color:#b4b7c6;font-size:13px;margin:8px 0;list-style:none}@media(max-width:420px){.bg3{grid-template-columns:repeat(2,1fr)}}`;
+
+/** Tarjeta de una insignia: al pulsarla se abre el detalle (qué es, qué hace falta y cuándo se ganó). */
+const badgeCard = (icon, name, sub, need, when) =>
+  `<button type="button" class="card bd" data-d="${esc(need)}" data-w="${esc(when)}">${icon}<b>${esc(name)}</b><small>${esc(sub)}</small></button>`;
+
+const DIALOG = (t) => `<dialog id="bdD"><div id="bdI"></div><b id="bdN"></b><small id="bdS"></small><p id="bdQ"></p><small id="bdW"></small><br><button type="button">${t.close}</button></dialog>
+<script>(()=>{const d=document.getElementById("bdD"),q=(i)=>document.getElementById(i);document.addEventListener("click",(e)=>{const c=e.target.closest(".bd");if(!c)return;q("bdI").innerHTML=c.querySelector("svg").outerHTML;q("bdN").textContent=c.querySelector("b").textContent;q("bdS").textContent=c.querySelector("small").textContent;q("bdQ").textContent=c.dataset.d;q("bdW").textContent=c.dataset.w;d.showModal()});d.addEventListener("click",(e)=>{if(e.target===d||e.target.tagName==="BUTTON")d.close()})})();</script>`;
 
 /** Insignias ganadas: hasta 6 (las elegidas en la app, o las de más nivel) y «Ver todas». */
 function badges(got, show, lang, t, record) {
   const have = BADGES.filter((b) => got[b.id]);
   if (!have.length) return "";
   const card = (b) => {
-    const lvl = got[b.id].lvl, streakDays = b.steps[lvl - 1];
-    const icon = b.id === "streak" ? flame(flameFor(streakDays), "bs" + lvl).replace("<svg ", '<svg width="40" height="54" ') : medal(b, lvl, 54);
-    const sub = b.id === "streak" ? t.best.replace("{n}", Math.max(record, streakDays)) : b.id === "founder" ? t.since : b.steps.length > 1 ? LEVELS[lang][lvl - 1] : "";
-    return `<div class="card bd">${icon}<b>${b[lang]}</b><small>${sub}</small></div>`;
+    const lvl = got[b.id].lvl, step = b.steps[lvl - 1];
+    const icon = b.id === "streak" ? flame(flameFor(step), "bs" + lvl).replace("<svg ", '<svg width="40" height="54" ') : medal(b, lvl, 54);
+    const sub = b.id === "streak" ? t.best.replace("{n}", Math.max(record, step)) : b.id === "founder" ? t.since : b.steps.length > 1 ? LEVELS[lang][lvl - 1] : "";
+    const when = got[b.id].ts ? t.won.replace("{d}", new Date((got[b.id].ts - 5 * 3600) * 1000).toLocaleDateString(lang === "en" ? "en-US" : "es-PE", { day: "numeric", month: "long", year: "numeric", timeZone: "UTC" })) : "";
+    return badgeCard(icon, b[lang], sub, needText(b.id, lang, step), when);
   };
   const chosen = (Array.isArray(show) ? show : []).map((id) => have.find((b) => b.id === id)).filter(Boolean);
   const top = chosen.length ? chosen : [...have].sort((a, b) => got[b.id].lvl - got[a.id].lvl).slice(0, 6);
   const rest = have.filter((b) => !top.includes(b));
   return `<h2>${t.badges}</h2><div class="bg3">${top.map(card).join("")}</div>` +
     (rest.length ? `<details><summary>${t.all.replace("{n}", have.length)}</summary><div class="bg3">${rest.map(card).join("")}</div></details>` : "");
+}
+
+/** Insignias por juego y más jugados (solo si lo activó en la app). */
+function gamesBlock(list, lang, t) {
+  const games = (Array.isArray(list) ? list : []).filter((g) => g?.n && g.h > 0).sort((a, b) => b.h - a.h);
+  if (!games.length) return "";
+  const won = games.filter((g) => gameLevel(g.h)).slice(0, 6);
+  const cards = won.map((g) => badgeCard(gameMedal(g.h, esc(gameIcon(g.i)), 54), g.n, `${LEVELS[lang][gameLevel(g.h) - 1]} · ${g.h} h`, needText("game", lang, GAME_STEPS[gameLevel(g.h) - 1]), "")).join("");
+  const most = games.slice(0, 3).map((g) => `<div class="mj">${gameIcon(g.i) ? `<img src="${esc(g.i)}" alt="">` : `<i>${esc(g.n.charAt(0).toUpperCase())}</i>`}<span><b>${esc(g.n)}</b><small>${g.h} h</small></span></div>`).join("");
+  return (won.length ? `<h2>${t.games}</h2><div class="bg3">${cards}</div>` : "") + `<h2>${t.most}</h2><div class="card bg3">${most}</div>`;
 }
 
 /** Puesto y minutos propios en un periodo (from null = total). */
@@ -96,9 +140,25 @@ const LOOK_CSS = `#bg{position:fixed;inset:0;z-index:0}.w{position:relative;z-in
 .av{box-shadow:0 0 0 4px #10131f,0 0 0 7px var(--acc),0 0 34px color-mix(in srgb,var(--fg) 55%,transparent)}.str{padding:14px 22px}.wk svg{width:19px;height:25px;display:block;margin:0 auto 2px}.wk .o{opacity:.25;filter:grayscale(1);display:block}
 @media(prefers-reduced-motion:reduce){*,*:before,*:after{animation:none!important}}`;
 
-const html = (lang, title, head, body, status = 200, back = "") =>
+export const html = (lang, title, head, body, status = 200, back = "") =>
   new Response(`<!DOCTYPE html><html lang="${lang}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${esc(title)}</title><link rel="icon" href="/img/icono.png"><style>${CSS}</style>${head}</head><body>${back}<div class="w">${body}</div></body></html>`,
     { status, headers: { "content-type": "text/html; charset=utf-8", "cache-control": "max-age=120" } });
+
+const PROFILE_SQL =
+  "SELECT u.uid AS uid, u.name AS name, u.avatar AS avatar, u.anon AS anon, u.streak AS streak, u.streak_day AS sd, p.photo AS photo, p.rank AS rank, p.streak AS ps, p.badges AS badges, p.extra AS extra, p.owner AS owner " +
+  "FROM profiles p JOIN rank_users u ON u.uid = p.owner WHERE p.slug = ? AND p.pub = 1 AND u.active = 1";
+
+/** Lo que usan la página y la tarjeta. */
+async function profileData(env, p) {
+  const today = day(), week = periodOf("week", today).from;
+  const [w, m, all] = await Promise.all([place(env, p.uid, week), place(env, p.uid, periodOf("month", today).from), place(env, p.uid, null)]);
+  const extra = readExtra(p.extra), got = await earned(env, p.owner);
+  if (!p.ps) delete got.streak;   // racha oculta: ni la insignia ni una llama que la delate
+  const best = got.streak ? [1, 3, 7, 14, 30, 60, 100, 200, 365][got.streak.lvl - 1] : 0;
+  const streak = p.ps ? shown(p) : 0, L = look(streak, p.ps ? extra.look?.flame : undefined, best);
+  const name = p.anon ? "Anónimo" : p.name || "Usuario";
+  return { today, weekFrom: week, week: w, month: m, all, extra, got, streak, look: L, name };
+}
 
 export async function profilePage(request, env, slug) {
   const url = new URL(request.url);
@@ -106,18 +166,9 @@ export async function profilePage(request, env, slug) {
   const t = TXT[lang === "en" ? "en" : "es"], other = lang === "en" ? "es" : "en";
   const header = `<header><img src="/img/icono.png" alt="">FreePresence<a class="l" href="?l=${other}">${other.toUpperCase()}</a></header>`;
   const foot = `<div class="foot"><a class="btn" href="/">${t.get}</a></div>`;
-  const p = await env.DB.prepare(
-    "SELECT u.uid AS uid, u.name AS name, u.avatar AS avatar, u.anon AS anon, u.streak AS streak, u.streak_day AS sd, p.photo AS photo, p.rank AS rank, p.streak AS ps, p.badges AS badges, p.extra AS extra, p.owner AS owner " +
-    "FROM profiles p JOIN rank_users u ON u.uid = p.owner WHERE p.slug = ? AND p.pub = 1 AND u.active = 1"
-  ).bind(slug).first();
+  const p = await env.DB.prepare(PROFILE_SQL).bind(slug).first();
   if (!p) return html(lang, "FreePresence", "", `${header}<div class="me"><h1>${t.gone}</h1></div>${foot}`, 404);
-  const today = day(), week = periodOf("week", today).from;
-  const [w, m, all] = await Promise.all([place(env, p.uid, week), place(env, p.uid, periodOf("month", today).from), place(env, p.uid, null)]);
-  const extra = readExtra(p.extra), got = await earned(env, p.owner);
-  if (!p.ps) delete got.streak;   // racha oculta: ni la insignia ni una llama que la delate
-  const best = got.streak ? [1, 3, 7, 14, 30, 60, 100, 200, 365][got.streak.lvl - 1] : 0;
-  const streak = p.ps ? shown(p) : 0, L = look(streak, p.ps ? extra.look?.flame : undefined, best), c1 = L.accent;
-  const name = p.anon ? "Anónimo" : p.name || "Usuario";
+  const { weekFrom: week, week: w, month: m, all, extra, got, streak, look: L, name } = await profileData(env, p), c1 = L.accent;
   const avatar = p.photo && !p.anon && CDN.test(p.avatar || "") ? url.origin + fotoUrl(slug, 256) : "";
   const line = p.rank && w.rank ? t.rank.replace("{n}", w.rank) : t.noRank;
   const num = (n) => Number(n).toLocaleString(lang === "en" ? "en-US" : "es-PE");
@@ -135,7 +186,8 @@ export async function profilePage(request, env, slug) {
     const rec = await env.DB.prepare("SELECT best FROM ustats WHERE owner = ?").bind(p.owner).first();
     body += badges(got, extra.show, lang === "en" ? "en" : "es", t, Math.max(rec?.best || 0, p.streak || 0));
   }
+  body += gamesBlock(extra.top, lang === "en" ? "en" : "es", t) + DIALOG(t);
   const desc = [p.rank && w.rank ? t.embed.replace("{n}", w.rank) : "", streak ? t.embedS.replace("{n}", streak) : ""].filter(Boolean).join(" · ") || t.noRank;
-  const head = `<meta name="theme-color" content="${c1}"><meta property="og:site_name" content="FreePresence"><meta property="og:title" content="${esc(name)}"><meta property="og:description" content="${esc(desc)}"><meta property="og:image" content="${esc(avatar || url.origin + "/img/icono.png")}"><style>${L.css}${LOOK_CSS}${BADGE_CSS}</style>`;
+  const head = `<meta name="theme-color" content="${c1}"><meta property="og:site_name" content="FreePresence"><meta property="og:title" content="${esc(name)}"><meta property="og:description" content="${esc(desc)}"><meta property="og:image" content="${esc(`${url.origin}/u/${slug}/card.png?v=${streak}-${all.minutes >> 9}`)}"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630"><meta name="twitter:card" content="summary_large_image"><style>${L.css}${LOOK_CSS}${BADGE_CSS}</style>`;
   return html(lang, `${name} · FreePresence`, head, body + foot, 200, L.back);
 }

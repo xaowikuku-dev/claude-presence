@@ -24,11 +24,12 @@ export async function settle(env, owner) {
   const inst = await one("SELECT first_day FROM installs WHERE uid = ?", owner);
   const ny = await one("SELECT n FROM rank_days WHERE uid = ? AND day = '2027-01-01'", owner);
   const pcs = (await one("SELECT COUNT(*) AS c FROM pcs WHERE owner = ? AND active = 1", owner)).c || 0;
+  const inv = (await one("SELECT COUNT(*) AS c FROM invites WHERE inviter = ?1 OR invitee = ?1", owner)).c || 0;
   const extra = readExtra((await one("SELECT extra FROM profiles WHERE owner = ?", owner)).extra);
   const since = [u.joined, inst.first_day].filter(Boolean).sort()[0] || "9999";
   const nums = {
     minutes, days, best: Math.max(s.best || 0, u.streak || 0), podium: w.podium || 0, champ: w.champ || 0,
-    first: minutes > 0 ? 1 : 0, founder: minutes > 0 && since < "2027" ? 1 : 0, ny2027: ny.n > 0 ? 1 : 0, pcs: pcs >= 2 ? 1 : 0,
+    first: minutes > 0 ? 1 : 0, founder: minutes > 0 && since < "2027" ? 1 : 0, ny2027: ny.n > 0 ? 1 : 0, pcs: pcs >= 2 ? 1 : 0, ambassador: inv ? 1 : 0,
     ...Object.fromEntries(Object.entries(extra.app || {}).map(([k, v]) => [k, Number(v)])),
   };
   const stm = [];

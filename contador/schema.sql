@@ -115,3 +115,12 @@ CREATE TABLE IF NOT EXISTS ustats (owner TEXT PRIMARY KEY, days INTEGER NOT NULL
 CREATE TABLE IF NOT EXISTS awards (owner TEXT NOT NULL, id TEXT NOT NULL, lvl INTEGER NOT NULL, ts INTEGER NOT NULL, PRIMARY KEY (owner, id, lvl));
 -- top 3 de cada semana terminada; la fila uid='' marca la semana como cerrada
 CREATE TABLE IF NOT EXISTS weeks (week TEXT NOT NULL, uid TEXT NOT NULL, pos INTEGER NOT NULL, PRIMARY KEY (week, uid));
+
+-- ---------- Amigos (2.0.9). Solo quién es amigo de quién; lo que se hace ahora y los chats viven en memoria (hub.js) ----------
+CREATE TABLE IF NOT EXISTS friends_me (owner TEXT PRIMARY KEY, fid TEXT NOT NULL UNIQUE, code TEXT NOT NULL UNIQUE, share INTEGER NOT NULL DEFAULT 0, sg INTEGER NOT NULL DEFAULT 1, sm INTEGER NOT NULL DEFAULT 1, st INTEGER NOT NULL DEFAULT 1);
+CREATE TABLE IF NOT EXISTS friends (owner TEXT NOT NULL, other TEXT NOT NULL, state TEXT NOT NULL, muted INTEGER NOT NULL DEFAULT 0, PRIMARY KEY (owner, other));
+
+-- ---------- Invitar y ganar (2.0.9) ----------
+CREATE TABLE IF NOT EXISTS invite_codes (owner TEXT PRIMARY KEY, code TEXT NOT NULL UNIQUE);
+-- invitee = cuenta que entró (una sola vez por cuenta de Discord: did)
+CREATE TABLE IF NOT EXISTS invites (did TEXT PRIMARY KEY, invitee TEXT NOT NULL, inviter TEXT NOT NULL, ts INTEGER NOT NULL);

@@ -10,6 +10,9 @@
  * y una huella de la IP mezclada con una sal que cambia cada dia (no se puede volver a la IP).
  */
 import { dailyAwards } from "./awards.js";
+import { friendsRoute } from "./friends.js";
+import { inviteRoute } from "./invite.js";
+export { Hub } from "./hub.js";
 import { rankAdd, rankCleanup, rankExamples, rankRoute } from "./rank.js";
 
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/;
@@ -153,6 +156,8 @@ export default {
     try {
       const r = await rankRoute(request, env, new URL(request.url), (d) => dayOf(cfg(env), d));
       if (r) return r;
+      if (pathname === "/friends" && request.method === "POST") return await friendsRoute(request, env, new URL(request.url));
+      if (pathname === "/invite" && request.method === "POST") return await inviteRoute(request, env, new URL(request.url));
       if (pathname === "/hours" && request.method === "POST") return await hours(request, env);
       if (pathname === "/count" && request.method === "GET") {
         const id = String(new URL(request.url).searchParams.get("id") || "").toLowerCase();

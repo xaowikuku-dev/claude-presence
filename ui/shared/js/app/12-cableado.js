@@ -1,4 +1,4 @@
-function wire(){wireGames();ntfWire();nyWire();newsWire();accWire();bdWire();
+function wire(){wireGames();ntfWire();nyWire();newsWire();accWire();bdWire();socWire();
   $$("#nav button").forEach(b=>b.onclick=()=>{closeNews();go(b.dataset.v);if(b.dataset.v==="adv")loadAccount()});
   $$("[data-k]").forEach(e=>e.addEventListener(e.type==="checkbox"||e.tagName==="SELECT"?"change":"input",onEdit));
   $("#btnSettings").onclick=()=>drawer(true);$("#btnCloseDrawer").onclick=()=>drawer(false);$("#scrim").onclick=()=>drawer(false);

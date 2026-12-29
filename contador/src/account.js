@@ -7,7 +7,10 @@
  *   GET  /profile?id=                        -> {linked, pub, slug, photo, rank, streak, badges, home}
  *   POST /profile            {id, ...campos}  -> cambia lo que se ve
  */
-import { dropExtra, saveExtra, settle, earned } from "./awards.js";
+import { dropExtra, saveExtra, settle, earned, readExtra } from "./awards.js";
+import { nowFor } from "./friends.js";
+import { avatarUrl } from "./avatar.js";
+import { periodOf } from "./rank.js";
 
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/;
 const FLAGS = ["pub", "photo", "rank", "streak", "badges", "home"];
@@ -85,6 +88,10 @@ export async function deleteAccount(env, uid, w) {
       stm.push(env.DB.prepare("DELETE FROM ustats WHERE owner = ?").bind(id));
       stm.push(env.DB.prepare("DELETE FROM awards WHERE owner = ?").bind(id));
       stm.push(env.DB.prepare("DELETE FROM weeks WHERE uid = ?").bind(id));
+      stm.push(env.DB.prepare("DELETE FROM friends_me WHERE owner = ?").bind(id));
+      stm.push(env.DB.prepare("DELETE FROM friends WHERE owner = ?1 OR other = ?1").bind(id));
+      stm.push(env.DB.prepare("DELETE FROM invite_codes WHERE owner = ?").bind(id));
+      stm.push(env.DB.prepare("DELETE FROM invites WHERE invitee = ?1 OR inviter = ?1").bind(id));
     }
   }
   await env.DB.batch(stm);
@@ -120,6 +127,33 @@ async function lastWeek(env, uid) {
   if (i < 0) return json({ rank: null });
   const before = await week(day(-14), day(-8)), j = before.findIndex((r) => r.uid === owner);
   return json({ rank: i + 1, prevRank: j < 0 ? null : j + 1, toFirst: i ? last[0].m - last[i].m : 0 });
+}
+
+/** El perfil de alguien dentro de la app (por su enlace público). Respeta los mismos interruptores que la web. */
+async function view(env, viewerId, slug, origin) {
+  const p = await env.DB.prepare(
+    "SELECT u.uid AS uid, u.name AS name, u.avatar AS avatar, u.anon AS anon, u.streak AS streak, u.streak_day AS sd, p.photo AS photo, p.rank AS rank, p.streak AS ps, p.badges AS badges, p.extra AS extra, p.owner AS owner " +
+    "FROM profiles p JOIN rank_users u ON u.uid = p.owner WHERE p.slug = ? AND p.pub = 1 AND u.active = 1").bind(slug).first();
+  if (!p || p.anon) return json({ ok: false });
+  const today = new Date(Date.now() - 5 * 3600e3).toISOString().slice(0, 10);
+  const place = async (from) => {
+    const q = (sql, ...a) => env.DB.prepare(sql).bind(...a).first();
+    const m = from === null ? (await q("SELECT n AS m FROM rank_total WHERE uid = ?", p.uid))?.m || 0 : (await q("SELECT COALESCE(SUM(n), 0) AS m FROM rank_days WHERE uid = ? AND day >= ?", p.uid, from))?.m || 0;
+    if (!m) return { rank: null, minutes: 0 };
+    const up = from === null ? await q("SELECT COUNT(*) AS c FROM rank_total t JOIN rank_users u ON u.uid = t.uid WHERE u.active = 1 AND t.n > ?", m)
+      : await q("SELECT COUNT(*) AS c FROM (SELECT SUM(d.n) AS m FROM rank_days d JOIN rank_users u ON u.uid = d.uid WHERE u.active = 1 AND d.day >= ? GROUP BY d.uid HAVING m > ?)", from, m);
+    return { rank: (up?.c || 0) + 1, minutes: m };
+  };
+  const extra = readExtra(p.extra), got = p.badges ? await earned(env, p.owner) : {};
+  if (!p.ps) delete got.streak;
+  const viewer = UUID_RE.test(viewerId) ? (await who(env, viewerId)).owner : "";
+  return json({
+    ok: true, name: p.name || "Usuario", avatar: p.photo ? await avatarUrl(env, origin, p.avatar) : "",
+    streak: p.ps && p.sd && p.sd >= new Date(Date.now() - 29 * 3600e3).toISOString().slice(0, 10) ? p.streak : p.ps ? 0 : null,
+    flame: p.ps ? extra.look?.flame || "" : "",
+    places: p.rank ? { week: await place(periodOf("week", today).from), month: await place(periodOf("month", today).from), total: await place(null) } : null,
+    badges: got, show: extra.show || [], games: extra.top || [], now: viewer ? await nowFor(env, viewer, p.owner) : null,
+  });
 }
 
 const slugOf = (name) => String(name || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "").slice(0, 24) || "usuario";
@@ -158,6 +192,7 @@ export async function accountRoute(request, env, url) {
   if (!UUID_RE.test(id)) return json({ error: "bad id" }, 400);
   if (p === "/account" && !post) return await account(env, id);
   if (p === "/account/week" && !post) return await lastWeek(env, id);
+  if (p === "/profile/view" && !post) return await view(env, id, String(url.searchParams.get("slug") || "").slice(0, 32), url.origin);
   if (p === "/profile") return await profile(env, id, post ? b : null);
   if (p === "/profile/extra" && post) {
     const w = await who(env, id);

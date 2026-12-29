@@ -157,7 +157,7 @@ fn call(app: &AppHandle, st: &Shared, name: &str, args: &Value) -> Result<Value,
                 set_autostart(app, a);
             }
             svc.refresh();
-            if ["profileApp", "flameColor", "flameEffect"].iter().any(|k| patch.get(*k).is_some()) {
+            if ["profileApp", "profileGames", "flameColor", "flameEffect"].iter().any(|k| patch.get(*k).is_some()) {
                 sync_badges_later(st);
             }
             json!({"config": cfg})
@@ -206,7 +206,13 @@ fn call(app: &AppHandle, st: &Shared, name: &str, args: &Value) -> Result<Value,
         "get_badges" => {
             refresh_badges(st, &mut svc);
             let games = game_seconds(&svc);
-            svc.badges.as_ref().map(|b| b.view(&games)).unwrap_or(Value::Null)
+            let mut view = svc.badges.as_ref().map(|b| b.view(&games)).unwrap_or(Value::Null);
+            if view.is_object() {
+                let hidden = svc.cfg.get("gamePrivacy").cloned().unwrap_or(json!({}));
+                let dir = svc.stats.icons_dir().cloned();
+                view["games"] = Value::Array(svc.stats.top_games(&hidden, 8).into_iter().map(|g| json!({"name": g.0, "hours": g.1, "icon": if g.3.is_empty() { g.2 } else { data_url(dir.as_deref(), &g.3) }})).collect());
+            }
+            view
         }
         "badge_show" => {
             let ids = arg(args, 0).as_array().map(|a| a.iter().filter_map(|x| x.as_str().map(String::from)).collect()).unwrap_or_default();
@@ -417,6 +423,48 @@ fn call(app: &AppHandle, st: &Shared, name: &str, args: &Value) -> Result<Value,
             }
             r.unwrap_or(Value::Null)
         }
+        // ---------- Amigos, chat temporal, perfiles dentro de la app e invitaciones ----------
+        "friends" => {
+            let (op, extra) = (arg(args, 0).as_str().unwrap_or("").to_string(), arg(args, 1).clone());
+            let id = st.counter.lock().unwrap().anon_id(&mut svc.cfg);
+            let beat = (op == "sync").then(|| friends_beat(&svc));
+            drop(svc);
+            let mut body = if extra.is_object() { extra } else { json!({}) };
+            if let (Some(b), Some(o)) = (beat, body.as_object_mut()) {
+                o.extend(b.as_object().cloned().unwrap_or_default());
+            }
+            body["id"] = json!(id);
+            body["op"] = json!(op);
+            let r = Counter::new(VERSION, None).rank_call("/friends", Some(body)).unwrap_or(Value::Null);
+            // con amigos o compartiendo, la app sigue avisando que está conectada aunque se cierre la ventana
+            if r["friends"].is_array() {
+                let on = r["share"] == true || r["friends"].as_array().is_some_and(|a| !a.is_empty());
+                let mut svc = st.svc.lock().map_err(|_| "servicio ocupado".to_string())?;
+                if svc.cfg.get("friendsOn").and_then(|v| v.as_bool()).unwrap_or(false) != on {
+                    svc.cfg.update(&json!({"friendsOn": on}));
+                }
+            }
+            r
+        }
+        "profile_view" => {
+            let slug: String = arg(args, 0).as_str().unwrap_or("").chars().filter(|c| c.is_ascii_alphanumeric() || *c == '-').take(32).collect();
+            let id = st.counter.lock().unwrap().anon_id(&mut svc.cfg);
+            drop(svc);
+            Counter::new(VERSION, None).rank_call(&format!("/profile/view?id={id}&slug={slug}"), None).unwrap_or(Value::Null)
+        }
+        "invite" => {
+            let (op, code) = (arg(args, 0).as_str().unwrap_or("").to_string(), arg(args, 1).as_str().unwrap_or("").to_string());
+            let id = st.counter.lock().unwrap().anon_id(&mut svc.cfg);
+            drop(svc);
+            let r = Counter::new(VERSION, None).rank_call("/invite", Some(json!({"id": id, "op": op, "code": code}))).unwrap_or(Value::Null);
+            if op == "use" && r["ok"] == true {
+                let _ = std::fs::remove_file(invite_file());
+                sync_badges_later(st);
+            }
+            r
+        }
+        // el código que venía en el nombre del instalador (lo anota el instalador)
+        "invite_pending" => json!(std::fs::read_to_string(invite_file()).map(|t| t.trim().chars().filter(|c| c.is_ascii_alphanumeric()).take(20).collect::<String>()).unwrap_or_default()),
         "sync_games" => {
             drop(svc);
             sync_games(st);
@@ -680,6 +728,61 @@ fn check_week(st: &Shared) {
     }
 }
 
+fn invite_file() -> std::path::PathBuf {
+    fp_core::config::data_dir().join("invite.txt")
+}
+
+/// Lo que se cuenta a los amigos: solo lo que se está mostrando (lo oculto en «Conexiones» no sale). El servidor
+/// además respeta los interruptores de «Lo que ven tus amigos».
+fn friends_beat(s: &Service) -> Value {
+    let shown = |k: &str| s.rt.get("layersShown").and_then(|v| v.as_array()).is_some_and(|a| a.iter().any(|x| x == k));
+    let game = s.rt.get("game").filter(|g| shown("game") && g.is_object() && g["anon"] != true);
+    let music = s.rt.get("music").filter(|m| shown("music") && m.is_object());
+    let song = music.map(|m| [m["title"].as_str(), m["artist"].as_str()].into_iter().flatten().filter(|x| !x.is_empty()).collect::<Vec<_>>().join(" - "));
+    json!({"bg": s.cfg.get("flameColor").cloned().unwrap_or(json!("classic")), "now": {
+        "game": game.map(|g| g["name"].clone()), "icon": game.map(|g| g["icon"].clone()), "since": game.map(|g| g["start"].clone()), "song": song}})
+}
+
+/// Cada minuto mientras haya amigos: sigue conectada, y avisa de solicitudes y mensajes nuevos.
+fn friends_tick(st: &Shared, seen: &mut std::collections::HashMap<String, i64>) {
+    let (id, mut body) = {
+        let Ok(mut s) = st.svc.lock() else { return };
+        let on = |k: &str| s.cfg.get(k).and_then(|v| v.as_bool()).unwrap_or(false);
+        if !on("friendsOn") || !on("rankJoined") {
+            return;
+        }
+        let body = friends_beat(&s);
+        (Counter::new(VERSION, None).anon_id(&mut s.cfg), body)
+    };
+    body["id"] = json!(id);
+    body["op"] = json!("sync");
+    let Some(r) = Counter::new(VERSION, None).rank_call("/friends", Some(body)) else { return };
+    let mut ev = st.events.lock().unwrap();
+    for f in r["friends"].as_array().into_iter().flatten() {
+        let (fid, n) = (f["fid"].as_str().unwrap_or("").to_string(), f["unread"].as_i64().unwrap_or(0));
+        if n > seen.get(&fid).copied().unwrap_or(0) && f["muted"] != true {
+            ev.push(json!({"kind": "chat", "fid": fid, "name": f["name"]}));
+        }
+        seen.insert(fid, n);
+    }
+}
+
+/// Al salir del todo: se avisa al servidor (borra el chat y te saca de «conectados»), sin demorar la salida.
+fn friends_bye(st: &Shared) {
+    let id = {
+        let Ok(mut s) = st.svc.lock() else { return };
+        if !s.cfg.get("friendsOn").and_then(|v| v.as_bool()).unwrap_or(false) {
+            return;
+        }
+        Counter::new(VERSION, None).anon_id(&mut s.cfg)
+    };
+    let (tx, rx) = std::sync::mpsc::channel();
+    std::thread::spawn(move || {
+        let _ = tx.send(Counter::new(VERSION, None).rank_call("/friends", Some(json!({"id": id, "op": "bye"}))));
+    });
+    let _ = rx.recv_timeout(Duration::from_millis(1500));
+}
+
 /// Envía los juegos con sus horas a tu cuenta (solo si lo activaste en «Tus PCs»).
 fn sync_games(st: &Shared) {
     let (id, games) = {
@@ -750,6 +853,7 @@ fn open_window(app: &AppHandle) {
 
 fn quit(app: &AppHandle, st: &Shared) {
     *st.quit.lock().unwrap() = true;
+    friends_bye(st);
     if let Ok(mut s) = st.svc.lock() {
         s.stop();
     }
@@ -832,8 +936,15 @@ fn sync_badges(st: &Shared) {
         if !joined {
             return;
         }
+        // nombres de juegos: solo con su propio interruptor (apagado de fábrica) y sin los ocultos en Conexiones
+        let top = if on("profileGames") {
+            let hidden = s.cfg.get("gamePrivacy").cloned().unwrap_or(json!({}));
+            Value::Array(s.stats.top_games(&hidden, 8).into_iter().map(|g| json!({"n": g.0, "h": g.1, "i": g.2})).collect())
+        } else {
+            Value::Null
+        };
         let extra = s.badges.as_ref().filter(|_| public).map(|b| {
-            json!({"v": 1, "look": {"flame": flame, "effect": effect}, "app": if app { b.numbers(&games) } else { Value::Null }, "show": b.show()})
+            json!({"v": 1, "look": {"flame": flame, "effect": effect}, "app": if app { b.numbers(&games) } else { Value::Null }, "top": top, "show": b.show()})
         });
         (Counter::new(VERSION, None).anon_id(&mut s.cfg), joined, extra)
     };
@@ -1057,6 +1168,16 @@ fn main() {
                     }
                 })
                 .build(app)?;
+            {
+                let fst = st.clone();
+                std::thread::Builder::new().name("freepresence-friends".into()).spawn(move || {
+                    let mut seen = std::collections::HashMap::new();
+                    loop {
+                        std::thread::sleep(Duration::from_secs(60));
+                        friends_tick(&fst, &mut seen);
+                    }
+                }).ok();
+            }
             std::thread::Builder::new().name("freepresence-service".into()).spawn(move || run_service(for_thread, need_refresh)).ok();
             // actualizaciones (al iniciar se instalan solas; después solo avisan) y Top Minutos
             {

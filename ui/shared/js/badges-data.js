@@ -21,8 +21,25 @@ const BADGES = [
   { id: "ny2027", key: "ny2027", steps: [1], icon: "spark", color: ["#ffe58a","#d99a14","#402a02"], es: "Año Nuevo 2027", en: "New Year 2027" },
   { id: "night", key: "night", app: true, steps: [1], icon: "moon", color: ["#cfc4ff","#5b4bd6","#150f3a"], es: "Nocturno", en: "Night owl" },
   { id: "duo", key: "duo", app: true, steps: [1], icon: "duo", color: ["#a9f5cf","#1fa866","#062b1a"], es: "Dúo", en: "Duo" },
+  { id: "ambassador", key: "ambassador", steps: [1], icon: "amb", color: ["#ffb9ad","#e2382c","#3f0a08"], es: "Embajador", en: "Ambassador" },
   { id: "pcs", key: "pcs", steps: [1], icon: "pcs", color: ["#ffc2dc","#e0387f","#3d0820"], es: "Dos mundos", en: "Two worlds" },
 ];
+/** Qué hay que hacer para ganarla. {n} = umbral del nivel. */
+const NEED = {
+  es: { streak: "{n} días seguidos", minutes: "{n} minutos en total", days: "{n} días usando FreePresence", podium: "{n} semanas en el top 3", champ: "{n} semanas en el puesto 1", gamer: "{n} horas jugadas en total", loyal: "{n} horas en un mismo juego", explorer: "{n} juegos distintos", music: "{n} canciones escuchadas", artists: "{n} artistas distintos",
+    first: "Activar tu presence por primera vez", founder: "Usar FreePresence desde 2026", ny2027: "Estar activo el 1 de enero de 2027", night: "Jugar entre las 3 y las 5 a. m.", duo: "Juego y música a la vez", ambassador: "Invitar a un amigo, o entrar con su enlace", pcs: "Conectar 2 PCs a tu cuenta", game: "{n} horas en este juego" },
+  en: { streak: "{n} days in a row", minutes: "{n} minutes in total", days: "{n} days using FreePresence", podium: "{n} weeks in the top 3", champ: "{n} weeks in first place", gamer: "{n} hours played in total", loyal: "{n} hours in one game", explorer: "{n} different games", music: "{n} songs listened to", artists: "{n} different artists",
+    first: "Turn on your presence for the first time", founder: "Using FreePresence since 2026", ny2027: "Be active on January 1, 2027", night: "Play between 3 and 5 a.m.", duo: "Game and music at once", ambassador: "Invite a friend, or join with their link", pcs: "Connect 2 PCs to your account", game: "{n} hours in this game" },
+};
+const needText = (id, lang, n) => (NEED[lang] || NEED.es)[id].replace("{n}", Number(n || 0).toLocaleString(lang === "en" ? "en-US" : "es-PE"));
+
+/** Insignias por juego: mismos niveles para cualquier juego, por horas. */
+const GAME_STEPS = [10, 50, 100, 250, 500];
+const gameLevel = (hours) => levelOf({ steps: GAME_STEPS }, hours);
+/* Solo logos de aplicaciones de Discord (no de personas), de Steam o de la página: nada con ID de usuario. */
+const ICON_RE = /^https:\/\/(cdn\.discordapp\.com\/app-icons\/\d+\/[a-z0-9_]+\.(png|jpg|webp)(\?size=\d+)?|[a-z0-9.-]*steamstatic\.com\/[\w\/.?=-]+|claude-presence\.willig\.workers\.dev\/img\/[\w.-]+)$/i;
+const gameIcon = (u) => (ICON_RE.test(u || "") ? u : "");
+
 const APP_IDS = BADGES.filter((b) => b.app).map((b) => b.id);
 const levelOf = (b, n) => b.steps.filter((s) => Number(n || 0) >= s).length;   // 0 = sin ganar
 
@@ -41,15 +58,24 @@ const ICONS = {
   spark: '<path d="M12 3.500v5M12 15.500v5M3.500 12h5M15.500 12h5M6 6l3.500 3.500M14.500 14.500 18 18M18 6l-3.500 3.500M9.500 14.500 6 18"/>',
   moon: '<path d="M19 14.500A8 8 0 0 1 9.500 5a7.500 7.500 0 1 0 9.500 9.500z"/>',
   duo: '<rect x="3.500" y="8" width="9" height="8" rx="1"/><path d="M16 16V6.500l4.500-1V14"/><circle cx="14.500" cy="16" r="1.500"/><circle cx="19" cy="14" r="1.500"/>',
+  amb: '<circle cx="10" cy="8.500" r="3.500"/><path d="M4 19.500c0-3.500 2.700-5.500 6-5.500s6 2 6 5.500M18.500 8.500v5M16 11h5"/>',
   pcs: '<rect x="3.500" y="5" width="12" height="9" rx="1.500"/><path d="M7 18h4M9 14v4"/><rect x="15" y="11" width="6" height="9" rx="1.500"/>',
 };
 
 /** Medalla SVG (la estrella del logo, con más puntas en cada nivel). lvl 1..5; las especiales usan su color. */
-function medal(b, lvl, size = 58) {
+function medal(b, lvl, size = 58, img = "") {
   const i = Math.max(0, lvl - 1), [a, z, d] = b.color || METALS[i], n = b.color ? 10 : [6,8,10,12,16][i], u = `md-${b.id}-${i}`;
   let p = "";
   for (let k = 0; k <= n * 12; k++) { const t = (k / (n * 12)) * 2 * Math.PI, r = 43 + 4.2 * Math.cos(n * t); p += (k ? "L" : "M") + (50 + r * Math.sin(t)).toFixed(2) + " " + (50 - r * Math.cos(t)).toFixed(2); }
-  return `<svg width="${size}" height="${size}" viewBox="0 0 100 100" aria-hidden="true"><defs><linearGradient id="${u}" x1=".2" y1="0" x2=".8" y2="1"><stop stop-color="${a}"/><stop offset="1" stop-color="${z}"/></linearGradient></defs><path d="${p}z" fill="url(#${u})"/><circle cx="50" cy="50" r="34" fill="${d}" stroke="${a}" stroke-opacity=".55" stroke-width="1.5"/><g transform="translate(26 26) scale(2)" fill="none" stroke="${a}" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">${ICONS[b.icon] || ""}</g></svg>`;
+  return `<svg width="${size}" height="${size}" viewBox="0 0 100 100" aria-hidden="true"><defs><linearGradient id="${u}" x1=".2" y1="0" x2=".8" y2="1"><stop stop-color="${a}"/><stop offset="1" stop-color="${z}"/></linearGradient></defs><path d="${p}z" fill="url(#${u})"/><circle cx="50" cy="50" r="34" fill="${d}" stroke="${a}" stroke-opacity=".55" stroke-width="1.5"/>${img
+    ? `<clipPath id="${u}-c"><circle cx="50" cy="50" r="27"/></clipPath><image href="${img}" x="23" y="23" width="54" height="54" clip-path="url(#${u}-c)" preserveAspectRatio="xMidYMid slice"/>`
+    : `<g transform="translate(26 26) scale(2)" fill="none" stroke="${a}" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">${ICONS[b.icon] || ""}</g>`}</svg>`;
+}
+
+/** Medalla de un juego: el borde dice el nivel (gris si aún no llega a Bronce) y el centro lleva su logo. */
+function gameMedal(hours, img, size = 58) {
+  const l = gameLevel(hours);
+  return medal({ id: "game", icon: "pad", ...(l ? {} : { color: ["#6b6b73", "#3a3a40", "#222226"] }) }, l, size, img);
 }
 
 const LIMITS = { hours: 200000, topGame: 200000, games: 5000, songs: 10000000, artists: 100000 };
@@ -67,6 +93,10 @@ function cleanExtra(x) {
     for (const [k, max] of Object.entries(LIMITS)) out.app[k] = Math.max(0, Math.min(max, Math.floor(Number(x.app[k]) || 0)));
     for (const k of ["night", "duo"]) out.app[k] = x.app[k] === true;
   }
+  if (x.top === null) out.top = null;
+  else if (Array.isArray(x.top)) {
+    out.top = x.top.slice(0, 8).map((g) => ({ n: String(g?.n || "").replace(/[\u0000-\u001f<>]/g, "").trim().slice(0, 60), h: Math.max(0, Math.min(LIMITS.hours, Math.floor(Number(g?.h) || 0))), i: gameIcon(g?.i) })).filter((g) => g.n);
+  }
   if (Array.isArray(x.show)) out.show = [...new Set(x.show.filter((id) => BADGES.some((b) => b.id === id)))].slice(0, 6);
   return out;
 }
@@ -74,6 +104,7 @@ function cleanExtra(x) {
 /** Une lo guardado con lo nuevo. Con dos PCs no se suma: gana el número más alto. */
 function mergeExtra(old, neu) {
   const out = { ...(old || {}), ...neu, v: 1 };
+  if (neu.top === null) delete out.top;
   if (neu.app === null) delete out.app;
   else if (neu.app) {
     out.app = { ...neu.app };

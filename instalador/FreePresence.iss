@@ -120,9 +120,36 @@ begin
   end;
 end;
 
+// «Invitar y ganar»: el instalador descargado desde un enlace de invitación lleva el código en su nombre
+// (FreePresence-Setup_inv-CODIGO.exe). Se anota para que la bienvenida lo muestre ya puesto.
+procedure SaveInviteCode;
+var
+  Name, Code, Dir: String;
+  i: Integer;
+begin
+  Name := Lowercase(ExtractFileName(ExpandConstant('{srcexe}')));
+  i := Pos('_inv-', Name);
+  if i = 0 then Exit;
+  i := i + 5;
+  Code := '';
+  while (i <= Length(Name)) and (Length(Code) < 20) and (((Name[i] >= 'a') and (Name[i] <= 'z')) or ((Name[i] >= '0') and (Name[i] <= '9'))) do
+  begin
+    Code := Code + Name[i];
+    i := i + 1;
+  end;
+  if Code = '' then Exit;
+  Dir := ExpandConstant('{userappdata}\Claude Presence');
+  ForceDirectories(Dir);
+  SaveStringToFile(Dir + '\invite.txt', Code, False);
+end;
+
 procedure CurStepChanged(CurStep: TSetupStep);
 begin
-  if CurStep = ssPostInstall then MigrateOldAutostart;
+  if CurStep = ssPostInstall then
+  begin
+    MigrateOldAutostart;
+    SaveInviteCode;
+  end;
 end;
 
 // Al desinstalar no deja entradas de inicio apuntando a un exe borrado (la app también las crea por su cuenta).

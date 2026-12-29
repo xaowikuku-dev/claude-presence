@@ -1,0 +1,7 @@
+{
+  "name": "claude-presence-pagina",
+  "private": true,
+  "type": "module",
+  "dependencies": { "@resvg/resvg-wasm": "2.6.2" },
+  "devDependencies": { "@expo-google-fonts/inter": "0.2.3" }
+}

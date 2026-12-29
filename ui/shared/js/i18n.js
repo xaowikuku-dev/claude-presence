@@ -63,7 +63,7 @@ tut:[
 ["#ghours","Minutos Totales Globales","Los minutos que suma la comunidad de FreePresence con el Presence encendido. Puedes apagarlo en Ajustes."],
 [".live","Estado en vivo","Aquí ves si tu perfil de Discord está mostrando algo ahora mismo."],
 ["#card","Vista previa","Así se ve en Discord. Cambia lo que quieras y mira el resultado al instante."],
-["#btnRefresh","Actualizar ahora","¿No detecta algo? Fuerza una revisión inmediata, o abre el Diagnóstico."],
+["#btnRefresh","Actualizar ahora","¿No detecta algo? Fuerza una revisión inmediata, o abre el Diagnóstico.","adv"],
 [".support","Apoyar","Si la app te sirve, puedes ayudar a mantenerla."],
 ["#btnSettings","Ajustes","Idioma, tema, tamaño, inicio con Windows y más."],
 ["#otherCard","Otros proyectos","Aquí ves otros proyectos del autor, como FollowLog.","adv"]
@@ -132,7 +132,7 @@ tut:[
 ["#ghours","Global Total Minutes","Minutes the whole FreePresence community has added up with Presence turned on. You can turn it off in Settings."],
 [".live","Live status","See whether your Discord profile is showing anything right now."],
 ["#card","Preview","This is how it looks on Discord. Change anything and watch it update."],
-["#btnRefresh","Refresh now","Not detecting something? Force a check, or open Diagnostics."],
+["#btnRefresh","Refresh now","Not detecting something? Force a check, or open Diagnostics.","adv"],
 [".support","Support","If the app helps you, you can help keep it going."],
 ["#btnSettings","Settings","Language, theme, size, start with Windows and more."],
 ["#otherCard","Other projects","Here you can see other projects by the author, like FollowLog.","adv"]

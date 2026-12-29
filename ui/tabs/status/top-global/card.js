@@ -42,8 +42,8 @@ async function openRank(range){if(range)rkRange=range;const dlg=$("#dRank");if(!
   $("#rkSub").textContent=t("rk_sub").replace("{p}",Number(r.people||0).toLocaleString(LOC()));
   const nm=u=>u.name||t("rk_anon_name"),pod=[2,1,3].map(k=>{const u=r.top[k-1],h=k===1?96:k===2?70:54;
     if(!u)return`<div class="rk-p free r${k}">${rkAv({name:""},k===1?64:52)}<b>${t("rk_free")}</b><small>&nbsp;</small><div class="rk-step" style="height:${h}px">${k}</div></div>`;
-    return`<div class="rk-p r${k}">${rkAv(u,k===1?64:52)}<b>${esc(nm(u))}</b><small>${rkMin(u.minutes)} ${rkFl(u.streak)}</small><div class="rk-step" style="height:${h}px">${k}</div></div>`}).join("");
-  const rows=r.top.slice(3).map(u=>`<div class="rk-row${u.me?" rk-me":""}"><span class="n">${u.rank}</span>${rkAv(u,28)}<span class="nm">${esc(nm(u))} ${rkFl(u.streak)}</span><span class="mn">${rkMin(u.minutes)}</span></div>`).join("");
+    return`<div class="rk-p r${k}${u.slug?" rk-go":""}"${u.slug?` data-pf="${esc(u.slug)}"`:""}>${rkAv(u,k===1?64:52)}<b>${esc(nm(u))}</b><small>${rkMin(u.minutes)} ${rkFl(u.streak)}</small><div class="rk-step" style="height:${h}px">${k}</div></div>`}).join("");
+  const rows=r.top.slice(3).map(u=>`<div class="rk-row${u.me?" rk-me":""}${u.slug?" rk-go":""}"${u.slug?` data-pf="${esc(u.slug)}"`:""}><span class="n">${u.rank}</span>${rkAv(u,28)}<span class="nm">${esc(nm(u))} ${rkFl(u.streak)}</span><span class="mn">${rkMin(u.minutes)}</span></div>`).join("");
   const me=r.me?`<div class="rk-row rk-me"><span class="n">${r.me.rank?"#"+r.me.rank:"—"}</span>${rkAv(r.me.anon?{name:""}:{name:r.me.name,avatar:r.me.avatar},28)}<span class="nm">${esc(r.me.anon?t("rk_anon_name"):(r.me.name||t("rk_anon_name")))} <i class="chip">${t("rk_you")}</i> ${rkFl(r.me.streak)}</span><span class="mn">${rkMin(r.me.minutes)} · ${r.me.pct} %</span></div>`:"";
   rkSet((r.top.length?`<div class="rk-pod">${pod}</div><div class="rk-list">${rows}</div>`:`<p class="rk-empty">${t("rk_none")}</p>`)+me);
   const c=S.config||{};$("#rkFoot").innerHTML=c.rankJoined
@@ -51,4 +51,4 @@ async function openRank(range){if(range)rkRange=range;const dlg=$("#dRank");if(!
     :`<span>${t("rk_not_in")}</span>`;
   const sw=$("#rkAnonSw");if(sw)sw.onchange=async()=>{const x=await call("rank_set",sw.checked?"anon":"named");if(x&&x.ok){S.config=x.config;rkCard();openRank()}else{sw.checked=!sw.checked;toast(t("rk_err"))}};
   const lv=$("#rkLeave");if(lv)lv.onclick=()=>confirmBox(t("rk_leave_q"),async()=>{const x=await call("rank_set","leave");if(x&&x.ok){S.config=x.config;rkCard();$("#dRank").classList.remove("on");toast(t("rk_left"))}else toast(t("rk_err"))})}
-function wireRank(){setInterval(()=>{if(!document.hidden)rkPos()},600000);$("#rkClose").onclick=()=>$("#dRank").classList.remove("on");$("#rkRange").onclick=e=>{const b=e.target.closest("[data-v]");if(b)openRank(b.dataset.v)};rkCard()}
+function wireRank(){$("#rkBody").addEventListener("click",e=>{const p=e.target.closest("[data-pf]");if(p)openProfile(p.dataset.pf)});setInterval(()=>{if(!document.hidden)rkPos()},600000);$("#rkClose").onclick=()=>$("#dRank").classList.remove("on");$("#rkRange").onclick=e=>{const b=e.target.closest("[data-v]");if(b)openRank(b.dataset.v)};rkCard()}

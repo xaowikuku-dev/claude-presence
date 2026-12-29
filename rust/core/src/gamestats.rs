@@ -42,6 +42,8 @@ pub struct Game {
     pub last_played: f64,
     pub sessions: i64,
     pub icon: String,
+    /// Dirección pública del logo (para las insignias de juegos del perfil).
+    pub url: String,
     pub steam_minutes: i64,
     pub daily: IndexMap<String, f64>,
 }
@@ -125,6 +127,7 @@ impl GameStats {
                     last_played: num(o.get("lastPlayed")),
                     sessions: num(o.get("sessions")) as i64,
                     icon: clip(o.get("icon").and_then(|i| i.as_str()).unwrap_or(""), 80),
+                    url: clip(o.get("url").and_then(|i| i.as_str()).unwrap_or(""), 300),
                     steam_minutes: num(o.get("steamMinutes")) as i64,
                     daily,
                 },
@@ -144,7 +147,7 @@ impl GameStats {
             games.insert(
                 k.clone(),
                 json!({"name": g.name, "totalSeconds": g.total_seconds, "lastPlayed": g.last_played, "sessions": g.sessions,
-                       "icon": g.icon, "steamMinutes": g.steam_minutes, "daily": g.daily}),
+                       "icon": g.icon, "url": g.url, "steamMinutes": g.steam_minutes, "daily": g.daily}),
             );
         }
         let tmp = p.with_extension("tmp");
@@ -189,6 +192,12 @@ impl GameStats {
             g.last_played = now;
             self.cur = Some((key.clone(), now));
             self.dirty = true;
+        }
+        if url.starts_with("https://") && url.len() <= 300 {
+            if let Some(g) = self.games.get_mut(&key).filter(|g| g.url != url) {
+                g.url = url.to_string();
+                self.dirty = true;
+            }
         }
         let req = self.want_icon(&key, url, now);
         if self.dirty && now - self.last_save >= SAVE_EVERY {
@@ -265,6 +274,13 @@ impl GameStats {
     /// (clave, nombre, segundos jugados) de todos los juegos.
     pub fn all_totals(&self) -> Vec<(String, String, i64)> {
         self.games.iter().map(|(k, g)| (k.clone(), g.name.clone(), g.total_seconds as i64)).collect()
+    }
+
+    /// Los juegos con más horas: (nombre, horas, url del logo, archivo del logo). Sin los ocultos en Conexiones.
+    pub fn top_games(&self, hidden: &Value, n: usize) -> Vec<(String, i64, String, String)> {
+        let mut v: Vec<&Game> = self.games.iter().filter(|(k, g)| g.total_seconds >= 3600.0 && hidden.get(k.as_str()).is_none()).map(|(_, g)| g).collect();
+        v.sort_by(|a, b| b.total_seconds.partial_cmp(&a.total_seconds).unwrap_or(std::cmp::Ordering::Equal));
+        v.into_iter().take(n).map(|g| (g.name.clone(), (g.total_seconds / 3600.0) as i64, g.url.clone(), g.icon.clone())).collect()
     }
 
     fn prune(&mut self) {

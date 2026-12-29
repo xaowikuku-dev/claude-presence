@@ -108,6 +108,8 @@
   "soundPack": "bell",
   "achSound": "crystal",
   "profileApp": false,
+  "profileGames": false,
+  "friendsOn": false,
   "soundVolume": 45,
   "soundsDay": 0,
   "soundsUpdate": "",

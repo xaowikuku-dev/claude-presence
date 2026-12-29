@@ -1,5 +1,6 @@
 import { LOGO } from "./logo.js";
 import { countDay, settle } from "./awards.js";
+import { avatarUrl, avatarRoute } from "./avatar.js";
 import { accountRoute, deleteAccount, linkPc, who } from "./account.js";
 /**
  * Top Minutos (opcional). Solo aparece quien se une, con Discord (nombre y foto) o como anónimo.
@@ -228,7 +229,7 @@ async function authStatus(url, env) {
   const r = await env.DB.prepare("SELECT done, name, avatar, err FROM auth_pending WHERE nonce = ?").bind(n).first();
   if (!r) return json({ done: false, gone: true });
   if (r.done && !r.err) await env.DB.prepare("DELETE FROM auth_pending WHERE nonce = ?").bind(n).run();
-  return json({ done: !!r.done, name: r.name || "", avatar: r.avatar || "", err: r.err || "" });
+  return json({ done: !!r.done, name: r.name || "", avatar: await avatarUrl(env, url.origin, r.avatar), err: r.err || "" });
 }
 
 async function installOk(env, id) {
@@ -311,7 +312,7 @@ async function rankGet(url, env, dayOf) {
   const q = (sql, ...args) => env.DB.prepare(sql).bind(...args);
   const rows = (r) => r?.results || [];
   const one = (r) => rows(r)[0];
-  const sel = "u.uid AS uid, u.name AS name, u.avatar AS avatar, u.anon AS anon, u.streak AS streak, u.streak_day AS sd";
+  const sel = "(SELECT slug FROM profiles WHERE owner = u.uid AND pub = 1) AS slug, u.uid AS uid, u.name AS name, u.avatar AS avatar, u.anon AS anon, u.streak AS streak, u.streak_day AS sd";
 
   const first = [
     q("SELECT COUNT(*) AS c FROM rank_users WHERE active = 1"),
@@ -335,7 +336,7 @@ async function rankGet(url, env, dayOf) {
   const people = one(res[0])?.c || 0;
   const sumAll = one(res[2])?.s || 0;
   const top = rows(res[1]).map((r, i) => ({
-    rank: i + 1, name: r.anon ? null : r.name, avatar: r.anon ? null : r.avatar, minutes: r.m, streak: streakShown(r, dayOf), me: !!id && r.uid === id,
+    rank: i + 1, name: r.anon ? null : r.name, avatar: r.anon ? null : r.avatar, minutes: r.m, streak: streakShown(r, dayOf), slug: r.anon ? null : r.slug || null, me: !!id && r.uid === id,
   }));
   let me = null;
   const u = valid ? one(res[3]) : null;
@@ -370,12 +371,15 @@ async function rankGet(url, env, dayOf) {
       pct: sumAll > 0 ? Math.round((mine / sumAll) * 1000) / 10 : 0,
     };
   }
+  // hacia la app nunca sale la dirección de Discord (lleva el ID)
+  for (const x of [...top, me]) if (x && x.avatar) x.avatar = await avatarUrl(env, url.origin, x.avatar);
   return json({ range, people, top, me });
 }
 
 /** Devuelve una Response si la ruta es del ranking; null si no. */
 export async function rankRoute(request, env, url, dayOf) {
   const p = url.pathname, m = request.method;
+  if (p.startsWith("/avatar/") && m === "GET") return await avatarRoute(env, p.slice(8));
   if (p === "/auth/start" && m === "GET") return await authStart(url, env);
   if (p === "/auth/callback" && m === "GET") return await authCallback(url, env);
   if (p === "/auth/confirm" && m === "POST") return await authConfirm(request, env);

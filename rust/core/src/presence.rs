@@ -5,6 +5,8 @@ use serde_json::{json, Map, Value};
 use std::sync::OnceLock;
 
 pub const NO_COVER_IMAGE: &str = "https://claude-presence.willig.workers.dev/img/sin_portada.png";
+/// Mando gris con «?»: sin nada activo, o un juego sin logo.
+pub const IDLE_IMAGE: &str = "https://claude-presence.willig.workers.dev/img/sin_actividad.png";
 const NATIVE: [&str; 4] = ["zenless zone zero", "genshin impact", "honkai: star rail", "honkai impact 3rd"];
 
 fn re(p: &'static str, cell: &'static OnceLock<Regex>) -> &'static Regex {
@@ -115,6 +117,12 @@ pub fn platform_name(key: &str, en: bool) -> String {
         "amazon" => "Amazon Music".into(),
         o => o.into(),
     }
+}
+
+/// La imagen que puso el usuario; si no cambió la de por defecto, el mando gris.
+fn idle_image(cfg: &Value) -> String {
+    let li = s(cfg, "largeImage").trim().to_string();
+    if !li.is_empty() && li != DEFAULT_LARGE_IMAGE { li } else { IDLE_IMAGE.into() }
 }
 
 fn claude_large_image(cfg: &Value) -> String {
@@ -278,7 +286,7 @@ pub fn build_season(cfg: &Value, season: &str, start_unix: i64, game: Option<&Va
             let icon = if anon { String::new() } else { s(g, "icon") };
             act["name"] = json!(game_name);
             act["large_text"] = json!(game_name);
-            act["large_image"] = json!(if icon.is_empty() { DEFAULT_LARGE_IMAGE.to_string() } else { icon });
+            act["large_image"] = json!(if icon.is_empty() { idle_image(cfg) } else { icon });
             act["start"] = json!(g.get("start").and_then(|x| x.as_i64()).unwrap_or(start_unix));
         }
     }
@@ -306,8 +314,7 @@ pub fn build_own_activity(cfg: &Value, start_unix: i64) -> Value {
     if flag(cfg, "showElapsed", false) {
         act.insert("start".into(), json!(start_unix));
     }
-    let li = s(cfg, "largeImage");
-    act.insert("large_image".into(), json!(if li.is_empty() { DEFAULT_LARGE_IMAGE.to_string() } else { li }));
+    act.insert("large_image".into(), json!(idle_image(cfg)));
     act.insert("large_text".into(), json!(cut(&s(cfg, "largeText"))));
     if let Some(b) = button(cfg) {
         act.insert("buttons".into(), b);
@@ -418,7 +425,7 @@ pub fn build_free_activity(st: Option<&Value>, cfg: &Value, now_playing: Option<
             return (Some(clean(act)), Some(mood));
         }
         let icon = if anon { String::new() } else { s(game, "icon") };
-        sv(&mut act, "large_image", if icon.is_empty() { large_default(cfg) } else { icon });
+        sv(&mut act, "large_image", if icon.is_empty() { idle_image(cfg) } else { icon });
         sv(&mut act, "large_text", if anon { "FreePresence".into() } else { game_name.clone() });
         if gnp.is_some() && (!logo.is_empty() || !cover.is_empty()) {
             sv(&mut act, "small_image", if logo.is_empty() { cover.to_string() } else { logo.to_string() });
