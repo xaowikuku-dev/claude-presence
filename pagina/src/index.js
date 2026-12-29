@@ -21,6 +21,12 @@ const DESCARGAS_ACTIVAS = true;
 // Al publicar una version nueva, anadirla aqui arriba y redesplegar.
 const FALLBACK_RELEASES = [
   {
+    version: "2.0.7",
+    date: "2026-12-28T23:58:00Z",
+    es: ["Arreglo: Novedades ya tiene una ✕ para cerrarla"],
+    en: ["Fix: The What's new screen now has a ✕ to close it"],
+  },
+  {
     version: "2.0.6",
     date: "2026-12-28T23:59:00Z",
     es: ["Nuevo: Novedades: cada versión con su imagen; se abre sola tras actualizar", "Nuevo: tus PCs en una cuenta: inicia sesión con Discord en cada una, mira sus horas por separado o juntas y desconecta la que quieras", "Nuevo: perfil público con tu puesto, racha e insignias, y botón «Mi perfil» en tu presence", "Nuevo: Top 3 de la semana en la página web", "Nuevo: resumen semanal cada lunes, con tus horas, tu juego top y tu puesto", "Nuevo: temas de San Valentín, Halloween y Navidad", "Nuevo: detección de juegos de GeForce NOW (Beta, apagada por defecto)", "Mejora: Top Minutos muestra cuánto falta para el reinicio y ya no frena la app", "Cambio: el botón de tu presence ahora dice «Descargar FreePresence»"],
