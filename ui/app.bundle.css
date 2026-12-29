@@ -280,7 +280,7 @@ html[data-bgall="1"] .prlist,html[data-bgall="1"] .sk-week{background:color-mix(
 .sk-kv{grid-column:1/-1;display:grid;grid-template-columns:130px 1fr;gap:12px}.sk-kv i{height:12px}.sk-kv i:nth-child(even){width:60%}
 .sk-tiles{display:contents}.sk-tiles i{height:74px;border-radius:12px}.sk-chart{grid-column:1/-1;height:190px;margin:12px 8px 0;border-radius:12px}
 .skt{display:block;min-height:1em;min-width:120px;width:60%;border-radius:6px;color:transparent!important;background:linear-gradient(100deg,var(--panel2) 30%,var(--line2) 50%,var(--panel2) 70%) 0 0/250% 100%;animation:skShine 1.5s linear infinite}
-@media (prefers-reduced-motion:reduce){.sk-b,.skt{animation:none}.rv{animation:none}}
+@media (prefers-reduced-motion:reduce){.rv{animation:none}}
 [data-motion=reduced] .sk-b,[data-motion=reduced] .skt{animation:none!important}
 /* Mover cuadros: mantener presionado un cuadro → modo edición (ordenar y ocultar). JS: js/mover-cuadros.js */
 .card.mv{position:relative}
@@ -680,6 +680,7 @@ html[data-bgall="1"] .prlist,html[data-bgall="1"] .sk-week{background:color-mix(
 #dProfile.edit .box{overflow:hidden;width:min(980px,96vw);display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:20px;padding:20px;background:var(--panel);border:1px solid var(--line2)}
 .pf-card{position:relative;border:1px solid #ffffff2e;border-radius:22px;overflow:hidden;background:#1b1b1e;font-family:Inter,"Segoe UI",sans-serif}.pf-in{position:relative;padding:20px 24px 24px}
 /* esqueleto y entrada con desvanecido */
+.pf-card .sk-b,#dRank .sk{background:linear-gradient(100deg,#ffffff12 30%,#ffffff38 50%,#ffffff12 70%) 0 0/250% 100%;animation:skShine 1.2s linear infinite}
 .pf-skl{display:flex;flex-direction:column;gap:8px}.pf-meds>span{display:flex;flex-direction:column;align-items:center;gap:6px;padding:6px 0}#dProfile:not(.edit) .box{display:grid}#dProfile:not(.edit) .pf-card{grid-area:1/1}.pf-under{pointer-events:none}.pf-fade{animation:skIn .8s ease both}
 .pf-x{position:absolute;right:14px;top:14px;z-index:2}
 .pf-top{display:flex;align-items:center;gap:14px;margin-left:-10px;padding-right:40px}.pf-n{min-width:0}.pf-n b{display:block;font-size:30px;font-weight:800;line-height:1.15;overflow-wrap:anywhere}.pf-n small,.pf-mid small{color:#c9cbd6;font-size:14px;display:block}

@@ -8,5 +8,5 @@
 .sk-kv{grid-column:1/-1;display:grid;grid-template-columns:130px 1fr;gap:12px}.sk-kv i{height:12px}.sk-kv i:nth-child(even){width:60%}
 .sk-tiles{display:contents}.sk-tiles i{height:74px;border-radius:12px}.sk-chart{grid-column:1/-1;height:190px;margin:12px 8px 0;border-radius:12px}
 .skt{display:block;min-height:1em;min-width:120px;width:60%;border-radius:6px;color:transparent!important;background:linear-gradient(100deg,var(--panel2) 30%,var(--line2) 50%,var(--panel2) 70%) 0 0/250% 100%;animation:skShine 1.5s linear infinite}
-@media (prefers-reduced-motion:reduce){.sk-b,.skt{animation:none}.rv{animation:none}}
+@media (prefers-reduced-motion:reduce){.rv{animation:none}}
 [data-motion=reduced] .sk-b,[data-motion=reduced] .skt{animation:none!important}
