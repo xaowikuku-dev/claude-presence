@@ -260,7 +260,7 @@ async function counters(env) {
 
 // Cabeceras de seguridad en todas las respuestas (página, API e imágenes).
 const SECURITY_HEADERS = {
-  "content-security-policy": "default-src 'none'; img-src 'self' data:; style-src 'unsafe-inline'; script-src 'unsafe-inline'; connect-src 'self'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'",
+  "content-security-policy": "default-src 'none'; img-src 'self' data: https://cdn.discordapp.com/app-icons/ https://*.steamstatic.com; style-src 'unsafe-inline'; script-src 'unsafe-inline'; connect-src 'self'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'",
   "x-content-type-options": "nosniff",
   "x-frame-options": "DENY",
   "referrer-policy": "no-referrer",
