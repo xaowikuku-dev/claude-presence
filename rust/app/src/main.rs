@@ -1,7 +1,7 @@
 // FreePresence con Tauri: la misma interfaz (carpeta ui/) sobre el núcleo de Rust, sin Python.
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 use base64::Engine;
-use fp_core::{config::Config, counter::Counter, detect::Detector, games::Games, gamestats::GameStats, musicstats::MusicStats, notify::Notes, service::*, streak::Streak, winsys};
+use fp_core::{config::Config, counter::Counter, detect::Detector, games::Games, gamestats::GameStats, musicstats::MusicStats, badges::Badges, notify::Notes, service::*, streak::Streak, winsys};
 use serde_json::{json, Value};
 use std::sync::{Arc, Mutex};
 use std::time::{Duration, Instant, SystemTime, UNIX_EPOCH};
@@ -24,6 +24,8 @@ struct App {
     welcome: Mutex<String>,
     intro: Mutex<bool>,
     events: Mutex<Vec<Value>>,
+    /// último `extra` enviado al perfil, para no repetirlo
+    sent_extra: Mutex<String>,
     notes: Mutex<Notes>,
 }
 type Shared = Arc<App>;
@@ -54,6 +56,7 @@ fn build_service() -> (Service, bool) {
         battery: Box::new(|| None),
     };
     let mut svc = Service::new(cfg, Detector::from_process_env(), games, GameStats::new(Some(&d)), MusicStats::new(Some(&d)), Streak::new(Some(&d), 900.0), Box::new(fp_core::discord::DiscordRpc::new()), hooks);
+    svc.badges = Some(Badges::new(Some(&d)));
     svc.lyrics = Some(fp_core::lyrics::Lyrics::new(dir.join("lyrics")));
     (svc, need_refresh)
 }
@@ -154,6 +157,9 @@ fn call(app: &AppHandle, st: &Shared, name: &str, args: &Value) -> Result<Value,
                 set_autostart(app, a);
             }
             svc.refresh();
+            if ["profileApp", "flameColor", "flameEffect"].iter().any(|k| patch.get(*k).is_some()) {
+                sync_badges_later(st);
+            }
             json!({"config": cfg})
         }
         "set_ui" => {
@@ -190,7 +196,24 @@ fn call(app: &AppHandle, st: &Shared, name: &str, args: &Value) -> Result<Value,
             json!(on)
         }
         "test_sound" => {
+            if arg(args, 0).as_str() == Some("badge") {
+                play_badge(&svc.cfg);
+                return Ok(json!(true));
+            }
             play(&svc.cfg, arg(args, 0).as_str().filter(|e| ["update", "unlock", "streak", "disconnect", "connect", "on", "off"].contains(e)).unwrap_or("unlock"));
+            json!(true)
+        }
+        "get_badges" => {
+            refresh_badges(st, &mut svc);
+            let games = game_seconds(&svc);
+            svc.badges.as_ref().map(|b| b.view(&games)).unwrap_or(Value::Null)
+        }
+        "badge_show" => {
+            let ids = arg(args, 0).as_array().map(|a| a.iter().filter_map(|x| x.as_str().map(String::from)).collect()).unwrap_or_default();
+            if let Some(b) = svc.badges.as_mut() {
+                b.set_show(ids);
+            }
+            sync_badges_later(st);
             json!(true)
         }
         "preview" => svc.preview(arg(args, 0)),
@@ -386,6 +409,10 @@ fn call(app: &AppHandle, st: &Shared, name: &str, args: &Value) -> Result<Value,
                         svc.cfg.update(&json!({"profileUrl": url}));
                         svc.refresh();
                     }
+                }
+                if what == "setProfile" {
+                    st.sent_extra.lock().unwrap().clear(); // el servidor pudo borrar lo que tenía
+                    sync_badges_later(st);
                 }
             }
             r.unwrap_or(Value::Null)
@@ -736,8 +763,19 @@ fn sound_dir() -> std::path::PathBuf {
 
 /// Reproduce un evento (con el volumen de la config) sin bloquear: en su propio hilo, uno a la vez.
 fn play(cfg: &Config, ev: &str) {
+    play_wav(cfg, fp_core::sounds::wav_path(&sound_dir(), cfg, ev));
+}
+
+/// Sonido propio de los logros (se elige aparte de los demás avisos).
+fn play_badge(cfg: &Config) {
+    let pack = cfg.get("achSound").and_then(|v| v.as_str()).unwrap_or("crystal");
+    if pack != "off" {
+        play_wav(cfg, sound_dir().join(pack).join("badge.wav"));
+    }
+}
+
+fn play_wav(cfg: &Config, path: std::path::PathBuf) {
     use windows::Win32::Media::Audio::{PlaySoundW, SND_MEMORY, SND_NODEFAULT};
-    let path = fp_core::sounds::wav_path(&sound_dir(), cfg, ev);
     let vol = cfg.get("soundVolume").and_then(|v| v.as_i64()).unwrap_or(45);
     static BUSY: Mutex<()> = Mutex::new(());
     std::thread::spawn(move || {
@@ -749,6 +787,77 @@ fn play(cfg: &Config, ev: &str) {
         }
         std::thread::sleep(Duration::from_millis(150));
     });
+}
+
+// ---------- insignias ----------
+fn game_seconds(s: &Service) -> Vec<i64> {
+    s.stats.all_totals().into_iter().map(|g| g.2).collect()
+}
+
+/// Un aviso en la campana por cada insignia (el nivel más alto de lo nuevo) y el sonido de logro una vez.
+fn announce(st: &Shared, cfg: &Config, new: Vec<(String, usize)>) {
+    let mut top = std::collections::BTreeMap::new();
+    for (id, lvl) in new {
+        let e = top.entry(id).or_insert(lvl);
+        *e = lvl.max(*e);
+    }
+    let mut any = false;
+    for (id, lvl) in top {
+        any |= st.notes.lock().unwrap().badge(&id, lvl, now());
+    }
+    if any && cfg.get("sounds").and_then(|v| v.as_bool()).unwrap_or(false) {
+        play_badge(cfg);
+    }
+}
+
+fn refresh_badges(st: &Shared, s: &mut Service) {
+    let games = game_seconds(s);
+    let (listens, playing) = s.music.listens();
+    let Some(b) = s.badges.as_mut() else { return };
+    b.count_songs(listens, playing);
+    let new = b.refresh(&games, now());
+    announce(st, &s.cfg, new);
+}
+
+/// Trae las insignias del servidor y, con el perfil público activado, envía los datos si cambiaron.
+fn sync_badges(st: &Shared) {
+    let (id, joined, extra) = {
+        let Ok(mut s) = st.svc.lock() else { return };
+        refresh_badges(st, &mut s);
+        let games = game_seconds(&s);
+        let text = |k: &str| s.cfg.get(k).and_then(|v| v.as_str()).unwrap_or("").to_string();
+        let (flame, effect, public) = (text("flameColor"), text("flameEffect"), !text("profileUrl").is_empty());
+        let on = |k: &str| s.cfg.get(k).and_then(|v| v.as_bool()).unwrap_or(false);
+        let (joined, app) = (on("rankJoined"), on("profileApp"));
+        if !joined {
+            return;
+        }
+        let extra = s.badges.as_ref().filter(|_| public).map(|b| {
+            json!({"v": 1, "look": {"flame": flame, "effect": effect}, "app": if app { b.numbers(&games) } else { Value::Null }, "show": b.show()})
+        });
+        (Counter::new(VERSION, None).anon_id(&mut s.cfg), joined, extra)
+    };
+    if !joined {
+        return;
+    }
+    let c = Counter::new(VERSION, None);
+    if let Some(extra) = extra {
+        let body = extra.to_string();
+        if *st.sent_extra.lock().unwrap() != body && c.rank_call("/profile/extra", Some(json!({"id": id, "extra": extra}))).is_some_and(|r| r["ok"] == true) {
+            *st.sent_extra.lock().unwrap() = body;
+        }
+    }
+    if let Some(r) = c.rank_call(&format!("/badges?id={id}"), None).filter(|r| r["joined"] == true) {
+        let Ok(mut s) = st.svc.lock() else { return };
+        let Some(b) = s.badges.as_mut() else { return };
+        let new = b.from_server(&r, now());
+        announce(st, &s.cfg, new);
+    }
+}
+
+fn sync_badges_later(st: &Shared) {
+    let st = st.clone();
+    std::thread::spawn(move || sync_badges(&st));
 }
 
 // ---------- el servicio en su hilo ----------
@@ -785,6 +894,7 @@ fn run_service(st: Shared, need_refresh: bool) {
         }
         if last_min.elapsed() >= Duration::from_secs(60) {
             last_min = Instant::now();
+            refresh_badges(&st, &mut s);
             if s.rt.get("shown").and_then(|v| v.as_bool()).unwrap_or(false) {
                 let mut c = st.counter.lock().unwrap();
                 c.add_minute(&mut s.cfg);
@@ -907,7 +1017,7 @@ fn main() {
     let start_hidden = (boot && start_min) || (after_update && auto_how.as_deref() == Some("tray"));
     let st: Shared = Arc::new(App {
         svc: Mutex::new(svc), counter: Mutex::new(Counter::new(VERSION, None)), quit: Mutex::new(false),
-        update: Mutex::new(None), update_checked: Mutex::new(false), updating: Mutex::new(false), welcome: Mutex::new(welcome.to_string()), events: Mutex::new(vec![]), notes: Mutex::new(notes), intro: Mutex::new(!first_run && !fp_core::config::data_dir().join("intro_2_0_visto").exists()),
+        update: Mutex::new(None), update_checked: Mutex::new(false), updating: Mutex::new(false), welcome: Mutex::new(welcome.to_string()), events: Mutex::new(vec![]), sent_extra: Mutex::new(String::new()), notes: Mutex::new(notes), intro: Mutex::new(!first_run && !fp_core::config::data_dir().join("intro_2_0_visto").exists()),
     });
     let for_thread = st.clone();
     let for_updates = st.clone();
@@ -962,9 +1072,11 @@ fn main() {
                     }
                     check_week(&ast);
                     sync_games(&ast);
+                    sync_badges(&ast);
                     for tick in 1u64.. {
                         std::thread::sleep(Duration::from_secs(10 * 60));
                         sync_games(&ast); // cada 10 min
+                        sync_badges(&ast);
                         if tick % 3 == 0 {
                             check_week(&ast);
                             check_rank(&ast); // cada 30 min

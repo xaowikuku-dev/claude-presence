@@ -1,5 +1,6 @@
 //! Núcleo de FreePresence en Rust, sin PyO3: lo usan el módulo de Python y (parte 4) la app Tauri.
 pub mod backup;
+pub mod badges;
 pub mod config;
 pub mod counter;
 pub mod detect;

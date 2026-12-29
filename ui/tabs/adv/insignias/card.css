@@ -1,0 +1,6 @@
+/* Avanzado: Tus insignias */
+.bd-row{display:grid;grid-template-columns:46px 1fr auto;gap:12px;align-items:center;padding:10px 0;border-top:1px solid var(--line)}
+.bd-row>span:first-child{display:grid;place-items:center}.bd-row>span:first-child svg{width:44px;height:44px}.bd-row .bd-fl svg{width:32px;height:44px}
+.bd-row b{display:block}.bd-row small{color:var(--mut)}.bd-row.lock>span:first-child{opacity:.4;filter:grayscale(1)}
+.bd-bar{height:6px;border-radius:9px;background:var(--line2);margin-top:5px;overflow:hidden}.bd-bar i{display:block;height:100%}
+.bd-row input{width:17px;height:17px;accent-color:var(--accent)}#bdMore{margin-top:8px}

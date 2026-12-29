@@ -46,6 +46,8 @@ pub struct Service {
     pub stats: GameStats,
     pub music: MusicStats,
     pub streak: Streak,
+    /// Insignias de esta PC (la app lo asigna; None en pruebas).
+    pub badges: Option<crate::badges::Badges>,
     pub rpc: Box<dyn Rpc + Send>,
     pub hooks: Hooks,
     pub rt: Map<String, Value>,
@@ -142,7 +144,7 @@ impl Service {
             rt.insert(k.into(), v);
         }
         Service {
-            cfg, detector, games, stats, music, streak, rpc, hooks, rt, perf: false, idle_ticks: 0, last_json: String::new(), sent: false, last_try: 0.0,
+            cfg, detector, games, stats, music, streak, badges: None, rpc, hooks, rt, perf: false, idle_ticks: 0, last_json: String::new(), sent: false, last_try: 0.0,
             cur_source: String::new(), start_unix: now as i64, last_alive: None, song_ts: None, bat: (-1e9, None), lyric_next: None, wake: false, had_game: false, fetches: Vec::new(), lyrics: None, ly_read: 0.0, snap: Vec::new(), steam_after: None, steam_dir: None,
         }
     }
@@ -499,6 +501,9 @@ impl Service {
         let obs = game_raw.as_ref().map(|g| (g.name.clone(), g.icon.clone()));
         if let Some((key, url)) = self.stats.observe(obs.as_ref().map(|(n, i)| (n.as_str(), i.as_str())), now) {
             self.fetches.push(crate::fetch::Fetch::Icon { key, url });
+        }
+        if let Some(bd) = &mut self.badges {
+            bd.observe(game_raw.is_some(), np.is_some(), now);
         }
         let name = game_raw.as_ref().map(|g| g.name.clone()).unwrap_or_default();
         let (mut ly, mut li) = (self.rt.get("layers").cloned().unwrap_or(json!({})), self.rt.get("layerImg").cloned().unwrap_or(json!({})));
@@ -904,6 +909,9 @@ impl Service {
         self.stats = GameStats::new(Some(dir));
         self.music = MusicStats::new(Some(dir));
         self.streak = Streak::new(Some(dir), 900.0);
+        if self.badges.is_some() {
+            self.badges = Some(crate::badges::Badges::new(Some(dir)));
+        }
         self.cfg.reload();
     }
 

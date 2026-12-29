@@ -62,6 +62,11 @@ impl Notes {
         true
     }
 
+    /// Insignia ganada (una vez por insignia y nivel).
+    pub fn badge(&mut self, id: &str, lvl: usize, now: f64) -> bool {
+        self.push("badge", format!("badge:{id}:{lvl}"), json!({"badge": id, "lvl": lvl}), now)
+    }
+
     pub fn list(&self) -> Value {
         Value::Array(self.items.clone())
     }

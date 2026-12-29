@@ -29,6 +29,7 @@ fn enums(key: &str) -> Option<&'static [&'static str]> {
         "flameColor" => &["classic", "amber", "blue", "green", "purple", "pink", "gold", "cosmic", "galaxy"],
         "flameEffect" => &["sparks", "halo", "aura", "embers", "glow"],
         "soundPack" => &["bell", "soft", "retro", "crystal"],
+        "achSound" => &["off", "bell", "soft", "retro", "crystal"],
         "cardBg" => &["normal", "embers", "night", "fireflies", "nebula", "petals", "golddust", "aurora", "galaxy"],
         _ => return None,
     })

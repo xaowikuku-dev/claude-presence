@@ -656,6 +656,12 @@ html[data-bgall="1"] .prlist,html[data-bgall="1"] .sk-week{background:color-mix(
 .cal i{display:block;aspect-ratio:1;border-radius:2px;background:#ffffff0d}.cal i.l1,.cal-leg i.l1{background:#2ecc7138}.cal i.l2,.cal-leg i.l2{background:#2ecc7166}.cal i.l3,.cal-leg i.l3{background:#2ecc7199}.cal i.l4,.cal-leg i.l4{background:var(--ok)}
 .cal i.fut{background:transparent}.cal i.today{outline:1px solid var(--txt);outline-offset:1px}
 .cal-leg{display:flex;align-items:center;gap:4px;justify-content:flex-end;margin-top:8px;font-size:11px;color:var(--mut)}.cal-leg i{width:11px;height:11px;border-radius:3px;background:#ffffff0d}
+/* Avanzado: Tus insignias */
+.bd-row{display:grid;grid-template-columns:46px 1fr auto;gap:12px;align-items:center;padding:10px 0;border-top:1px solid var(--line)}
+.bd-row>span:first-child{display:grid;place-items:center}.bd-row>span:first-child svg{width:44px;height:44px}.bd-row .bd-fl svg{width:32px;height:44px}
+.bd-row b{display:block}.bd-row small{color:var(--mut)}.bd-row.lock>span:first-child{opacity:.4;filter:grayscale(1)}
+.bd-bar{height:6px;border-radius:9px;background:var(--line2);margin-top:5px;overflow:hidden}.bd-bar i{display:block;height:100%}
+.bd-row input{width:17px;height:17px;accent-color:var(--accent)}#bdMore{margin-top:8px}
 /* Top Minutos (opcional) */
 .rk-box{width:min(640px,94vw);position:relative}.rk-x{position:absolute;right:14px;top:12px;background:none;border:0;color:var(--mut);font-size:16px}.rk-x:hover{color:var(--txt)}
 .rk-sub{color:var(--mut);font-size:12.5px;margin:2px 0 12px}

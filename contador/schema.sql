@@ -108,3 +108,10 @@ CREATE TABLE IF NOT EXISTS profiles (
   badges INTEGER NOT NULL DEFAULT 1,
   home   INTEGER NOT NULL DEFAULT 1
 );
+
+-- ---------- Insignias (2.0.8) ----------
+-- Migración (una sola vez, antes de desplegar): ALTER TABLE profiles ADD COLUMN extra TEXT;
+CREATE TABLE IF NOT EXISTS ustats (owner TEXT PRIMARY KEY, days INTEGER NOT NULL DEFAULT 0, best INTEGER NOT NULL DEFAULT 0);
+CREATE TABLE IF NOT EXISTS awards (owner TEXT NOT NULL, id TEXT NOT NULL, lvl INTEGER NOT NULL, ts INTEGER NOT NULL, PRIMARY KEY (owner, id, lvl));
+-- top 3 de cada semana terminada; la fila uid='' marca la semana como cerrada
+CREATE TABLE IF NOT EXISTS weeks (week TEXT NOT NULL, uid TEXT NOT NULL, pos INTEGER NOT NULL, PRIMARY KEY (week, uid));

@@ -104,6 +104,11 @@ impl MusicStats {
         s
     }
 
+    /// Escuchas guardadas (las más antiguas primero) y si la última sigue sonando.
+    pub fn listens(&self) -> (&[Listen], bool) {
+        (&self.listens, self.cur.is_some())
+    }
+
     pub fn art_dir(&self) -> Option<&PathBuf> {
         self.art_dir.as_ref()
     }

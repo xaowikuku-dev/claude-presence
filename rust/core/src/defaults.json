@@ -106,6 +106,8 @@
   "gamePrivacy": {},
   "sounds": true,
   "soundPack": "bell",
+  "achSound": "crystal",
+  "profileApp": false,
   "soundVolume": 45,
   "soundsDay": 0,
   "soundsUpdate": "",

@@ -2,7 +2,7 @@
 use serde_json::Value;
 use std::io::{Read, Write};
 
-const FILES: [&str; 4] = ["config.json", "games_stats.json", "music_stats.json", "streak.json"];
+const FILES: [&str; 5] = ["config.json", "games_stats.json", "music_stats.json", "streak.json", "badges.json"];
 const MANIFEST: &str = "backup.json";
 const FORMAT: i64 = 1;
 const MAX_FILE: u64 = 30 * 1024 * 1024;

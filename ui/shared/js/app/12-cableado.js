@@ -1,4 +1,4 @@
-function wire(){wireGames();ntfWire();nyWire();newsWire();accWire();
+function wire(){wireGames();ntfWire();nyWire();newsWire();accWire();bdWire();
   $$("#nav button").forEach(b=>b.onclick=()=>{closeNews();go(b.dataset.v);if(b.dataset.v==="adv")loadAccount()});
   $$("[data-k]").forEach(e=>e.addEventListener(e.type==="checkbox"||e.tagName==="SELECT"?"change":"input",onEdit));
   $("#btnSettings").onclick=()=>drawer(true);$("#btnCloseDrawer").onclick=()=>drawer(false);$("#scrim").onclick=()=>drawer(false);
@@ -12,7 +12,7 @@ function wire(){wireGames();ntfWire();nyWire();newsWire();accWire();
   $("#oLang").onclick=e=>e.target.dataset.v&&setUi({lang:e.target.dataset.v});
   $("#oScale").onclick=e=>e.target.dataset.v&&setUi({scale:e.target.dataset.v});
   $("#oTheme").onclick=e=>{const b=e.target.closest("[data-v]");b&&setUi({theme:b.dataset.v})};
-  {const b=$("#btnSndTest");if(b)b.onclick=()=>api&&api.test_sound("unlock");
+  {const b=$("#btnSndTest");if(b)b.onclick=()=>api&&api.test_sound("unlock");const a=$("#btnAchTest");if(a)a.onclick=()=>api&&api.test_sound("badge");
    const v=$("#sndVol");if(v)v.addEventListener("change",()=>setTimeout(()=>api&&api.test_sound("on"),450))}  /* al soltar el volumen, suena una muestra */
   $("#oMotion").onclick=e=>e.target.dataset.v&&setUi({motion:e.target.dataset.v});
   $("#btnHelp").onclick=tutStart;$("#btnTut").onclick=tutStart;

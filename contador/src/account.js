@@ -7,6 +7,8 @@
  *   GET  /profile?id=                        -> {linked, pub, slug, photo, rank, streak, badges, home}
  *   POST /profile            {id, ...campos}  -> cambia lo que se ve
  */
+import { dropExtra, saveExtra, settle, earned } from "./awards.js";
+
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/;
 const FLAGS = ["pub", "photo", "rank", "streak", "badges", "home"];
 const json = (data, status = 200) =>
@@ -78,7 +80,12 @@ export async function deleteAccount(env, uid, w) {
       if (w.off && t.startsWith("rank_")) continue;   // PC desconectada: solo lo suyo, no la cuenta
       stm.push(env.DB.prepare(`DELETE FROM ${t} WHERE uid = ?`).bind(id));
     }
-    if (!w.off) stm.push(env.DB.prepare("DELETE FROM profiles WHERE owner = ?").bind(id));
+    if (!w.off) {
+      stm.push(env.DB.prepare("DELETE FROM profiles WHERE owner = ?").bind(id));
+      stm.push(env.DB.prepare("DELETE FROM ustats WHERE owner = ?").bind(id));
+      stm.push(env.DB.prepare("DELETE FROM awards WHERE owner = ?").bind(id));
+      stm.push(env.DB.prepare("DELETE FROM weeks WHERE uid = ?").bind(id));
+    }
   }
   await env.DB.batch(stm);
 }
@@ -135,6 +142,7 @@ async function profile(env, uid, patch) {
     for (const k of FLAGS) {
       if (typeof patch[k] === "boolean") await env.DB.prepare(`UPDATE profiles SET ${k} = ? WHERE owner = ?`).bind(patch[k] ? 1 : 0, w.owner).run();
     }
+    if (patch.pub === false) await dropExtra(env, w.owner);
     row = await env.DB.prepare("SELECT slug, pub, photo, rank, streak, badges, home FROM profiles WHERE owner = ?").bind(w.owner).first();
   }
   const out = { linked: true, slug: row?.slug || "" };
@@ -151,6 +159,17 @@ export async function accountRoute(request, env, url) {
   if (p === "/account" && !post) return await account(env, id);
   if (p === "/account/week" && !post) return await lastWeek(env, id);
   if (p === "/profile") return await profile(env, id, post ? b : null);
+  if (p === "/profile/extra" && post) {
+    const w = await who(env, id);
+    return json({ ok: !!w.pc && !w.off && (await saveExtra(env, w.owner, b.extra)) });
+  }
+  if (p === "/badges" && !post) {
+    const w = await who(env, id);
+    const u = w.off ? null : await env.DB.prepare("SELECT 1 AS x FROM rank_users WHERE uid = ? AND active = 1").bind(w.owner).first();
+    if (!u) return json({ joined: false });
+    const stats = await settle(env, w.owner);
+    return json({ joined: true, stats, earned: await earned(env, w.owner) });
+  }
   if (p === "/account/sync" && post) {
     const w = await who(env, id);
     if (!w.pc || w.off) return json({ ok: false });

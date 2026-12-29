@@ -9,7 +9,7 @@
  * Las versiones se leen de GitHub (cache de 10 min). Notas de la release: lineas "- " en espanol y "+ " en ingles.
  * Los contadores salen de la misma D1 que usa el contador de la app (solo lectura).
  */
-import { profilePage, top3 } from "./perfil.js";
+import { profilePage, profilePhoto, top3 } from "./perfil.js";
 
 const REPO = "xaowikuku-dev/claude-presence";
 const DOWNLOAD = `https://github.com/${REPO}/releases/latest/download/FreePresence-Setup.exe`;
@@ -241,7 +241,7 @@ async function counters(env) {
 
 // Cabeceras de seguridad en todas las respuestas (página, API e imágenes).
 const SECURITY_HEADERS = {
-  "content-security-policy": "default-src 'none'; img-src 'self' data: https://cdn.discordapp.com; style-src 'unsafe-inline'; script-src 'unsafe-inline'; connect-src 'self'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'",
+  "content-security-policy": "default-src 'none'; img-src 'self' data:; style-src 'unsafe-inline'; script-src 'unsafe-inline'; connect-src 'self'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'",
   "x-content-type-options": "nosniff",
   "x-frame-options": "DENY",
   "referrer-policy": "no-referrer",
@@ -274,6 +274,8 @@ async function route(request, env, ctx) {
   if (pathname === "/api/top3") return json({ top: await top3(env).catch(() => []) });
   const u = /^\/u\/([a-z0-9-]{1,32})$/.exec(pathname);
   if (u) return profilePage(request, env, u[1]);
+  const foto = /^\/u\/([a-z0-9-]{1,32})\/foto$/.exec(pathname);
+  if (foto) return profilePhoto(env, foto[1], new URL(request.url).searchParams.get("s"));
   if (env.ASSETS) return env.ASSETS.fetch(request);
   return new Response("No encontrado", { status: 404 });
 }

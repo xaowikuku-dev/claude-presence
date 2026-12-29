@@ -1,4 +1,5 @@
 import { LOGO } from "./logo.js";
+import { countDay, settle } from "./awards.js";
 import { accountRoute, deleteAccount, linkPc, who } from "./account.js";
 /**
  * Top Minutos (opcional). Solo aparece quien se une, con Discord (nombre y foto) o como anónimo.
@@ -99,6 +100,8 @@ export async function rankAdd(env, sender, day, add, dayOf) {
     streak = Math.max(1, streak);
   }
   await env.DB.prepare("UPDATE rank_users SET streak = ?, streak_day = ? WHERE uid = ?").bind(Math.min(3650, streak), day, uid).run();
+  // las insignias no deben frenar el conteo de minutos
+  try { await countDay(env, uid, Math.min(3650, streak)); await settle(env, uid); } catch {}
 }
 
 /** Racha que se muestra: si no sumó ayer ni hoy, ya se perdió. */
@@ -380,6 +383,6 @@ export async function rankRoute(request, env, url, dayOf) {
   if (p === "/rank/join" && m === "POST") return await rankJoin(request, env);
   if (p === "/rank/me" && m === "POST") return await rankMe(request, env);
   if (p === "/rank" && m === "GET") return await rankGet(url, env, dayOf);
-  if (p.startsWith("/account") || p === "/profile") return await accountRoute(request, env, url);
+  if (p.startsWith("/account") || p.startsWith("/profile") || p === "/badges") return await accountRoute(request, env, url);
   return null;
 }

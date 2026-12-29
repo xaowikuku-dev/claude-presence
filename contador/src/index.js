@@ -9,6 +9,7 @@
  * Solo se guardan numeros. Por dia (para frenar trampas): el id anonimo (numero al azar creado por la app)
  * y una huella de la IP mezclada con una sal que cambia cada dia (no se puede volver a la IP).
  */
+import { dailyAwards } from "./awards.js";
 import { rankAdd, rankCleanup, rankExamples, rankRoute } from "./rank.js";
 
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/;
@@ -141,6 +142,7 @@ async function cleanup(env) {
     env.DB.prepare("DELETE FROM ips WHERE day < ?").bind(limit),
     env.DB.prepare("DELETE FROM ip_hits WHERE day < ?").bind(limit),
   ]);
+  try { await dailyAwards(env, dayOf(c)); } catch {}
   await rankCleanup(env, dayOf(c, -70));   // el mes anterior se compara: hacen falta dos meses
   await rankExamples(env, dayOf(c));
 }
