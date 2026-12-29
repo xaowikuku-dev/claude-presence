@@ -13,8 +13,8 @@
 #dProfile.edit .box{overflow:hidden;width:min(980px,96vw);display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:20px;padding:20px;background:var(--panel);border:1px solid var(--line2)}
 .pf-card{position:relative;border:1px solid #ffffff2e;border-radius:22px;overflow:hidden;background:#1b1b1e;font-family:Inter,"Segoe UI",sans-serif}.pf-in{position:relative;padding:20px 24px 24px}
 /* esqueleto y entrada con desvanecido */
-.pf-skl{display:flex;flex-direction:column;gap:8px}.pf-meds>span{display:flex;flex-direction:column;align-items:center;gap:6px;padding:6px 0}.pf-fade>*{animation:skIn .5s ease both}
-@media (prefers-reduced-motion:reduce){.pf-fade>*{animation:none}}[data-motion=reduced] .pf-fade>*{animation:none}
+.pf-skl{display:flex;flex-direction:column;gap:8px}.pf-meds>span{display:flex;flex-direction:column;align-items:center;gap:6px;padding:6px 0}#dProfile:not(.edit) .box{display:grid}#dProfile:not(.edit) .pf-card{grid-area:1/1}.pf-under{pointer-events:none}.pf-fade{animation:skIn .6s ease both}
+@media (prefers-reduced-motion:reduce){.pf-fade{animation-duration:.01s}}[data-motion=reduced] .pf-fade{animation-duration:.01s}
 .pf-x{position:absolute;right:14px;top:14px;z-index:2}
 .pf-top{display:flex;align-items:center;gap:14px;margin-left:-10px;padding-right:40px}.pf-n{min-width:0}.pf-n b{display:block;font-size:30px;font-weight:800;line-height:1.15;overflow-wrap:anywhere}.pf-n small,.pf-mid small{color:#c9cbd6;font-size:14px;display:block}
 .pf-avx{position:relative;width:132px;height:132px;flex:none;display:grid;place-items:center}.pf-ph{width:66.667%;height:66.667%;border-radius:50%;overflow:hidden;background:#5865f2;display:grid;place-items:center;font-weight:800;font-size:34px}.pf-ph img{width:100%;height:100%;object-fit:cover}.pf-avx>svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible}

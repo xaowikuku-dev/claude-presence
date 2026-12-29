@@ -1371,10 +1371,14 @@ const pfSkeleton=()=>`<div class="pf-card"><div class="pf-in">${pfClose}<div cla
   <div class="pf-bt">${sk("112px",38,"10px")}${sk("112px",38,"10px")}</div></div></div>`;
 const preload=u=>httpsUrl(u)?Promise.race([new Promise(ok=>{const i=new Image();i.onload=i.onerror=ok;i.src=u}),new Promise(ok=>setTimeout(ok,1500))]):null;
 async function openProfile(slug){$("#dProfile").classList.remove("edit");$("#pfView").innerHTML=pfSkeleton();PFD=null;openD("#dProfile");
-  PF={slug};const p=slug?(api?await call("profile_view",slug):MOCK_PF):await myProfile();if(!PF||PF.slug!==slug||!$("#dProfile").classList.contains("on"))return;
+  const me=PF={slug};
+  /* el esqueleto se ve siempre 2 s; el perfil entra desvaneciéndose por encima de él */
+  const[p]=await Promise.all([(async()=>{const r=slug?(api?await call("profile_view",slug):MOCK_PF):await myProfile();if(r&&r.ok)await preload(r.avatar);return r})(),new Promise(ok=>setTimeout(ok,2000))]);
+  if(PF!==me||!$("#dProfile").classList.contains("on"))return;
   if(!p||!p.ok){$("#pfView").innerHTML=`<div class="pf-in">${pfClose}<p>${t("pf_gone")}</p></div>`;return}
-  await preload(p.avatar);if(PF.slug!==slug)return;
-  PF.p=p;renderProfile();$("#pfView .pf-card").classList.add("pf-fade")}
+  const under=$("#pfView .pf-card");PF.p=p;renderProfile();
+  const card=$("#pfView .pf-card");card.classList.add("pf-fade");under.classList.add("pf-under");$("#pfView").prepend(under);
+  card.addEventListener("animationend",e=>{if(e.target===card){under.remove();card.classList.remove("pf-fade")}});setTimeout(()=>under.remove(),900)}
 function pfCard(p,look){const L=bdLang(),num=n=>Number(n).toLocaleString(LOC()),theme=look.theme;
   const have=BADGES.filter(b=>p.badges[b.id]),chosen=(look.show||[]).map(id=>have.find(b=>b.id===id)).filter(Boolean),list=(chosen.length?chosen:[...have].sort((a,b)=>p.badges[b.id].lvl-p.badges[a.id].lvl)).slice(0,6);
   const game=(x,k)=>`<div class="pf-g">${pfImg(x.icon,x.name)}<div><small>${t(k)}</small><b>${esc(x.name)}</b></div></div>`,top=p.games&&p.games[0];
