@@ -19,11 +19,13 @@ const q = (env, sql, ...a) => env.DB.prepare(sql).bind(...a);
 export const cleanCode = (s) => { const c = String(s || "").trim().split("/").pop().toUpperCase().replace(/[^A-Z0-9]/g, ""); return c.length === 8 ? `${c.slice(0, 4)}-${c.slice(4)}` : ""; };
 const hub = async (env, body) => (await env.HUB.get(env.HUB.idFromName("hub")).fetch("https://hub/", { method: "POST", body: JSON.stringify(body) })).json();
 const clip = (s) => String(s || "").replace(/[\u0000-\u001f<>]/g, "").trim().slice(0, 80);
+/* portada de la canción: solo las de Apple (las que busca la app) */
+const ART_RE = /^https:\/\/[a-z0-9-]+\.mzstatic\.com\/[\w\/.%~+-]{1,300}$/i;
 const cleanNow = (n, me) => {
   if (!n || typeof n !== "object" || !me.share) return null;
   const out = {};
   if (me.sg && n.game) { out.game = clip(n.game); out.icon = gameIcon(n.icon); }
-  if (me.sm && n.song) out.song = clip(n.song);
+  if (me.sm && n.song) { out.song = clip(n.song); if (ART_RE.test(n.art || "")) out.art = n.art; }
   if (me.st && n.since > 0) out.since = Math.floor(Number(n.since));
   return out.game || out.song ? out : null;
 };

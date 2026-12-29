@@ -741,7 +741,8 @@ fn friends_beat(s: &Service) -> Value {
     let music = s.rt.get("music").filter(|m| shown("music") && m.is_object());
     let song = music.map(|m| [m["title"].as_str(), m["artist"].as_str()].into_iter().flatten().filter(|x| !x.is_empty()).collect::<Vec<_>>().join(" - "));
     json!({"bg": s.cfg.get("flameColor").cloned().unwrap_or(json!("classic")), "now": {
-        "game": game.map(|g| g["name"].clone()), "icon": game.map(|g| g["icon"].clone()), "since": game.map(|g| g["start"].clone()), "song": song}})
+        "game": game.map(|g| g["name"].clone()), "icon": game.map(|g| g["icon"].clone()), "since": game.map(|g| g["start"].clone()), "song": song,
+        "art": music.and_then(|_| s.rt.get("cover")).cloned()}})
 }
 
 /// Cada minuto mientras haya amigos: sigue conectada, y avisa de solicitudes y mensajes nuevos.
@@ -964,7 +965,7 @@ fn sync_badges(st: &Shared) {
             Value::Null
         };
         let extra = s.badges.as_ref().filter(|_| public).map(|b| {
-            json!({"v": 1, "look": {"flame": flame, "effect": effect, "frame": s.cfg.get("profileFrame").and_then(|v| v.as_bool()).unwrap_or(true)}, "app": if app { b.numbers(&games) } else { Value::Null }, "top": top, "show": b.show()})
+            json!({"v": 1, "look": {"flame": flame, "effect": effect, "frame": s.cfg.get("profileFrame").and_then(|v| v.as_bool()).unwrap_or(true)}, "app": if app { b.numbers(&games) } else { Value::Null }, "top": top, "show": b.show().iter().filter(|i| !i.starts_with("g:") || s.cfg.get("profileGames").and_then(|v| v.as_bool()).unwrap_or(false)).collect::<Vec<_>>()})
         });
         (Counter::new(VERSION, None).anon_id(&mut s.cfg), joined, extra)
     };

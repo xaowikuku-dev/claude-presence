@@ -97,7 +97,7 @@ export function cleanExtra(x) {
   else if (Array.isArray(x.top)) {
     out.top = x.top.slice(0, 8).map((g) => ({ n: String(g?.n || "").replace(/[\u0000-\u001f<>]/g, "").trim().slice(0, 60), h: Math.max(0, Math.min(LIMITS.hours, Math.floor(Number(g?.h) || 0))), i: gameIcon(g?.i) })).filter((g) => g.n);
   }
-  if (Array.isArray(x.show)) out.show = [...new Set(x.show.filter((id) => BADGES.some((b) => b.id === id)))].slice(0, 6);
+  if (Array.isArray(x.show)) out.show = [...new Set(x.show.map((id) => String(id).replace(/[\u0000-\u001f<>]/g, "").slice(0, 62)).filter((id) => /^g:./.test(id) || BADGES.some((b) => b.id === id)))].slice(0, 6);
   return out;
 }
 

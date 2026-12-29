@@ -374,7 +374,7 @@ function cleanExtra(x) {
   else if (Array.isArray(x.top)) {
     out.top = x.top.slice(0, 8).map((g) => ({ n: String(g?.n || "").replace(/[\u0000-\u001f<>]/g, "").trim().slice(0, 60), h: Math.max(0, Math.min(LIMITS.hours, Math.floor(Number(g?.h) || 0))), i: gameIcon(g?.i) })).filter((g) => g.n);
   }
-  if (Array.isArray(x.show)) out.show = [...new Set(x.show.filter((id) => BADGES.some((b) => b.id === id)))].slice(0, 6);
+  if (Array.isArray(x.show)) out.show = [...new Set(x.show.map((id) => String(id).replace(/[\u0000-\u001f<>]/g, "").slice(0, 62)).filter((id) => /^g:./.test(id) || BADGES.some((b) => b.id === id)))].slice(0, 6);
   return out;
 }
 
@@ -1282,12 +1282,12 @@ function renderBadges(){const box=$("#bdRow");if(!box||!BDG)return;const L=bdLan
   if($("#dBadges").classList.contains("on"))renderMenu()}
 function renderMenu(){const L=bdLang(),got=BADGES.filter(b=>bdLevel(b.id)).length,games=BDG.games||[];
   const tile=b=>{const p=bdProg(b),many=b.steps.length>1;return`<button class="bd-t${p.l?"":" lock"}${bdSel===b.id?" on":""}" data-sel="${b.id}">${BDG.show.includes(b.id)?'<span class="star">★</span>':""}${bdIcon(b,p.l,48)}<b>${esc(b[L])}</b><small>${bdLeft(b,p)}</small>${many&&p.next?`<div class="bd-bar"><i style="width:${p.pct}%;background:${bdColor(b,p.l)}"></i></div>`:""}</button>`};
-  const gtile=(g,i)=>{const l=gameLevel(g.hours);return`<button class="bd-t${l?"":" lock"}${bdSel==="g"+i?" on":""}" data-sel="g${i}">${gameMedal(g.hours,esc(g.icon),48)}<b>${esc(g.name)}</b><small>${l?LEVELS[L][l-1]:t("bd_pending")} · ${g.hours} h</small></button>`};
+  const gtile=(g,i)=>{const l=gameLevel(g.hours);return`<button class="bd-t${l?"":" lock"}${bdSel==="g"+i?" on":""}" data-sel="g${i}">${BDG.show.includes("g:"+g.name)?'<span class="star">★</span>':""}${gameMedal(g.hours,esc(g.icon),48)}<b>${esc(g.name)}</b><small>${l?LEVELS[L][l-1]:t("bd_pending")} · ${g.hours} h</small></button>`};
   $("#bdGrid").innerHTML=`<h3>${t("bd_t")}</h3><small>${t("bd_count").replace("{n}",got).replace("{m}",BADGES.length)}. ${t("bd_forever")}</small><h4>${t("bd_levels")}</h4><div class="bd-tiles">${BADGES.filter(b=>b.steps.length>1).map(tile).join("")}</div><h4>${t("bd_special")}</h4><div class="bd-tiles">${BADGES.filter(b=>b.steps.length===1).map(tile).join("")}</div>${games.length?`<h4>${t("bd_games")}</h4><div class="bd-tiles">${games.map(gtile).join("")}</div>`:""}`;
   const x=`<button class="btn ghost sm" id="bdClose">✕</button>`,g=bdSel[0]==="g"&&games[+bdSel.slice(1)];
   const rows=(steps,have,icon,dates,unit)=>steps.map((s,i)=>`<div class="bd-lv${i<have?"":" lock"}">${icon(i+1)}<span>${steps.length>5?Number(s).toLocaleString(LOC())+" "+unit:steps.length>1?LEVELS[L][i]:t("bd_won")}</span>${i<have&&dates(i+1)?`<small>✓ ${dates(i+1)}</small>`:`<span>${steps.length>5?"":Number(s).toLocaleString(LOC())+" "+unit}</span>`}</div>`).join("");
   if(g){const l=gameLevel(g.hours),next=GAME_STEPS[l];
-    $("#bdSide").innerHTML=x+gameMedal(g.hours,esc(g.icon),104)+`<h3>${esc(g.name)}</h3><p>${l?LEVELS[L][l-1]:t("bd_pending")}</p>${next?`<b>${t("bd_next").replace("{a}",g.hours).replace("{b}",next).replace("{u}","h")}</b><div class="bd-bar"><i style="width:${Math.min(100,g.hours/next*100)}%;background:${METALS[l][0]}"></i></div>`:""}${rows(GAME_STEPS,l,i=>gameMedal(GAME_STEPS[i-1],esc(g.icon),28),()=>"","h")}<small class="hint">${t("bd_games_hint")}</small>`;return}
+    $("#bdSide").innerHTML=x+gameMedal(g.hours,esc(g.icon),104)+`<h3>${esc(g.name)}</h3><p>${l?LEVELS[L][l-1]:t("bd_pending")}</p>${next?`<b>${t("bd_next").replace("{a}",g.hours).replace("{b}",next).replace("{u}","h")}</b><div class="bd-bar"><i style="width:${Math.min(100,g.hours/next*100)}%;background:${METALS[l][0]}"></i></div>`:""}${rows(GAME_STEPS,l,i=>gameMedal(GAME_STEPS[i-1],esc(g.icon),28),()=>"","h")}${l?`<div class="row"><div class="l"><label>${t("bd_show")}</label><small>${t("bd_chosen").replace("{n}",BDG.show.length)}</small></div><label class="switch"><input type="checkbox" data-bd="g:${esc(g.name)}"${BDG.show.includes("g:"+g.name)?" checked":""}><i></i></label></div>`:""}<small class="hint">${t("bd_games_hint")}</small>`;return}
   const b=BADGES.find(y=>y.id===bdSel)||BADGES[0],p=bdProg(b),many=b.steps.length>1,unit=many?t("bd_u_"+b.id):"";
   $("#bdSide").innerHTML=x+bdIcon(b,p.l,104)+`<h3>${esc(b[L])}</h3><p>${needText(b.id,L,p.next||b.steps[b.steps.length-1])}</p>${many&&p.next?`<b>${t("bd_next").replace("{a}",Math.min(p.n,p.next).toLocaleString(LOC())).replace("{b}",p.next.toLocaleString(LOC())).replace("{u}",unit)}</b><div class="bd-bar"><i style="width:${p.pct}%;background:${bdColor(b,p.l)}"></i></div>`:""}${many?rows(b.steps,p.l,i=>bdIcon(b,i,28),i=>bdDate(BDG.earned[b.id+":"+i]),unit):p.l?`<small class="hint">✓ ${bdDate(BDG.earned[b.id+":1"])}</small>`:""}${p.l?`<div class="row"><div class="l"><label>${t("bd_show")}</label><small>${t("bd_chosen").replace("{n}",BDG.show.length)}</small></div><label class="switch"><input type="checkbox" data-bd="${b.id}"${BDG.show.includes(b.id)?" checked":""}><i></i></label></div>`:""}`}
 function openBadges(){$("#dBadges").classList.add("on");renderMenu()}
@@ -1356,13 +1356,16 @@ const pfImg=(u,name)=>httpsUrl(u)||/^img\//.test(u||"")?`<img src="${esc(u)}" al
 const pfAvatar=(p,theme,frame)=>`<span class="pf-avx"><span class="pf-ph">${httpsUrl(p.avatar)?`<img src="${esc(p.avatar)}" alt="">`:esc((p.name||"?").charAt(0).toUpperCase())}</span>${frame?MARCO(theme):""}</span>`;
 let pfN=0;
 const pfMedal=(b,l,size)=>bdIcon(b,l,size).replace(/md-/g,`pf${++pfN}-`);
+/* insignias por juego: en la lista de elegidas van como «g:Nombre del juego» */
+const pfGameMedal=(g,size)=>gameMedal(g.h,esc(httpsUrl(g.i)||/^img\//.test(g.i||"")?g.i:""),size).replace(/md-/g,`pf${++pfN}-`);
+const pfGame=(p,id)=>id.startsWith("g:")?(p.games||[]).find(g=>g.n===id.slice(2)&&gameLevel(g.h)):null;
 const MOCK_PF={ok:true,name:"Luna",avatar:"",streak:34,flame:"purple",places:{week:{rank:2,minutes:3120},month:{rank:4,minutes:9860},total:{rank:3,minutes:21400}},badges:{minutes:{lvl:2},gamer:{lvl:3},founder:{lvl:1}},show:[],games:[{n:"Minecraft",h:264}],now:{game:"Minecraft"}};
 /* mi perfil: lo local manda (se ve al momento); del servidor salen nombre, foto y puesto */
 async function myProfile(){const[srv]=await Promise.all([api&&accLinked()?call("profile_view","-me"):null,BDG?null:loadBadges()]),o=srv&&srv.ok?srv:api?{}:{...MOCK_PF,name:"mochi"};
   const badges={};BADGES.forEach(b=>{const l=BDG?bdLevel(b.id):0;if(l)badges[b.id]={lvl:l,ts:Math.max(0,+BDG.earned[b.id+":"+l]||0)}});
   const rt=S.runtime||{},g=rt.game&&!rt.game.anon?rt.game:null,mu=rt.music,top=BDG&&(BDG.games||[])[0];
   return{ok:true,mine:true,name:o.name||S.config.rankName||t("pf_me"),avatar:o.avatar||"",streak:SK?SK.current:o.streak,places:o.places||null,badges,show:BDG?BDG.show:[],
-    games:top?[{n:top.name,h:top.hours,i:top.icon}]:o.games||[],now:g?{game:g.name,icon:g.icon}:mu&&mu.title?{song:mu.title,icon:mu.art}:null}}
+    games:top?BDG.games.map(g=>({n:g.name,h:g.hours,i:g.icon})):o.games||[],now:g?{game:g.name,icon:g.icon}:mu&&mu.title?{song:mu.title,art:rt.cover}:null}}
 /* mientras llegan los datos: la misma forma del perfil, en gris */
 const sk=(w,h,r)=>`<i class="sk-b" style="width:${w};height:${h}px${r?";border-radius:"+r:""}"></i>`;
 const pfSkeleton=()=>`<div class="pf-card"><div class="pf-in">${pfClose}<div class="pf-top"><span class="pf-avx">${sk("88px",88,"50%")}</span><div class="pf-skl">${sk("180px",28)}${sk("130px",13)}</div></div>
@@ -1378,16 +1381,16 @@ async function openProfile(slug){pfPopClose();$("#dProfile").classList.remove("e
   if(!p||!p.ok){$("#pfView").innerHTML=`<div class="pf-in">${pfClose}<p>${t("pf_gone")}</p></div>`;return}
   const under=$("#pfView .pf-card");PF.p=p;renderProfile();
   const card=$("#pfView .pf-card");card.classList.add("pf-fade");under.classList.add("pf-under");$("#pfView").prepend(under);
-  card.addEventListener("animationend",e=>{if(e.target===card){under.remove();card.classList.remove("pf-fade")}});setTimeout(()=>under.remove(),900)}
+  card.addEventListener("animationend",e=>{if(e.target===card){under.remove();card.classList.remove("pf-fade")}});setTimeout(()=>under.remove(),1300)}
 function pfCard(p,look){const L=bdLang(),num=n=>Number(n).toLocaleString(LOC()),theme=look.theme;
-  const have=BADGES.filter(b=>p.badges[b.id]),chosen=(look.show||[]).map(id=>have.find(b=>b.id===id)).filter(Boolean),list=(chosen.length?chosen:[...have].sort((a,b)=>p.badges[b.id].lvl-p.badges[a.id].lvl)).slice(0,6);
+  const have=BADGES.filter(b=>p.badges[b.id]),chosen=(look.show||[]).map(id=>have.find(b=>b.id===id)||(pfGame(p,id)&&{id,game:pfGame(p,id)})).filter(Boolean),list=(chosen.length?chosen:[...have].sort((a,b)=>p.badges[b.id].lvl-p.badges[a.id].lvl)).slice(0,6);
   const game=(x,k)=>`<div class="pf-g">${pfImg(x.icon,x.name)}<div><small>${t(k)}</small><b>${esc(x.name)}</b></div></div>`,top=p.games&&p.games[0];
-  const now=p.now?game({name:p.now.game||p.now.song,icon:p.now.icon},p.now.game?"pf_now":"pf_listen"):"",most=top?game({name:top.n+" · "+(top.h|0)+" h",icon:top.i},"pf_top1"):"";
+  const now=p.now?game({name:p.now.game||p.now.song,icon:p.now.game?p.now.icon:p.now.art},p.now.game?"pf_now":"pf_listen"):"",most=top?game({name:top.n+" · "+(top.h|0)+" h",icon:top.i},"pf_top1"):"";
   const rank=p.places&&p.places.week.rank,mins=p.places&&p.places.total.minutes,th=window.FLAME?FLAME.theme(theme):null;
   return`<div class="pf-card" style="--acc:${th?th.c[6]:"#ffae42"}">${window.FLAME?FLAME.bg(theme):""}<div class="pf-in">
   <div class="pf-top">${pfAvatar(p,theme,look.frame)}<div class="pf-n"><b>${esc(p.name)}</b>${rank?`<small>${t("pf_rank").replace("{n}",rank)}</small>`:""}</div></div>
   <div class="pf-mid">${p.streak!=null&&window.FLAME?`<span class="pf-fl">${FLAME.svg(theme,"pfc"+(++pfN))}</span><div><div class="pf-d">${p.streak} <em>${t("pf_dayw")}</em></div><small>${t("pf_streak")}</small></div>`:""}${mins?`<div class="pf-m"><b>${num(mins)}</b><small>${t("pf_mins")}</small></div>`:""}</div>
-  ${list.length?`<div class="pf-glass pf-meds">${list.map(b=>`<button data-bd="${b.id}">${pfMedal(b,p.badges[b.id].lvl,54)}<b>${esc(b[L])}</b></button>`).join("")}</div>`:""}
+  ${list.length?`<div class="pf-glass pf-meds">${list.map(b=>b.game?`<button data-bd="${esc(b.id)}" title="${esc(b.game.n)}">${pfGameMedal(b.game,54)}<b>${esc(b.game.n)}</b></button>`:`<button data-bd="${b.id}">${pfMedal(b,p.badges[b.id].lvl,54)}<b>${esc(b[L])}</b></button>`).join("")}</div>`:""}
   ${now||most?`<div class="pf-glass pf-now">${now}${most}</div>`:""}
   <div class="pf-bt"></div></div></div>`}
 const pfLook=p=>({theme:p.mine?myTheme():p.theme||p.flame||flameColorFor(p.streak||1),frame:p.mine?S.config.profileFrame!==false:p.frame!==false,show:p.show});
@@ -1398,9 +1401,9 @@ function renderProfile(){const p=PF.p;PFD=null;pfPopClose();$("#dProfile").class
 /* menú de una insignia, como en la página web */
 function pfPopClose(){const open=$("#dProfile .pf-pop");$$("#dProfile .pf-pop").forEach(x=>x.remove());$$("#pfView .pf-meds button").forEach(x=>x.classList.remove("sel"));return open}
 function pfPop(btn){const id=btn.dataset.bd,old=pfPopClose();if(old&&old.dataset.id===id)return;
-  const L=bdLang(),p=PF.p,b=BADGES.find(x=>x.id===id),l=p.badges[id].lvl,ts=p.badges[id].ts,d=document.createElement("div");
+  const L=bdLang(),p=PF.p,g=pfGame(p,id),b=BADGES.find(x=>x.id===id),l=g?gameLevel(g.h):p.badges[id].lvl,ts=g?0:p.badges[id].ts,d=document.createElement("div");
   d.className="pf-pop";d.dataset.id=id;btn.classList.add("sel");
-  d.innerHTML=`${pfMedal(b,l,64)}<b>${esc(b[L])}</b>${b.id!=="streak"&&b.steps.length>1?`<small>${LEVELS[L][l-1]||""}</small>`:""}<p>${needText(b.id,L,b.steps[l-1]||b.steps[b.steps.length-1])}</p>${ts>1e6?`<small>${t("pf_won").replace("{d}",bdDate(ts))}</small>`:""}`;
+  d.innerHTML=g?`${pfGameMedal(g,64)}<b>${esc(g.n)}</b><small>${LEVELS[L][l-1]}</small><p>${g.h|0} h</p>`:`${pfMedal(b,l,64)}<b>${esc(b[L])}</b>${b.id!=="streak"&&b.steps.length>1?`<small>${LEVELS[L][l-1]||""}</small>`:""}<p>${needText(b.id,L,b.steps[l-1]||b.steps[b.steps.length-1])}</p>${ts>1e6?`<small>${t("pf_won").replace("{d}",bdDate(ts))}</small>`:""}`;
   $("#dProfile").appendChild(d);const r=btn.getBoundingClientRect(),box=$("#dProfile").getBoundingClientRect(),z=box.width/$("#dProfile").offsetWidth||1,w=d.offsetWidth,h=d.offsetHeight;
   d.style.left=Math.max(8,Math.min($("#dProfile").offsetWidth-w-8,(r.left+r.width/2-box.left)/z-w/2))+"px";
   d.style.top=Math.max(8,Math.min($("#dProfile").offsetHeight-h-8,(r.bottom-box.top)/z+8))+"px"}
@@ -1409,10 +1412,11 @@ function pfEdit(){PFD={theme:myTheme(),frame:S.config.profileFrame!==false,show:
 function renderEdit(){const L=bdLang(),p=PF.p,days=window.FLAME?FLAME.days():0,keep=($("#pfView .pf-edr")||{}).scrollTop||0;
   const tiles=(window.FLAME?FLAME.themes():[]).map(x=>{const lk=x.d>days,on=x.id===PFD.theme;return`<button class="pf-tt${on?" on":""}${lk?" lk":""}" data-pfth="${x.id}"${lk?" disabled":""}><span class="th">${FLAME.bg(x.id,0)}${pfAvatar(p,x.id,true)}${lk?'<i>🔒</i>':""}</span><b>${t("th_"+x.id)}</b><small>${on?t("pf_inuse"):lk?t("pf_day").replace("{n}",x.d):t("pf_use")}</small></button>`}).join("");
   const own=BADGES.filter(b=>p.badges[b.id]).map(b=>{const i=PFD.show.indexOf(b.id);return`<button class="pf-bs${i<0?"":" on"}" data-pick="${b.id}">${pfMedal(b,p.badges[b.id].lvl,40)}<small>${esc(b[L])}</small>${i<0?"":`<i>${i+1}</i>`}</button>`}).join("");
+  const games=(p.games||[]).filter(g=>gameLevel(g.h)).map(g=>{const id="g:"+g.n,i=PFD.show.indexOf(id);return`<button class="pf-bs${i<0?"":" on"}" data-pick="${esc(id)}" title="${esc(g.n)}">${pfGameMedal(g,40)}<small>${esc(g.n)}</small>${i<0?"":`<i>${i+1}</i>`}</button>`}).join("");
   $("#pfView").innerHTML=`<div class="pf-edl"><h5>${t("pf_see")}</h5>${pfCard(p,PFD)}<div class="pf-edb"><button class="btn" data-pfsave>${t("pf_save")}</button><button class="btn ghost" data-pfcancel>${t("pf_cancel")}</button></div></div>
   <div class="pf-edr">${pfClose}<h5>${t("pf_theme")}</h5><div class="pf-tts">${tiles}</div>
   <div class="row"><div class="l"><label>${t("pf_frame")}</label><small>${t("pf_frame_d")}</small></div><label class="switch"><input type="checkbox" data-pfframe${PFD.frame?" checked":""}><i></i></label></div>
-  <h5>${t("pf_pick")} <em>${PFD.show.length} / 6</em></h5><div class="pf-bss">${own||`<p class="d">${t("bd_d")}</p>`}</div></div>`;
+  <h5>${t("pf_pick")} <em>${PFD.show.length} / 6</em></h5><div class="pf-bss">${own||`<p class="d">${t("bd_d")}</p>`}</div>${games?`<h5 class="pf-gh">${t("bd_games")}</h5><div class="pf-bss">${games}</div>`:""}</div>`;
   $("#pfView .pf-edr").scrollTop=keep}
 async function pfSave(){const bg=window.FLAME?FLAME.theme(PFD.theme).bg:"normal",patch={flameColor:PFD.theme,cardBg:bg,profileFrame:PFD.frame};
   Object.assign(S.config,patch);if(BDG)BDG.show=PFD.show;PF.p.show=PFD.show;

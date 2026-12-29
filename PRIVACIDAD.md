@@ -23,7 +23,7 @@ Puedes borrar tus datos locales cuando quieras con «Borrar mis datos».
 
 - **Amigos** (necesita iniciar sesión con Discord; compartir viene activado en cuentas nuevas y se apaga en Ajustes → Amigos y perfil): el servidor guarda quién es amigo de quién y tu código de amigo. Lo que haces ahora (juego, música, tiempo) solo lo ven los amigos que aceptaste, según tus interruptores; lo oculto en «Conexiones» no se envía. Solo vive en la memoria del servidor, sin historial. Dentro de la app, tus amigos pueden recibir de ti «¿Jugamos?» con el nombre del juego que ellos mismos están compartiendo.
 - **Chat temporal**: solo mensajes ya hechos. Nunca se guardan en la base de datos; se borran cuando uno de los dos cierra la app.
-- **Insignias por juego** (apagado de fábrica): envía a tu perfil público los nombres, logos y horas de tus juegos más jugados. Al apagarlo se borran.
+- **Insignias por juego** (activado en instalaciones nuevas; solo actúa si activas el perfil público y se apaga en Avanzado → Perfil público): envía a tu perfil público los nombres, logos y horas de tus juegos más jugados. Al apagarlo se borran.
 - **Tarjeta del perfil**: al pegar tu enlace público en Discord se genera una imagen con lo que tu perfil ya muestra.
 - **Invitar y ganar**: se guarda quién entró con tu código; quien invita ve el nombre y la foto de Discord de quien entró.
 
