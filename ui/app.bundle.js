@@ -1370,7 +1370,7 @@ const pfSkeleton=()=>`<div class="pf-card"><div class="pf-in">${pfClose}<div cla
   <div class="pf-glass pf-meds">${`<span>${sk("52px",52,"50%")}${sk("48px",10)}</span>`.repeat(6)}</div><div class="pf-glass pf-now">${`<div class="pf-g">${sk("40px",40,"9px")}<div class="pf-skl">${sk("70px",10)}${sk("110px",13)}</div></div>`.repeat(2)}</div>
   <div class="pf-bt">${sk("112px",38,"10px")}${sk("112px",38,"10px")}</div></div></div>`;
 const preload=u=>httpsUrl(u)?Promise.race([new Promise(ok=>{const i=new Image();i.onload=i.onerror=ok;i.src=u}),new Promise(ok=>setTimeout(ok,1500))]):null;
-async function openProfile(slug){$("#dProfile").classList.remove("edit");$("#pfView").innerHTML=pfSkeleton();PFD=null;openD("#dProfile");
+async function openProfile(slug){pfPopClose();$("#dProfile").classList.remove("edit");$("#pfView").innerHTML=pfSkeleton();PFD=null;openD("#dProfile");
   const me=PF={slug};
   /* el esqueleto se ve siempre 2 s; el perfil entra desvaneciéndose por encima de él */
   const[p]=await Promise.all([(async()=>{const r=slug?(api?await call("profile_view",slug):MOCK_PF):await myProfile();if(r&&r.ok)await preload(r.avatar);return r})(),new Promise(ok=>setTimeout(ok,2000))]);
@@ -1391,12 +1391,13 @@ function pfCard(p,look){const L=bdLang(),num=n=>Number(n).toLocaleString(LOC()),
   ${now||most?`<div class="pf-glass pf-now">${now}${most}</div>`:""}
   <div class="pf-bt"></div></div></div>`}
 const pfLook=p=>({theme:p.mine?myTheme():p.theme||p.flame||flameColorFor(p.streak||1),frame:p.mine?S.config.profileFrame!==false:p.frame!==false,show:p.show});
-function renderProfile(){const p=PF.p;PFD=null;$("#dProfile").classList.remove("edit");$("#pfView").innerHTML=pfCard(p,pfLook(p));
+function renderProfile(){const p=PF.p;PFD=null;pfPopClose();$("#dProfile").classList.remove("edit");$("#pfView").innerHTML=pfCard(p,pfLook(p));
   const mine=p.mine,url=mine?(PROF&&PROF.pub&&PROF.slug?SITE+"/u/"+PROF.slug:""):SITE+"/u/"+PF.slug,fr=!mine&&FR&&FR.friends.find(f=>f.slug===PF.slug);
   $("#pfView .pf-in").insertAdjacentHTML("afterbegin",pfClose);
   $("#pfView .pf-bt").innerHTML=(mine?`<button class="btn" data-pfedit>${t("pf_edit")}</button>`:fr&&fr.online?`<button class="btn" data-chat="${fr.fid}">${t("fr_msg")}</button>`:"")+(url?`<button class="btn ghost" data-copy="${esc(url)}">${t("pp_copy")}</button>`:"")}
 /* menú de una insignia, como en la página web */
-function pfPop(btn){const old=$("#pfView .pf-pop");const id=btn.dataset.bd,was=old&&old.dataset.id===id;if(old)old.remove();$$("#pfView .pf-meds button").forEach(x=>x.classList.remove("sel"));if(was)return;
+function pfPopClose(){const open=$("#dProfile .pf-pop");$$("#dProfile .pf-pop").forEach(x=>x.remove());$$("#pfView .pf-meds button").forEach(x=>x.classList.remove("sel"));return open}
+function pfPop(btn){const id=btn.dataset.bd,old=pfPopClose();if(old&&old.dataset.id===id)return;
   const L=bdLang(),p=PF.p,b=BADGES.find(x=>x.id===id),l=p.badges[id].lvl,ts=p.badges[id].ts,d=document.createElement("div");
   d.className="pf-pop";d.dataset.id=id;btn.classList.add("sel");
   d.innerHTML=`${pfMedal(b,l,64)}<b>${esc(b[L])}</b>${b.id!=="streak"&&b.steps.length>1?`<small>${LEVELS[L][l-1]||""}</small>`:""}<p>${needText(b.id,L,b.steps[l-1]||b.steps[b.steps.length-1])}</p>${ts>1e6?`<small>${t("pf_won").replace("{d}",bdDate(ts))}</small>`:""}`;
@@ -1418,7 +1419,7 @@ async function pfSave(){const bg=window.FLAME?FLAME.theme(PFD.theme).bg:"normal"
   if(api){await call("set_config",patch);await call("badge_show",PFD.show)}if(window.FLAME)FLAME.render();renderBadges();toast(t("done"));renderProfile()}
 function pfClick(e){const el=s=>e.target.closest(s);let x;
   if((x=el("[data-bd]"))&&!PFD)return pfPop(x);
-  const pop=$("#dProfile .pf-pop");if(pop&&!el(".pf-pop")){pop.remove();$$("#pfView .pf-meds button").forEach(b=>b.classList.remove("sel"))}
+  if(!el(".pf-pop"))pfPopClose();
   if(el("[data-pfx]")||e.target.id==="dProfile")return $("#dProfile").classList.remove("on");
   if((x=el("[data-copy]")))return copyText(x.dataset.copy);
   if((x=el("[data-chat]")))return openChat(x.dataset.chat);
@@ -1452,6 +1453,8 @@ function socWire(){
   $("#frCard").addEventListener("click",act);$("#frDlg").addEventListener("click",act);
   $("#drawer").addEventListener("change",setShare);$("#btnSettings").addEventListener("click",()=>loadSocial().then(renderShare));
   $("#dProfile").addEventListener("click",pfClick);
+  /* Esc cierra primero el menú de la insignia; otro Esc, el perfil (atajo general) */
+  addEventListener("keydown",e=>{if(e.key==="Escape"&&pfPopClose())e.stopImmediatePropagation()},true);
   $("#dProfile").addEventListener("change",e=>{if(e.target.dataset.pfframe!==undefined){PFD.frame=e.target.checked;renderEdit()}});
   const me=$("#bdProfile");if(me)me.onclick=()=>openProfile("");
   $("#chat").addEventListener("click",e=>{const q=e.target.closest("[data-q]");if(q)chatSend(+q.dataset.q);if(e.target.closest("#chatX")){$("#chat").classList.remove("on");clearInterval(chatT);CHAT=null}});
