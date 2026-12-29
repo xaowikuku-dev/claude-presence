@@ -1161,7 +1161,7 @@ fn main() {
         .manage(st.clone())
         .invoke_handler(tauri::generate_handler![api_call])
         .setup(move |app| {
-            if st.svc.lock().unwrap().cfg.get("autostart").and_then(|v| v.as_bool()).unwrap_or(false) {
+            if !cfg!(debug_assertions) && st.svc.lock().unwrap().cfg.get("autostart").and_then(|v| v.as_bool()).unwrap_or(false) {
                 set_autostart(app.handle(), true); // refresca la ruta si la app se movió
             }
             let h = app.handle().clone();
