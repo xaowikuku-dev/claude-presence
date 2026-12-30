@@ -18,8 +18,9 @@ const DOWNLOAD = `https://github.com/${REPO}/releases/latest/download/FreePresen
 const CACHE_SECONDS = 600;
 // Interruptor: false = la pagina no ofrece la descarga (boton gris "Disponible pronto"). Para reactivarlo: true y redesplegar.
 const DESCARGAS_ACTIVAS = true;
-// Código de Google Search Console (content de la etiqueta google-site-verification). Vacío = no se pone.
-const GOOGLE_VERIFY = "";
+// Archivo de verificación de Google Search Console: no quitarlo o se pierde la propiedad.
+// Sale del Worker y no de public/ porque los archivos .html de public/ redirigen a la ruta sin extensión.
+const GOOGLE_VERIFY = "google89cb351040c5d913.html";
 
 // Copia del historial: se muestra cuando GitHub rechaza la consulta (limite de 60 por hora sin token).
 // Al publicar una version nueva, anadirla aqui arriba y redesplegar.
@@ -310,6 +311,7 @@ async function route(request, env, ctx) {
   if (tarjeta) return profileCard(env, tarjeta[1]);
   const foto = /^\/u\/([a-z0-9-]{1,32})\/foto$/.exec(pathname);
   if (foto) return profilePhoto(env, foto[1], new URL(request.url).searchParams.get("s"));
+  if (pathname === "/" + GOOGLE_VERIFY) return new Response("google-site-verification: " + GOOGLE_VERIFY, { headers: { "content-type": "text/html; charset=utf-8" } });
   const guia = guides(pathname);
   if (guia) return guia;
   if (env.ASSETS) return env.ASSETS.fetch(request);
@@ -328,8 +330,7 @@ const PAGE = `<!DOCTYPE html>
 <meta property="og:title" content="FreePresence">
 <meta property="og:description" content="Tu Presence libre en Discord: juego abierto, música con portada o tu propio texto. Claude, opcional.">
 <meta property="og:image" content="/img/estado.png">
-<link rel="canonical" href="${SITE}/">${GOOGLE_VERIFY ? `
-<meta name="google-site-verification" content="${GOOGLE_VERIFY}">` : ""}
+<link rel="canonical" href="${SITE}/">
 <link rel="icon" type="image/png" href="/img/icono.png">
 <style>
   :root{--bg:#141416;--panel:#1b1b1e;--panel2:#222226;--line:#2d2d32;--line2:#3a3a40;--txt:#ececef;--mut:#8c8c95;--main:#a1a1aa;--main-hi:#e4e4e7;--ok:#6fcf97;--accent:#e08a5f}
