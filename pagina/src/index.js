@@ -11,12 +11,15 @@
  */
 import { invitePage, friendPage, inviteDownload } from "./invitar.js";
 import { profilePage, profilePhoto, profileCard, top3 } from "./perfil.js";
+import { guides, homeLinks, SITE } from "./guias.js";
 
 const REPO = "xaowikuku-dev/claude-presence";
 const DOWNLOAD = `https://github.com/${REPO}/releases/latest/download/FreePresence-Setup.exe`;
 const CACHE_SECONDS = 600;
 // Interruptor: false = la pagina no ofrece la descarga (boton gris "Disponible pronto"). Para reactivarlo: true y redesplegar.
 const DESCARGAS_ACTIVAS = true;
+// Código de Google Search Console (content de la etiqueta google-site-verification). Vacío = no se pone.
+const GOOGLE_VERIFY = "";
 
 // Copia del historial: se muestra cuando GitHub rechaza la consulta (limite de 60 por hora sin token).
 // Al publicar una version nueva, anadirla aqui arriba y redesplegar.
@@ -301,6 +304,8 @@ async function route(request, env, ctx) {
   if (tarjeta) return profileCard(env, tarjeta[1]);
   const foto = /^\/u\/([a-z0-9-]{1,32})\/foto$/.exec(pathname);
   if (foto) return profilePhoto(env, foto[1], new URL(request.url).searchParams.get("s"));
+  const guia = guides(pathname);
+  if (guia) return guia;
   if (env.ASSETS) return env.ASSETS.fetch(request);
   return new Response("No encontrado", { status: 404 });
 }
@@ -317,6 +322,8 @@ const PAGE = `<!DOCTYPE html>
 <meta property="og:title" content="FreePresence">
 <meta property="og:description" content="Tu Presence libre en Discord: juego abierto, música con portada o tu propio texto. Claude, opcional.">
 <meta property="og:image" content="/img/estado.png">
+<link rel="canonical" href="${SITE}/">${GOOGLE_VERIFY ? `
+<meta name="google-site-verification" content="${GOOGLE_VERIFY}">` : ""}
 <link rel="icon" type="image/png" href="/img/icono.png">
 <style>
   :root{--bg:#141416;--panel:#1b1b1e;--panel2:#222226;--line:#2d2d32;--line2:#3a3a40;--txt:#ececef;--mut:#8c8c95;--main:#a1a1aa;--main-hi:#e4e4e7;--ok:#6fcf97;--accent:#e08a5f}
@@ -355,6 +362,7 @@ const PAGE = `<!DOCTYPE html>
   .dot{width:8px;height:8px;border-radius:50%;background:#3ddc84;animation:blink 1.6s ease-in-out infinite}
   h2{font-size:12px;font-weight:600;letter-spacing:.06em;text-transform:uppercase;color:var(--mut);margin:34px 0 10px}
   .feats{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}
+  .guias[hidden]{display:none} .guias a{text-decoration:none;transition:border-color .15s} .guias a:hover{border-color:var(--main)}
   .feat{padding:16px 18px;font-size:13.5px;color:var(--mut)} .feat b{display:block;color:var(--txt);font-size:14.5px;margin-bottom:3px}
   .hist{display:flex;gap:12px;overflow-x:auto;scroll-snap-type:x mandatory;scroll-behavior:smooth;padding:2px 2px 12px;scrollbar-width:thin;scrollbar-color:var(--line2) transparent}
   .hcard{flex:0 0 260px;scroll-snap-align:start;padding:14px 16px;background:var(--panel2);animation:pop .4s backwards}
@@ -385,6 +393,7 @@ const PAGE = `<!DOCTYPE html>
 <div class="wrap">
   <header><img src="/img/icono.png" alt="">FreePresence
     <div class="hr">
+      <a class="pill" id="gl" href="/guias" data-t="guias">Guías</a>
       <a class="pill" href="https://github.com/${REPO}" target="_blank" rel="noopener" data-t="gh">Código abierto en GitHub</a>
       <div class="lang"><button data-l="es">ES</button><button data-l="en">EN</button></div>
     </div>
@@ -414,6 +423,9 @@ const PAGE = `<!DOCTYPE html>
   <h2 data-t="hFeat">Qué trae</h2>
   <div class="feats" id="feats"></div>
 
+  <h2 id="guias" data-t="hGuias">Guías</h2>
+  ${homeLinks()}
+
   <h2 data-t="hHist">Historial de actualizaciones</h2>
   <div class="hist" id="hist"><div class="card hcard"><div class="hd" data-t="loading">Cargando…</div></div></div>
 
@@ -433,7 +445,7 @@ const T = {
     dl: 'Descarga la última versión', soon: 'Descarga disponible pronto',
     meta: 'Gratis · Windows 10 y 11 (64 bits) · Español e inglés', ver: 'Versión ',
     sMin: 'Minutos totales globales', sPeople: 'Instalaciones', hTop: 'Top de la semana', topSub: 'Quienes más minutos llevan mostrando su presence', anon: 'Anónimo', see: 'Ver perfil',
-    hFeat: 'Qué trae', hHist: 'Historial de actualizaciones', hInst: 'Al instalar', loading: 'Cargando…', last: 'Última', noHist: 'No se pudo cargar el historial.',
+    hFeat: 'Qué trae', hGuias: 'Guías', guias: 'Guías', hHist: 'Historial de actualizaciones', hInst: 'Al instalar', loading: 'Cargando…', last: 'Última', noHist: 'No se pudo cargar el historial.',
     inst: 'Windows puede mostrar <b>«Windows protegió su PC»</b> porque la app es nueva y no tiene una firma digital de pago. Pulsa <b>«Más información» → «Ejecutar de todas formas»</b>. Solo sale la primera vez. No necesita permisos de administrador y se actualiza sola.',
     req: 'Necesitas <b>Windows 10 u 11</b> y <b>Discord de escritorio</b> abierto. No hace falta crear ningún bot.',
     priv: 'Tus conversaciones nunca salen de tu PC: solo lee el nombre del juego, de la canción y, si activas Claude, del modelo y de la carpeta de trabajo. El contador global recibe únicamente minutos con el Presence encendido y un número al azar, y se apaga en Avanzado.',
@@ -465,7 +477,7 @@ const T = {
     dl: 'Download the latest version', soon: 'Download available soon',
     meta: 'Free · Windows 10 and 11 (64-bit) · English and Spanish', ver: 'Version ',
     sMin: 'Global total minutes', sPeople: 'Installs', hTop: 'Top of the week', topSub: 'Who has shown their presence the longest', anon: 'Anonymous', see: 'View profile',
-    hFeat: 'What it does', hHist: 'Update history', hInst: 'Installing', loading: 'Loading…', last: 'Latest', noHist: 'Could not load the history.',
+    hFeat: 'What it does', hGuias: 'Guides', guias: 'Guides', hHist: 'Update history', hInst: 'Installing', loading: 'Loading…', last: 'Latest', noHist: 'Could not load the history.',
     inst: 'Windows may show <b>"Windows protected your PC"</b> because the app is new and has no paid digital signature. Click <b>"More info" → "Run anyway"</b>. It only shows the first time. No admin rights needed, and it updates itself.',
     req: 'You need <b>Windows 10 or 11</b> and the <b>Discord desktop app</b> open. No bot to create.',
     priv: 'Your conversations never leave your PC: it only reads the game and song names and, if you turn Claude on, the model and working folder names. The Top Minutes is optional: only if you join are your Discord name and photo saved (or you appear as anonymous). The global counter only receives minutes with the Presence on and a random number, and you can turn it off in Advanced.',
@@ -540,6 +552,8 @@ function apply(){
   document.querySelectorAll('[data-t]').forEach(el => { if(t[el.dataset.t] !== undefined) el.innerHTML = t[el.dataset.t]; });
   document.querySelectorAll('.lang button').forEach(b => b.classList.toggle('on', b.dataset.l === lang));
   $('feats').innerHTML = t.feats.map((f, i) => '<div class="card feat" style="animation:pop .4s backwards ' + i * 50 + 'ms"><b>' + esc(f[0]) + '</b>' + esc(f[1]) + '</div>').join('');
+  document.querySelectorAll('[data-gl]').forEach(d => { d.hidden = d.dataset.gl !== lang; });
+  $('gl').href = lang === 'es' ? '/guias' : '/en/guides';
   shots(); renderInfo(); renderTop();
 }
 document.querySelectorAll('.lang button').forEach(b => b.onclick = () => { lang = b.dataset.l; localStorage.setItem('cp_lang', lang); apply(); });
