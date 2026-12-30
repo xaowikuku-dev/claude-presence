@@ -131,6 +131,9 @@ main{flex:1;overflow:auto;padding:24px 28px 70px}
 .drawer h5{font-size:11px;text-transform:uppercase;letter-spacing:.8px;color:var(--mut);margin:18px 0 8px}
 .scrim{position:fixed;inset:0;background:#0006;opacity:0;pointer-events:none;transition:.3s;z-index:25}.scrim.on{opacity:1;pointer-events:auto}
 .dialog{position:fixed;inset:0;display:none;place-items:center;background:#0009;backdrop-filter:blur(6px);z-index:50}#dConfirm{z-index:60}.dialog.on{display:grid;animation:in .25s}
+/* al cerrar: se desvanece y la caja baja un poco; la ventana sigue pintada hasta terminar (allow-discrete) */
+.dialog{opacity:0;transition:opacity .22s ease,display .22s allow-discrete}.dialog.on{opacity:1}.dialog:not(.on){pointer-events:none}
+.dialog>.box{transition:transform .22s ease}.dialog:not(.on)>.box{transform:translateY(12px) scale(.97)}
 .dialog .box{width:min(520px,92vw);max-height:84vh;overflow:auto;background:var(--panel);border:1px solid var(--line2);border-radius:18px;padding:24px;box-shadow:0 30px 80px #000a}
 .dialog h3{font-size:17px;margin-bottom:8px}.dialog p{color:var(--mut);line-height:1.5;margin-bottom:14px}
 .dialog pre{background:var(--panel2);border:1px solid var(--line);border-radius:10px;padding:12px;font:12px/1.5 Consolas,monospace;white-space:pre-wrap;max-height:48vh;overflow:auto;margin-bottom:14px;color:var(--txt)}
@@ -714,7 +717,7 @@ html[data-bgall="1"] .prlist,html[data-bgall="1"] .sk-week{background:color-mix(
 @media(max-width:760px){#dProfile.edit .box{grid-template-columns:1fr;overflow:auto}}
 .soc-sub{padding-left:14px;border-left:2px solid var(--line2);margin-bottom:4px}.fr-ask{padding-bottom:10px}.fr-msg:disabled{background:var(--panel2);color:var(--mut);cursor:default}
 #chat{position:fixed;right:18px;bottom:18px;width:340px;max-height:min(520px,80vh);display:none;flex-direction:column;background:var(--panel);border:1px solid var(--line2);border-radius:18px;box-shadow:0 24px 60px #000b;z-index:45;overflow:hidden}
-#chat.on{display:flex;animation:in .25s}#chatHead{display:flex;align-items:center;gap:10px;padding:12px 14px;border-bottom:1px solid var(--line)}#chatHead button{margin-left:auto}
+#chat{opacity:0;transform:translateY(12px) scale(.97);transition:opacity .22s ease,transform .22s ease,display .22s allow-discrete}#chat:not(.on){pointer-events:none}#chat.on{display:flex;opacity:1;transform:none;animation:in .25s}#chatHead{display:flex;align-items:center;gap:10px;padding:12px 14px;border-bottom:1px solid var(--line)}#chatHead button{margin-left:auto}
 #chatLog{flex:1;min-height:180px;overflow:auto;padding:12px 14px;display:flex;flex-direction:column;gap:8px;background:linear-gradient(var(--ca,#1b1b1e),var(--cb,#1b1b1e))}
 #chatLog p{text-align:center;color:var(--mut);font-size:12px}#chatLog div{align-self:flex-start;background:var(--panel2);padding:8px 12px;border-radius:12px}#chatLog div.me{align-self:flex-end;background:#ececef;color:#141416}#chatLog small{align-self:flex-end;color:var(--mut)}
 #chatKeys{display:grid;grid-template-columns:1fr 1fr;gap:6px;padding:10px;border-top:1px solid var(--line)}#chatKeys button{text-align:left}
