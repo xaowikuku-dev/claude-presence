@@ -655,7 +655,7 @@ html[data-bgall="1"] .prlist,html[data-bgall="1"] .sk-week{background:color-mix(
 #bdRow{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0}#bdRow span{display:grid;place-items:center;width:44px;height:44px}#bdRow svg{width:44px;height:44px}
 #bdNear{color:var(--mut);margin-bottom:10px}
 #dBadges .box{width:min(960px,95vw);max-height:90vh;padding:0;display:grid;grid-template-columns:1fr 320px;overflow:hidden}
-#bdGrid{padding:22px;overflow:auto;max-height:90vh}#bdSide{padding:22px;border-left:1px solid var(--line2);overflow:auto;max-height:90vh;text-align:center}
+#bdGrid{padding:22px;overflow:auto;max-height:90vh}#bdSide{position:relative;padding:22px;border-left:1px solid var(--line2);overflow:auto;max-height:90vh;text-align:center}
 #bdGrid h4{color:var(--mut);margin:14px 0 8px;font-size:13px}.bd-tiles{display:grid;grid-template-columns:repeat(5,1fr);gap:8px}
 .bd-t{position:relative;background:var(--panel2);border:1px solid var(--line);border-radius:12px;padding:12px 6px;color:inherit;font:inherit;cursor:pointer;text-align:center}
 .bd-t.on{border-color:var(--accent)}.bd-t svg{display:block;width:48px;height:48px;margin:0 auto 6px}.bd-t b{display:block;font-size:13px}.bd-t small{display:block;color:var(--mut);font-size:11.5px}
@@ -663,7 +663,7 @@ html[data-bgall="1"] .prlist,html[data-bgall="1"] .sk-week{background:color-mix(
 .bd-bar{height:6px;border-radius:9px;background:var(--line2);margin-top:6px;overflow:hidden}.bd-bar i{display:block;height:100%}
 #bdSide>svg{width:104px;height:104px;margin:0 auto;display:block}#bdSide h3{margin-top:10px}
 .bd-lv{display:grid;grid-template-columns:30px 1fr auto;gap:10px;align-items:center;text-align:left;padding:6px 0}.bd-lv svg{width:28px;height:28px}.bd-lv.lock{opacity:.45}.bd-lv small{color:var(--ok)}
-#bdSide .row{text-align:left;margin-top:12px;border-top:1px solid var(--line);padding-top:12px}#bdClose{float:right}
+#bdSide .row{text-align:left;margin-top:12px;border-top:1px solid var(--line);padding-top:12px}#bdClose{position:absolute;right:14px;top:14px}
 @media(max-width:780px){#dBadges .box{grid-template-columns:1fr;overflow:auto}#bdSide,#bdGrid{max-height:none;border:0}.bd-tiles{grid-template-columns:repeat(3,1fr)}}
 /* Inicio: amigos, perfil dentro de la app, chat temporal e invitaciones */
 .fr-btns{margin-left:auto;display:flex;gap:8px}.fr-on{color:var(--ok)}
