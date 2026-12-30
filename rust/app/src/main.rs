@@ -157,7 +157,7 @@ fn call(app: &AppHandle, st: &Shared, name: &str, args: &Value) -> Result<Value,
                 set_autostart(app, a);
             }
             svc.refresh();
-            if ["profileApp", "profileGames", "flameColor", "flameEffect", "profileFrame"].iter().any(|k| patch.get(*k).is_some()) {
+            if ["profileApp", "profileGames", "profileArtists", "flameColor", "flameEffect", "profileFrame"].iter().any(|k| patch.get(*k).is_some()) {
                 sync_badges_later(st);
             }
             json!({"config": cfg})
@@ -211,6 +211,8 @@ fn call(app: &AppHandle, st: &Shared, name: &str, args: &Value) -> Result<Value,
                 let hidden = svc.cfg.get("gamePrivacy").cloned().unwrap_or(json!({}));
                 let dir = svc.stats.icons_dir().cloned();
                 view["games"] = Value::Array(svc.stats.top_games(&hidden, 8).into_iter().map(|g| json!({"name": g.0, "hours": g.1, "icon": if g.3.is_empty() { g.2 } else { data_url(dir.as_deref(), &g.3) }})).collect());
+                let dir = svc.music.art_dir().cloned();
+                view["artists"] = Value::Array(svc.top_fans(8).into_iter().map(|a| json!({"name": a.0, "hours": a.1, "icon": if a.3.is_empty() { a.2 } else { data_url(dir.as_deref(), &a.3) }})).collect());
             }
             view
         }
@@ -964,8 +966,11 @@ fn sync_badges(st: &Shared) {
         } else {
             Value::Null
         };
+        // nombres de artistas: igual, con su interruptor (apagado de fábrica)
+        let fans_on = on("profileArtists");
+        let art = if fans_on && public { Value::Array(s.top_fans(8).into_iter().map(|a| json!({"n": a.0, "h": a.1, "i": a.2})).collect()) } else { Value::Null };
         let extra = s.badges.as_ref().filter(|_| public).map(|b| {
-            json!({"v": 1, "look": {"flame": flame, "effect": effect, "frame": s.cfg.get("profileFrame").and_then(|v| v.as_bool()).unwrap_or(true)}, "app": if app { b.numbers(&games) } else { Value::Null }, "top": top, "show": b.show().iter().filter(|i| !i.starts_with("g:") || s.cfg.get("profileGames").and_then(|v| v.as_bool()).unwrap_or(false)).collect::<Vec<_>>()})
+            json!({"v": 1, "look": {"flame": flame, "effect": effect, "frame": s.cfg.get("profileFrame").and_then(|v| v.as_bool()).unwrap_or(true)}, "app": if app { b.numbers(&games) } else { Value::Null }, "top": top, "art": art, "show": b.show().iter().filter(|i| (!i.starts_with("g:") || s.cfg.get("profileGames").and_then(|v| v.as_bool()).unwrap_or(false)) && (!i.starts_with("a:") || fans_on)).collect::<Vec<_>>()})
         });
         (Counter::new(VERSION, None).anon_id(&mut s.cfg), joined, extra)
     };

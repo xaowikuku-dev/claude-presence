@@ -157,7 +157,7 @@ async function view(env, viewerId, slug, origin) {
     flame: p.ps ? extra.look?.flame || "" : "",
     theme: extra.look?.flame || "", frame: extra.look?.frame !== false,
     places: p.rank ? { week: await place(periodOf("week", today).from), month: await place(periodOf("month", today).from), total: await place(null) } : null,
-    badges: got, show: extra.show || [], games: extra.top || [], now: viewer ? await nowFor(env, viewer, p.owner) : null,
+    badges: got, show: extra.show || [], games: extra.top || [], artists: extra.art || [], now: viewer ? await nowFor(env, viewer, p.owner) : null,
   });
 }
 

@@ -6,7 +6,7 @@ import { periodOf } from "../../contador/src/rank.js";
 import { look, flame, flameFor } from "./fondo.js";
 import { cardSvg } from "./card.js";
 import { toPng } from "./card-png.js";
-import { BADGES, LEVELS, medal, gameMedal, gameLevel, needText, gameIcon, GAME_STEPS } from "../../contador/src/badges.js";
+import { BADGES, LEVELS, medal, gameMedal, gameLevel, needText, gameIcon, GAME_STEPS, fanMedal, fanName, artistIcon } from "../../contador/src/badges.js";
 import { earned, readExtra } from "../../contador/src/awards.js";
 
 const day = (offset = 0) => new Date(Date.now() - 5 * 3600e3 + offset * 86400e3).toISOString().slice(0, 10);   // hora de Perú
@@ -71,10 +71,10 @@ export async function top3(env) {
 const TXT = {
   es: { rank: "Puesto {n} de la semana en Top Minutos", noRank: "Usa FreePresence", streak: "Racha de presencia", days: "días", day1: "día", week: "Semana", month: "Mes", total: "Total", badges: "Insignias",
     all: "Ver las {n}", best: "Mejor: {n} días", since: "Desde 2026",
-    get: "Consigue FreePresence", gone: "Este perfil no está disponible", games: "Insignias de juegos", most: "Más jugados", won: "Ganada el {d}", close: "Cerrar", dl: ["L", "M", "X", "J", "V", "S", "D"], embed: "Puesto {n} de la semana", embedS: "Racha de {n} días" },
+    get: "Consigue FreePresence", gone: "Este perfil no está disponible", games: "Insignias de juegos", fans: "Insignias de artistas", most: "Más jugados", won: "Ganada el {d}", close: "Cerrar", dl: ["L", "M", "X", "J", "V", "S", "D"], embed: "Puesto {n} de la semana", embedS: "Racha de {n} días" },
   en: { rank: "#{n} this week in Top Minutes", noRank: "Uses FreePresence", streak: "Presence streak", days: "days", day1: "day", week: "Week", month: "Month", total: "Total", badges: "Badges",
     all: "See all {n}", best: "Best: {n} days", since: "Since 2026",
-    get: "Get FreePresence", gone: "This profile is not available", games: "Game badges", most: "Most played", won: "Earned on {d}", close: "Close", dl: ["M", "T", "W", "T", "F", "S", "S"], embed: "#{n} this week", embedS: "{n}-day streak" },
+    get: "Get FreePresence", gone: "This profile is not available", games: "Game badges", fans: "Artist badges", most: "Most played", won: "Earned on {d}", close: "Close", dl: ["M", "T", "W", "T", "F", "S", "S"], embed: "#{n} this week", embedS: "{n}-day streak" },
 };
 
 const BADGE_CSS = `.bh{display:flex;align-items:baseline;justify-content:space-between}.bg3{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}.bd{text-align:center;padding:12px 8px;font:inherit;color:inherit;cursor:pointer;width:100%}.bd small{display:block}dialog{margin:auto;background:#222226;color:#ececef;border:1px solid #3a3a40;border-radius:16px;padding:22px;max-width:300px;width:calc(100% - 40px);text-align:center}dialog::backdrop{background:#0009}dialog svg{height:84px;display:block;margin:0 auto 8px}dialog b{display:block;font-size:18px}dialog p{margin:8px 0;color:#b4b7c6}dialog button{margin-top:8px;background:none;border:1px solid #3a3a40;border-radius:10px;padding:5px 14px;color:inherit;cursor:pointer}.mj{display:flex;align-items:center;gap:10px;min-width:0}.mj img,.mj i{width:40px;height:40px;border-radius:9px;background:#33333a;display:grid;place-items:center;font-style:normal;font-weight:800}.mj b{display:block;font-size:14px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.mj span{min-width:0}.bd svg{display:block;margin:0 auto 4px;height:54px}.bd b{display:block;font-size:14px}details summary{cursor:pointer;text-align:right;color:#b4b7c6;font-size:13px;margin:8px 0;list-style:none}@media(max-width:420px){.bg3{grid-template-columns:repeat(2,1fr)}}`;
@@ -112,6 +112,13 @@ function gamesBlock(list, lang, t) {
   const cards = won.map((g) => badgeCard(gameMedal(g.h, esc(gameIcon(g.i)), 54), g.n, `${LEVELS[lang][gameLevel(g.h) - 1]} · ${g.h} h`, needText("game", lang, GAME_STEPS[gameLevel(g.h) - 1]), "")).join("");
   const most = games.slice(0, 3).map((g) => `<div class="mj">${gameIcon(g.i) ? `<img src="${esc(g.i)}" alt="">` : `<i>${esc(g.n.charAt(0).toUpperCase())}</i>`}<span><b>${esc(g.n)}</b><small>${g.h} h</small></span></div>`).join("");
   return (won.length ? `<h2>${t.games}</h2><div class="bg3">${cards}</div>` : "") + `<h2>${t.most}</h2><div class="card bg3">${most}</div>`;
+}
+
+/** Insignias por artista (solo si lo activó en la app). */
+function fansBlock(list, lang, t) {
+  const won = (Array.isArray(list) ? list : []).filter((a) => a?.n && gameLevel(a.h)).sort((a, b) => b.h - a.h).slice(0, 6);
+  if (!won.length) return "";
+  return `<h2>${t.fans}</h2><div class="bg3">${won.map((a) => badgeCard(fanMedal(a.h, esc(artistIcon(a.i)), 54), fanName(a.n, lang), `${LEVELS[lang][gameLevel(a.h) - 1]} · ${a.h} h`, needText("fan", lang, GAME_STEPS[gameLevel(a.h) - 1]), "")).join("")}</div>`;
 }
 
 /** Puesto y minutos propios en un periodo (from null = total). */
@@ -186,7 +193,7 @@ export async function profilePage(request, env, slug) {
     const rec = await env.DB.prepare("SELECT best FROM ustats WHERE owner = ?").bind(p.owner).first();
     body += badges(got, extra.show, lang === "en" ? "en" : "es", t, Math.max(rec?.best || 0, p.streak || 0));
   }
-  body += gamesBlock(extra.top, lang === "en" ? "en" : "es", t) + DIALOG(t);
+  body += gamesBlock(extra.top, lang === "en" ? "en" : "es", t) + fansBlock(extra.art, lang === "en" ? "en" : "es", t) + DIALOG(t);
   const desc = [p.rank && w.rank ? t.embed.replace("{n}", w.rank) : "", streak ? t.embedS.replace("{n}", streak) : ""].filter(Boolean).join(" · ") || t.noRank;
   const head = `<meta name="theme-color" content="${c1}"><meta property="og:site_name" content="FreePresence"><meta property="og:title" content="${esc(name)}"><meta property="og:description" content="${esc(desc)}"><meta property="og:image" content="${esc(`${url.origin}/u/${slug}/card.png?v=${streak}-${all.minutes >> 9}`)}"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630"><meta name="twitter:card" content="summary_large_image"><style>${L.css}${LOOK_CSS}${BADGE_CSS}</style>`;
   return html(lang, `${name} · FreePresence`, head, body + foot, 200, L.back);

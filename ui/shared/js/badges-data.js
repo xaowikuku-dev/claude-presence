@@ -27,9 +27,9 @@ const BADGES = [
 /** Qué hay que hacer para ganarla. {n} = umbral del nivel. */
 const NEED = {
   es: { streak: "{n} días seguidos", minutes: "{n} minutos en total", days: "{n} días usando FreePresence", podium: "{n} semanas en el top 3", champ: "{n} semanas en el puesto 1", gamer: "{n} horas jugadas en total", loyal: "{n} horas en un mismo juego", explorer: "{n} juegos distintos", music: "{n} canciones escuchadas", artists: "{n} artistas distintos",
-    first: "Activar tu presence por primera vez", founder: "Usar FreePresence desde 2026", ny2027: "Estar activo el 1 de enero de 2027", night: "Jugar entre las 3 y las 5 a. m.", duo: "Juego y música a la vez", ambassador: "Invitar a un amigo, o entrar con su enlace", pcs: "Conectar 2 PCs a tu cuenta", game: "{n} horas en este juego" },
+    first: "Activar tu presence por primera vez", founder: "Usar FreePresence desde 2026", ny2027: "Estar activo el 1 de enero de 2027", night: "Jugar entre las 3 y las 5 a. m.", duo: "Juego y música a la vez", ambassador: "Invitar a un amigo, o entrar con su enlace", pcs: "Conectar 2 PCs a tu cuenta", game: "{n} horas en este juego", fan: "{n} horas escuchando a este artista" },
   en: { streak: "{n} days in a row", minutes: "{n} minutes in total", days: "{n} days using FreePresence", podium: "{n} weeks in the top 3", champ: "{n} weeks in first place", gamer: "{n} hours played in total", loyal: "{n} hours in one game", explorer: "{n} different games", music: "{n} songs listened to", artists: "{n} different artists",
-    first: "Turn on your presence for the first time", founder: "Using FreePresence since 2026", ny2027: "Be active on January 1, 2027", night: "Play between 3 and 5 a.m.", duo: "Game and music at once", ambassador: "Invite a friend, or join with their link", pcs: "Connect 2 PCs to your account", game: "{n} hours in this game" },
+    first: "Turn on your presence for the first time", founder: "Using FreePresence since 2026", ny2027: "Be active on January 1, 2027", night: "Play between 3 and 5 a.m.", duo: "Game and music at once", ambassador: "Invite a friend, or join with their link", pcs: "Connect 2 PCs to your account", game: "{n} hours in this game", fan: "{n} hours listening to this artist" },
 };
 const needText = (id, lang, n) => (NEED[lang] || NEED.es)[id].replace("{n}", Number(n || 0).toLocaleString(lang === "en" ? "en-US" : "es-PE"));
 
@@ -39,6 +39,11 @@ const gameLevel = (hours) => levelOf({ steps: GAME_STEPS }, hours);
 /* Solo logos de aplicaciones de Discord (no de personas), de Steam o de la página: nada con ID de usuario. */
 const ICON_RE = /^https:\/\/(cdn\.discordapp\.com\/app-icons\/\d+\/[a-z0-9_]+\.(png|jpg|webp)(\?size=\d+)?|[a-z0-9.-]*steamstatic\.com\/[\w\/.?=-]+|claude-presence\.willig\.workers\.dev\/img\/[\w.-]+)$/i;
 const gameIcon = (u) => (ICON_RE.test(u || "") ? u : "");
+/* Fotos de artistas: solo las de Deezer. */
+const ART_RE = /^https:\/\/[a-z0-9-]*cdn-images\.dzcdn\.net\/images\/artist\/[a-f0-9]+\/[\w-]+\.jpg$/i;
+const artistIcon = (u) => (ART_RE.test(u || "") ? u : "");
+/** Insignias por artista: mismos niveles que las de juego. */
+const fanName = (name, lang) => (lang === "en" ? `${name} fan` : `Fan de ${name}`);
 
 const APP_IDS = BADGES.filter((b) => b.app).map((b) => b.id);
 const levelOf = (b, n) => b.steps.filter((s) => Number(n || 0) >= s).length;   // 0 = sin ganar
@@ -63,12 +68,12 @@ const ICONS = {
 };
 
 /** Medalla SVG (la estrella del logo, con más puntas en cada nivel). lvl 1..5; las especiales usan su color. */
-function medal(b, lvl, size = 58, img = "") {
-  const i = Math.max(0, lvl - 1), [a, z, d] = b.color || METALS[i], n = b.color ? 10 : [6,8,10,12,16][i], u = `md-${b.id}-${i}`;
+function medal(b, lvl, size = 58, img = "", full = false) {
+  const i = Math.max(0, lvl - 1), [a, z, d] = b.color || METALS[i], n = b.color ? 10 : [6,8,10,12,16][i], u = `md-${b.id}-${i}`, r0 = full ? 32.5 : 27;
   let p = "";
   for (let k = 0; k <= n * 12; k++) { const t = (k / (n * 12)) * 2 * Math.PI, r = 43 + 4.2 * Math.cos(n * t); p += (k ? "L" : "M") + (50 + r * Math.sin(t)).toFixed(2) + " " + (50 - r * Math.cos(t)).toFixed(2); }
   return `<svg width="${size}" height="${size}" viewBox="0 0 100 100" aria-hidden="true"><defs><linearGradient id="${u}" x1=".2" y1="0" x2=".8" y2="1"><stop stop-color="${a}"/><stop offset="1" stop-color="${z}"/></linearGradient></defs><path d="${p}z" fill="url(#${u})"/><circle cx="50" cy="50" r="34" fill="${d}" stroke="${a}" stroke-opacity=".55" stroke-width="1.5"/>${img
-    ? `<clipPath id="${u}-c"><circle cx="50" cy="50" r="27"/></clipPath><image href="${img}" x="23" y="23" width="54" height="54" clip-path="url(#${u}-c)" preserveAspectRatio="xMidYMid slice"/>`
+    ? `<clipPath id="${u}-c"><circle cx="50" cy="50" r="${r0}"/></clipPath><image href="${img}" x="${50 - r0}" y="${50 - r0}" width="${r0 * 2}" height="${r0 * 2}" clip-path="url(#${u}-c)" preserveAspectRatio="xMidYMid slice"/>`
     : `<g transform="translate(26 26) scale(2)" fill="none" stroke="${a}" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">${ICONS[b.icon] || ""}</g>`}</svg>`;
 }
 
@@ -76,6 +81,12 @@ function medal(b, lvl, size = 58, img = "") {
 function gameMedal(hours, img, size = 58) {
   const l = gameLevel(hours);
   return medal({ id: "game", icon: "pad", ...(l ? {} : { color: ["#6b6b73", "#3a3a40", "#222226"] }) }, l, size, img);
+}
+
+/** Medalla de un artista: como la de un juego, con su foto llenando el centro. */
+function fanMedal(hours, img, size = 58) {
+  const l = gameLevel(hours);
+  return medal({ id: "fan", icon: "mic", ...(l ? {} : { color: ["#6b6b73", "#3a3a40", "#222226"] }) }, l, size, img, true);
 }
 
 const LIMITS = { hours: 200000, topGame: 200000, games: 5000, songs: 10000000, artists: 100000 };
@@ -98,7 +109,11 @@ function cleanExtra(x) {
   else if (Array.isArray(x.top)) {
     out.top = x.top.slice(0, 8).map((g) => ({ n: String(g?.n || "").replace(/[\u0000-\u001f<>]/g, "").trim().slice(0, 60), h: Math.max(0, Math.min(LIMITS.hours, Math.floor(Number(g?.h) || 0))), i: gameIcon(g?.i) })).filter((g) => g.n);
   }
-  if (Array.isArray(x.show)) out.show = [...new Set(x.show.map((id) => String(id).replace(/[\u0000-\u001f<>]/g, "").slice(0, 62)).filter((id) => /^g:./.test(id) || BADGES.some((b) => b.id === id)))].slice(0, 6);
+  if (x.art === null) out.art = null;
+  else if (Array.isArray(x.art)) {
+    out.art = x.art.slice(0, 8).map((a) => ({ n: String(a?.n || "").replace(/[\u0000-\u001f<>]/g, "").trim().slice(0, 60), h: Math.max(0, Math.min(LIMITS.hours, Math.floor(Number(a?.h) || 0))), i: artistIcon(a?.i) })).filter((a) => a.n);
+  }
+  if (Array.isArray(x.show)) out.show = [...new Set(x.show.map((id) => String(id).replace(/[\u0000-\u001f<>]/g, "").slice(0, 62)).filter((id) => /^[ga]:./.test(id) || BADGES.some((b) => b.id === id)))].slice(0, 6);
   return out;
 }
 
@@ -106,6 +121,7 @@ function cleanExtra(x) {
 function mergeExtra(old, neu) {
   const out = { ...(old || {}), ...neu, v: 1 };
   if (neu.top === null) delete out.top;
+  if (neu.art === null) delete out.art;
   if (neu.app === null) delete out.app;
   else if (neu.app) {
     out.app = { ...neu.app };

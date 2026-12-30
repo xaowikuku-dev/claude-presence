@@ -3,7 +3,7 @@
 use crate::musicstats::{first_artist, Listen};
 use chrono::{Local, TimeZone, Timelike};
 use serde_json::{json, Map, Value};
-use std::collections::BTreeSet;
+use std::collections::{BTreeMap, BTreeSet};
 use std::path::PathBuf;
 
 const MAX_ARTISTS: usize = 600;
@@ -24,6 +24,8 @@ pub struct Badges {
     songs: i64,
     last_t: f64,
     artists: BTreeSet<String>,
+    /// insignias por artista: clave en minúsculas -> (nombre, segundos). None = falta sumar el historial que ya había
+    fans: Option<BTreeMap<String, (String, f64)>>,
     night: bool,
     duo: bool,
     /// "id:nivel" -> fecha
@@ -43,6 +45,7 @@ impl Badges {
         b.songs = v["songs"].as_i64().unwrap_or(0).max(0);
         b.last_t = v["lastT"].as_f64().unwrap_or(0.0);
         b.artists = strings("artists").into_iter().collect();
+        b.fans = v["fans"].as_object().map(|m| m.iter().map(|(k, x)| (k.clone(), (x[0].as_str().unwrap_or(k).to_string(), x[1].as_f64().unwrap_or(0.0).max(0.0)))).collect());
         b.night = v["night"].as_bool().unwrap_or(false);
         b.duo = v["duo"].as_bool().unwrap_or(false);
         b.earned = v["earned"].as_object().cloned().unwrap_or_default();
@@ -54,8 +57,11 @@ impl Badges {
 
     fn save(&self) {
         let Some(p) = &self.path else { return };
-        let v = json!({"songs": self.songs, "lastT": self.last_t, "artists": self.artists, "night": self.night, "duo": self.duo,
+        let mut v = json!({"songs": self.songs, "lastT": self.last_t, "artists": self.artists, "night": self.night, "duo": self.duo,
             "earned": self.earned, "show": self.show, "server": self.server, "seeded": self.seeded});
+        if let Some(f) = &self.fans {
+            v["fans"] = json!(f);
+        }
         let tmp = p.with_extension("tmp");
         if std::fs::write(&tmp, v.to_string()).is_ok() {
             let _ = std::fs::rename(&tmp, p);
@@ -79,6 +85,16 @@ impl Badges {
     /// Cuenta las canciones ya terminadas (el historial se recorta; este total no).
     pub fn count_songs(&mut self, listens: &[Listen], playing: bool) {
         let done = &listens[..listens.len().saturating_sub(playing as usize)];
+        let first = self.fans.is_none();
+        let mut fans = self.fans.take().unwrap_or_default();
+        for l in done.iter().filter(|l| (first || l.t > self.last_t) && l.secs >= 30.0) {
+            let name: String = first_artist(&l.artist).chars().take(60).collect();
+            let key = name.to_lowercase();
+            if !key.is_empty() && (fans.contains_key(&key) || fans.len() < MAX_ARTISTS) {
+                fans.entry(key).or_insert((name, 0.0)).1 += l.secs;
+            }
+        }
+        self.fans = Some(fans);
         for l in done.iter().filter(|l| l.t > self.last_t && l.secs >= 30.0) {
             self.songs += 1;
             let artist = first_artist(&l.artist).to_lowercase();
@@ -89,6 +105,19 @@ impl Badges {
         if let Some(l) = done.last() {
             self.last_t = self.last_t.max(l.t);
         }
+    }
+
+    /// Artistas con más horas: (nombre, horas). Desde 1 hora.
+    pub fn top_fans(&self, n: usize) -> Vec<(String, i64)> {
+        let mut v: Vec<&(String, f64)> = self.fans.iter().flat_map(|m| m.values()).filter(|a| a.1 >= 3600.0).collect();
+        v.sort_by(|a, b| b.1.total_cmp(&a.1));
+        v.into_iter().take(n).map(|a| (a.0.clone(), (a.1 / 3600.0) as i64)).collect()
+    }
+
+    /// Se borró el historial de música.
+    pub fn clear_fans(&mut self) {
+        self.fans = Some(BTreeMap::new());
+        self.save();
     }
 
     /// Lo que se envía al perfil: solo números. `games` = segundos de cada juego.
@@ -165,6 +194,22 @@ impl Badges {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn horas_por_artista() {
+        let l = |t: f64, artist: &str, secs: f64| Listen { t, artist: artist.into(), title: "x".into(), album: String::new(), secs, cover: String::new(), platform: String::new() };
+        let mut b = Badges { last_t: 2.0, ..Default::default() }; // PC que ya contaba canciones: suma el historial una vez
+        let mut h = vec![l(1.0, "IVE", 3600.0), l(2.0, "IVE, aespa", 3600.0), l(3.0, "aespa", 3000.0)];
+        b.count_songs(&h, true); // la última aún suena
+        assert_eq!(b.top_fans(8), vec![("IVE".to_string(), 2)]);
+        h[2].secs = 3700.0;
+        b.count_songs(&h, false);
+        b.count_songs(&h, false);
+        assert_eq!(b.top_fans(8), vec![("IVE".to_string(), 2), ("aespa".to_string(), 1)]);
+        b.clear_fans();
+        b.count_songs(&h, false);
+        assert!(b.top_fans(8).is_empty());
+    }
 
     #[test]
     fn umbrales_y_no_se_pierde_lo_ganado() {

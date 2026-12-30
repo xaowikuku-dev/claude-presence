@@ -82,6 +82,8 @@ pub struct MusicStats {
     art_dir: Option<PathBuf>,
     listens: Vec<Listen>,
     art: IndexMap<String, String>,
+    /// dirección de cada foto (para el perfil público)
+    art_url: IndexMap<String, String>,
     art_try: IndexMap<String, f64>,
     cur: Option<((String, String), f64, Option<f64>)>,
     dirty: bool,
@@ -95,6 +97,7 @@ impl MusicStats {
             art_dir: data_dir.map(|d| PathBuf::from(d).join("music_art")),
             listens: vec![],
             art: IndexMap::new(),
+            art_url: IndexMap::new(),
             art_try: IndexMap::new(),
             cur: None,
             dirty: false,
@@ -135,6 +138,9 @@ impl MusicStats {
         if let Some(a) = v.get("art").and_then(|a| a.as_object()) {
             self.art = a.iter().map(|(k, x)| (k.clone(), clip(x.as_str().unwrap_or(""), 60))).collect();
         }
+        if let Some(a) = v.get("artUrl").and_then(|a| a.as_object()) {
+            self.art_url = a.iter().map(|(k, x)| (k.clone(), clip(x.as_str().unwrap_or(""), 300))).collect();
+        }
     }
 
     fn save(&mut self, now: f64) {
@@ -150,7 +156,7 @@ impl MusicStats {
             .map(|x| json!({"t": x.t, "artist": x.artist, "title": x.title, "album": x.album, "secs": x.secs, "cover": x.cover, "platform": x.platform}))
             .collect();
         let tmp = p.with_extension("tmp");
-        if std::fs::write(&tmp, json!({"version": 1, "listens": listens, "art": self.art}).to_string()).is_ok() {
+        if std::fs::write(&tmp, json!({"version": 1, "listens": listens, "art": self.art, "artUrl": self.art_url}).to_string()).is_ok() {
             let _ = std::fs::rename(&tmp, p);
         }
     }
@@ -251,9 +257,24 @@ impl MusicStats {
         Some((key, name))
     }
 
+    /// Foto de un artista para su insignia: (dirección, archivo, búsqueda pendiente). Las fotos antiguas no guardaban
+    /// la dirección: se vuelven a buscar una vez.
+    pub fn fan_art(&mut self, name: &str, now: f64) -> (String, String, Option<ArtRequest>) {
+        let key = name.to_lowercase();
+        let mut req = self.want_art(name, now);
+        let file = self.art.get(&key).cloned().unwrap_or_default();
+        let url = self.art_url.get(&key).cloned().unwrap_or_default();
+        if req.is_none() && !file.is_empty() && url.is_empty() && now - self.art_try.get(&key).copied().unwrap_or(-ART_RETRY) >= ART_RETRY {
+            self.art_try.insert(key.clone(), now);
+            req = Some((key, name.to_string()));
+        }
+        (url, file, req)
+    }
+
     /// La búsqueda terminó: file = archivo de la foto en art_dir, o "" si no hay foto.
-    pub fn set_art(&mut self, key: &str, file: &str) {
+    pub fn set_art(&mut self, key: &str, file: &str, url: &str) {
         self.art.insert(key.to_string(), file.to_string());
+        self.art_url.insert(key.to_string(), url.to_string());
         if !file.is_empty() {
             let t = self.last_save;
             self.save(t);
@@ -314,6 +335,7 @@ impl MusicStats {
     pub fn clear(&mut self) {
         self.listens.clear();
         self.art.clear();
+        self.art_url.clear();
         self.cur = None;
         self.save(0.0);
         if let Some(d) = &self.art_dir {

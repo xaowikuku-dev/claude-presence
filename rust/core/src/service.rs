@@ -853,11 +853,26 @@ impl Service {
         (sum, vec![])
     }
 
+    /// Insignias por artista: (nombre, horas, dirección de la foto, archivo de la foto). Pide las fotos que falten.
+    pub fn top_fans(&mut self, n: usize) -> Vec<(String, i64, String, String)> {
+        let now = (self.hooks.now)();
+        let fans = self.badges.as_ref().map(|b| b.top_fans(n)).unwrap_or_default();
+        fans.into_iter()
+            .map(|(name, hours)| {
+                let (url, file, req) = self.music.fan_art(&name, now);
+                if let Some((key, name)) = req {
+                    self.fetches.push(crate::fetch::Fetch::Art { key, name });
+                }
+                (name, hours, url, file)
+            })
+            .collect()
+    }
+
     /// Una descarga terminó.
     pub fn finish(&mut self, d: crate::fetch::Done) {
         match d {
             crate::fetch::Done::Icon { key, file } => self.stats.set_icon(&key, &file),
-            crate::fetch::Done::Art { key, file } => self.music.set_art(&key, &file),
+            crate::fetch::Done::Art { key, file, url } => self.music.set_art(&key, &file, &url),
         }
     }
 
@@ -894,6 +909,9 @@ impl Service {
 
     pub fn clear_music_stats(&mut self) {
         self.music.clear();
+        if let Some(b) = self.badges.as_mut() {
+            b.clear_fans();
+        }
     }
 
     /// Guarda ya los historiales en disco (antes de exportar o importar una copia de seguridad).

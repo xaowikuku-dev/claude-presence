@@ -112,6 +112,7 @@
   "achSound": "crystal",
   "profileApp": false,
   "profileGames": true,
+  "profileArtists": false,
   "friendsOn": false,
   "soundVolume": 45,
   "soundsDay": 0,

@@ -16,7 +16,7 @@ pub enum Done {
     /// archivo del icono (en la carpeta de iconos)
     Icon { key: String, file: String },
     /// archivo de la foto, o "" si el artista no tiene
-    Art { key: String, file: String },
+    Art { key: String, file: String, url: String },
 }
 
 fn h16(key: &str) -> String {
@@ -55,14 +55,14 @@ pub fn run(f: &Fetch, icons_dir: &Path, art_dir: &Path) -> Option<Done> {
                 None => String::new(),
             };
             if !url.starts_with("https://") || url.contains("/images/artist//") {
-                return Some(Done::Art { key: key.clone(), file: String::new() });
+                return Some(Done::Art { key: key.clone(), file: String::new(), url: String::new() });
             }
             let data = crate::net::get_bytes(&url, 8, MAX_ART)?;
             if data.len() as u64 > MAX_ART || !data.starts_with(&[0xff, 0xd8, 0xff]) {
                 return None;
             }
             let file = format!("{}.jpg", h16(key));
-            save(art_dir, &file, &data).then(|| Done::Art { key: key.clone(), file })
+            save(art_dir, &file, &data).then(|| Done::Art { key: key.clone(), file, url })
         }
     }
 }
