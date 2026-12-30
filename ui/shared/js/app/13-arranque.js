@@ -11,7 +11,7 @@ async function boot(){if(booted)return;booted=true;api=window.pywebview&&window.
   setInterval(poll,2000);loadHours();setInterval(loadHours,30000);setInterval(()=>{if(!document.hidden&&$("#card").offsetParent)renderPreview()},30000);
   /* solo al minimizar (o ir a la bandeja) se pausan animaciones y refrescos; abierta sin foco sigue igual */
   document.addEventListener("visibilitychange",()=>{document.documentElement.classList.toggle("paused",document.hidden);if(!document.hidden){poll();loadHours();schedulePreview()}});
-  smoothScroll($("main"));smoothScroll($(".drawer .body"));
+  imgSkeleton($("#v-music"));imgSkeleton($("#v-games"));smoothScroll($("main"));smoothScroll($(".drawer .body"));
   if(s&&s.intro)setTimeout(()=>showIntro(async()=>{if(!S.config.tutorialDone){tutStart();return}const w=await call("get_state");if(w&&w.welcome)welcome(w.welcome)}),500);
   else if(!S.config.tutorialDone)setTimeout(tutStart,700);else if(s&&s.welcome)setTimeout(()=>welcome(s.welcome),600);
   if(api)setTimeout(newsAuto,s&&s.welcome?4500:1200);

@@ -1,3 +1,7 @@
+/* Música y Juegos: mientras una portada o un logo no ha bajado, su hueco brilla como los esqueletos */
+function imgSkeleton(root){if(!root)return;const watch=i=>{if(i.complete)return;const box=i.parentElement;box.classList.add("img-sk");
+    const done=()=>box.classList.remove("img-sk");i.addEventListener("load",done,{once:true});i.addEventListener("error",done,{once:true})};
+  new MutationObserver(list=>list.forEach(m=>m.addedNodes.forEach(n=>{if(n.nodeType!==1)return;if(n.tagName==="IMG")watch(n);else n.querySelectorAll("img").forEach(watch)}))).observe(root,{childList:true,subtree:true})}
 /* rueda del mouse fluida: el desplazamiento se acerca poco a poco al destino (sin saltos de una vez) */
 function smoothScroll(el){if(!el)return;let target=el.scrollTop,raf=0,ext=false;
   const max=()=>el.scrollHeight-el.clientHeight;

@@ -1556,6 +1556,10 @@ function tutPlace(){const steps=TS(),[sel,h,p]=steps[ti];
 function tourStart(){tutKey="tut2";tutStart()}
 function tutStart(){ti=0;drawer(false);connOpen(false);$("#tut").classList.add("on");tutShow()}
 async function tutEnd(){$("#tut").classList.remove("on");go("status");tutKey="tut";await call("set_config",{tutorialDone:true,tourSeen:TOUR_V});S.config.tourSeen=TOUR_V;S.config.tutorialDone=true}
+/* Música y Juegos: mientras una portada o un logo no ha bajado, su hueco brilla como los esqueletos */
+function imgSkeleton(root){if(!root)return;const watch=i=>{if(i.complete)return;const box=i.parentElement;box.classList.add("img-sk");
+    const done=()=>box.classList.remove("img-sk");i.addEventListener("load",done,{once:true});i.addEventListener("error",done,{once:true})};
+  new MutationObserver(list=>list.forEach(m=>m.addedNodes.forEach(n=>{if(n.nodeType!==1)return;if(n.tagName==="IMG")watch(n);else n.querySelectorAll("img").forEach(watch)}))).observe(root,{childList:true,subtree:true})}
 /* rueda del mouse fluida: el desplazamiento se acerca poco a poco al destino (sin saltos de una vez) */
 function smoothScroll(el){if(!el)return;let target=el.scrollTop,raf=0,ext=false;
   const max=()=>el.scrollHeight-el.clientHeight;
@@ -1677,7 +1681,7 @@ async function boot(){if(booted)return;booted=true;api=window.pywebview&&window.
   setInterval(poll,2000);loadHours();setInterval(loadHours,30000);setInterval(()=>{if(!document.hidden&&$("#card").offsetParent)renderPreview()},30000);
   /* solo al minimizar (o ir a la bandeja) se pausan animaciones y refrescos; abierta sin foco sigue igual */
   document.addEventListener("visibilitychange",()=>{document.documentElement.classList.toggle("paused",document.hidden);if(!document.hidden){poll();loadHours();schedulePreview()}});
-  smoothScroll($("main"));smoothScroll($(".drawer .body"));
+  imgSkeleton($("#v-music"));imgSkeleton($("#v-games"));smoothScroll($("main"));smoothScroll($(".drawer .body"));
   if(s&&s.intro)setTimeout(()=>showIntro(async()=>{if(!S.config.tutorialDone){tutStart();return}const w=await call("get_state");if(w&&w.welcome)welcome(w.welcome)}),500);
   else if(!S.config.tutorialDone)setTimeout(tutStart,700);else if(s&&s.welcome)setTimeout(()=>welcome(s.welcome),600);
   if(api)setTimeout(newsAuto,s&&s.welcome?4500:1200);
