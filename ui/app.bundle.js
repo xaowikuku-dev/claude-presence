@@ -1528,7 +1528,10 @@ document.addEventListener("visibilitychange",()=>{const on=$(".view.on");if(!on)
 document.addEventListener("animationend",e=>{const el=e.target;if(["in","skIn","rkin"].includes(e.animationName)&&el.closest&&el.closest(".view")&&!el.classList.contains("view"))el.style.animation="none"});
 function slide(prev,v){const keys=$$("#nav button").map(b=>b.dataset.v),next=$("#v-"+v);if(!next||!prev||prev===next)return;
   next.classList.remove("from-l","from-r");next.classList.add(keys.indexOf(v)>keys.indexOf(prev.id.slice(2))?"from-r":"from-l")}
-function go(v){const prev=$(".view.on");if(prev&&prev.id!=="v-"+v)sleepView(prev.id.slice(2));wakeView(v);slide(prev,v);$$("#nav button").forEach(b=>b.classList.toggle("on",b.dataset.v===v));$$(".view").forEach(x=>x.classList.toggle("on",x.id==="v-"+v));movePill();
+function go(v){const prev=$(".view.on");if(prev&&prev.id!=="v-"+v)sleepView(prev.id.slice(2));wakeView(v);slide(prev,v);
+  /* cada pestaña empieza arriba del todo, antes de deslizarse */
+  const m=$("main");if(prev&&prev.id!=="v-"+v&&m){if(m.toTop)m.toTop();else m.scrollTop=0}
+  $$("#nav button").forEach(b=>b.classList.toggle("on",b.dataset.v===v));$$(".view").forEach(x=>x.classList.toggle("on",x.id==="v-"+v));movePill();
   /* la misma Vista previa se ve en Inicio, en Personalizar (tu texto propio) y en Juegos (cómo se ve al jugar) */
   const pv=$(v==="custom"?"#pvCustom":v==="games"?"#pvGames":"#pvStatus"),card=$("#card");if(pv&&card.parentNode!==pv)pv.appendChild(card);
   if(v==="status"||v==="custom"||v==="games")schedulePreview();if(v==="games"){renderGameNow();loadGameStats(true)}if(v==="music")loadMusicStats(true);if(v==="status"){loadBadges();loadSocial()}if(v==="lyrics")lyStart();else lyStop();if(v==="status")loadStreak(true);if(v==="adv"&&window.ADV)ADV.show()}
@@ -1561,6 +1564,8 @@ function smoothScroll(el){if(!el)return;let target=el.scrollTop,raf=0,ext=false;
     const inner=e.target.closest("pre,textarea,.hcard ul,.conn-list,select");if(inner&&inner!==el&&inner.scrollHeight>inner.clientHeight+1)return;
     if(max()<=0)return;e.preventDefault();const dy=e.deltaMode===1?e.deltaY*40:e.deltaMode===2?e.deltaY*el.clientHeight:e.deltaY;
     target=Math.max(0,Math.min(max(),(raf?target:el.scrollTop)+dy));if(!raf)raf=requestAnimationFrame(step)},{passive:false});
+  /* volver arriba de golpe, cortando la inercia que estuviera en marcha */
+  el.toTop=()=>{if(raf)cancelAnimationFrame(raf);raf=0;target=0;el.scrollTop=0};
   function step(){const d=target-el.scrollTop;if(Math.abs(d)<.6){el.scrollTop=target;raf=0;return}el.scrollTop+=d*.2;raf=requestAnimationFrame(step)}}
 function wire(){wireGames();ntfWire();nyWire();newsWire();accWire();bdWire();socWire();
   $$("#nav button").forEach(b=>b.onclick=()=>{closeNews();go(b.dataset.v);if(b.dataset.v==="adv")loadAccount()});
