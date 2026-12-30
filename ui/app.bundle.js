@@ -1421,17 +1421,24 @@ async function openProfile(slug){pfPopClose();$("#dProfile").classList.remove("e
   if(PF!==me||!$("#dProfile").classList.contains("on"))return;
   if(!p||!p.ok){$("#pfView").innerHTML=`<div class="pf-in">${pfClose}<p>${t("pf_gone")}</p></div>`;return}
   const under=$("#pfView .pf-card");PF.p=p;renderProfile();
-  const card=$("#pfView .pf-card");card.classList.add("pf-fade");under.classList.add("pf-under");$("#pfView").prepend(under);
+  const card=$("#pfView .pf-card");card.classList.add("pf-fade","pf-cascade");pfCount(card);under.classList.add("pf-under");$("#pfView").prepend(under);
   card.addEventListener("animationend",e=>{if(e.target===card){under.remove();card.classList.remove("pf-fade")}});setTimeout(()=>under.remove(),1300)}
+const pfShine=(svg,l)=>`<span class="pf-ic${l>=3?" shine":""}">${svg}</span>`;
+/* los días y los minutos suben desde 0 al abrir (no, si «Movimiento» está reducido) */
+function pfCount(card){if(document.documentElement.dataset.motion==="reduced")return;
+  [card.querySelector(".pf-d"),card.querySelector(".pf-m b")].forEach(el=>{if(!el)return;const node=el.firstChild,end=+node.textContent.replace(/\D/g,"");if(!end)return;
+    const fmt=v=>el.tagName==="B"?v.toLocaleString(LOC()):v+" ",t0=Date.now()+300;node.textContent=fmt(0);
+    /* con temporizador, no con requestAnimationFrame: así llega al valor final aunque la ventana no se esté dibujando */
+    const step=()=>{const k=Math.min(1,Math.max(0,(Date.now()-t0)/1100));node.textContent=fmt(Math.round(end*(1-Math.pow(1-k,3))));if(k<1&&el.isConnected)setTimeout(step,30)};setTimeout(step,30)})}
 function pfCard(p,look){const L=bdLang(),num=n=>Number(n).toLocaleString(LOC()),theme=look.theme;
   const have=BADGES.filter(b=>p.badges[b.id]),chosen=(look.show||[]).map(id=>have.find(b=>b.id===id)||(pfGame(p,id)&&{id,game:pfGame(p,id)})).filter(Boolean),list=(chosen.length?chosen:[...have].sort((a,b)=>p.badges[b.id].lvl-p.badges[a.id].lvl)).slice(0,6);
-  const game=(x,k)=>`<div class="pf-g">${pfImg(x.icon,x.name)}<div><small>${t(k)}</small><b>${esc(x.name)}</b></div></div>`,top=p.games&&p.games[0];
+  const game=(x,k)=>`<div class="pf-g${k==="pf_listen"?" pf-music":""}">${pfImg(x.icon,x.name)}<div><small>${t(k)}${k==="pf_listen"?' <span class="pf-eq"><i></i><i></i><i></i><i></i></span>':""}</small><b>${esc(x.name)}</b></div></div>`,top=p.games&&p.games[0];
   const now=p.now?game({name:p.now.game||p.now.song,icon:p.now.game?p.now.icon:p.now.art},p.now.game?"pf_now":"pf_listen"):"",most=top?game({name:top.n+" · "+(top.h|0)+" h",icon:top.i},"pf_top1"):"";
   const rank=p.places&&p.places.week.rank,mins=p.places&&p.places.total.minutes,th=window.FLAME?FLAME.theme(theme):null;
   return`<div class="pf-card" style="--acc:${th?th.c[6]:"#ffae42"}">${window.FLAME?FLAME.bg(theme):""}<div class="pf-in">
   <div class="pf-top">${pfAvatar(p,theme,look.frame)}<div class="pf-n"><b>${esc(p.name)}</b>${rank?`<small>${t("pf_rank").replace("{n}",rank)}</small>`:""}</div></div>
   <div class="pf-mid">${p.streak!=null&&window.FLAME?`<span class="pf-fl">${FLAME.svg(theme,"pfc"+(++pfN))}</span><div><div class="pf-d">${p.streak} <em>${t("pf_dayw")}</em></div><small>${t("pf_streak")}</small></div>`:""}${mins?`<div class="pf-m"><b>${num(mins)}</b><small>${t("pf_mins")}</small></div>`:""}</div>
-  ${list.length?`<div class="pf-glass pf-meds">${list.map(b=>b.game?`<button data-bd="${esc(b.id)}" title="${esc(pfGameName(b.game))}">${pfGameMedal(b.game,54)}<b>${esc(pfGameName(b.game))}</b></button>`:`<button data-bd="${b.id}">${pfMedal(b,p.badges[b.id].lvl,54)}<b>${esc(b[L])}</b></button>`).join("")}</div>`:""}
+  ${list.length?`<div class="pf-glass pf-meds">${list.map(b=>b.game?`<button data-bd="${esc(b.id)}" title="${esc(pfGameName(b.game))}">${pfShine(pfGameMedal(b.game,54),gameLevel(b.game.h))}<b>${esc(pfGameName(b.game))}</b></button>`:`<button data-bd="${b.id}">${pfShine(pfMedal(b,p.badges[b.id].lvl,54),b.id!=="streak"&&b.steps.length>1?p.badges[b.id].lvl:0)}<b>${esc(b[L])}</b></button>`).join("")}</div>`:""}
   ${now||most?`<div class="pf-glass pf-now">${now}${most}</div>`:""}
   <div class="pf-bt"></div></div></div>`}
 const pfLook=p=>({theme:p.mine?myTheme():p.theme||p.flame||flameColorFor(p.streak||1),frame:p.mine?S.config.profileFrame!==false:p.frame!==false,show:p.show});
