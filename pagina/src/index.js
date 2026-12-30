@@ -25,6 +25,12 @@ const GOOGLE_VERIFY = "";
 // Al publicar una version nueva, anadirla aqui arriba y redesplegar.
 const FALLBACK_RELEASES = [
   {
+    version: "2.0.11",
+    date: "2026-12-30T02:00:00Z",
+    es: ["Tu perfil cobra vida: entra en cascada, los números suben, la llama se mueve y las insignias brillan", "Insignias por juego y por artista en tu perfil: tú eliges cuáles se ven", "La canción que escuchas sale en tu perfil con su portada", "Las ventanas se cierran con animación y las pestañas cambian deslizando, sin parpadeo", "Ranking, amigos y perfil cargan con esqueleto y aparecen suavemente", "Botones, interruptores, avisos y cuadros se mueven con más suavidad", "Personalizar tu perfil vuelve a responder: insignias, marco y fondo", "Los menús de las insignias ya no se quedan abiertos uno encima de otro", "Las fotos de juegos y artistas se ven en tu perfil web"],
+    en: ["Your profile comes alive: it cascades in, numbers count up, the flame moves and badges shine", "Game and artist badges on your profile: you pick which ones show", "The song you are playing shows on your profile with its cover", "Windows close with an animation and tabs slide, with no flicker", "Ranking, friends and profile load with a skeleton and fade in", "Buttons, switches, notices and cards move more smoothly", "Customizing your profile works again: badges, frame and background", "Badge menus no longer stay open on top of each other", "Game and artist pictures show on your web profile"],
+  },
+  {
     version: "2.0.10",
     date: "2026-12-29T22:30:00Z",
     es: ["Personaliza tu perfil: el tema cambia fondo, llama y marco de la foto, y eliges tus insignias", "Los perfiles se ven como la tarjeta, con tu tema de fondo; al pulsar una insignia sale qué es", "El chat usa el fondo de tu tema y «¿Jugamos?» dice el juego de tu amigo, como «¿Roblox?»", "Ajustes → Amigos y perfil: eliges qué ven tus amigos y los avisos de mensajes", "«Mensaje» va fuera, junto a los «···», y los mensajes avisan con sonido y en la campana", "En cuentas nuevas, compartir con amigos viene activado", "Nuevo orden de los cuadros en Inicio y Avanzado (si ya los moviste, se quedan como los dejaste)", "Se quita el calendario de actividad", "Los juegos de GeForce NOW ya muestran su imagen", "El perfil abierto desde el Top Minutos sale encima del ranking", "Tus amigos ya no aparecen desconectados solos"],
