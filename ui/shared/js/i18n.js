@@ -51,11 +51,10 @@ gh_set:"Sumar mis minutos al contador global",gh_set_d:"Envía solo minutos con 
 ver_lbl:"Versión",ver_tip:"Buscar actualizaciones",ver_tip_new:"Actualización disponible",upd_title:"Nueva versión disponible",upd_now:"Actualizar",upd_later:"Más tarde",upd_dl:"Descargando la nueva versión",upd_of:"de",upd_inst:"Reiniciando…",upd_inst_d:"Instalando la nueva versión. FreePresence se abrirá de nuevo en un momento.",
 upd_dev:"Esta es la copia de desarrollo: descarga el instalador desde GitHub.",upd_hist:"Historial de actualizaciones",upd_cur:"Instalada",upd_loading:"Cargando…",upd_nohist:"No se pudo cargar el historial. Revisa tu conexión.",upd_uptodate_d:"Tienes la última versión",upd_generic:"Mejoras y correcciones",
 saved:"Guardado",done:"Listo",copy:"Copiar",copied:"Copiado",refreshed:"Actualizado",
-tut_next:"Siguiente",tut_prev:"Atrás",tut_end:"Terminar",tut_skip:"Saltar",
+tut_next:"Siguiente",tut_prev:"Atrás",tut_end:"Terminar",tut_skip:"Saltar",tut2_skip:"Omitir",tut2_ok:"Entendido",
 tut2:[
-["#imChange","Sube tus propias imágenes","En Personalizar, «Imagen grande» ahora te deja subir fotos tuyas (PNG, JPG o WebP). Pulsa «Cambiar imagen»: tienes hasta 3, eliges una con un toque y borras las que no quieras.","custom","up"],
-["#imChange","Recorta y listo","Mueve y acerca para dejarla cuadrada; tu PC la convierte a 512×512 y se revisa antes de publicarse. También puedes elegir una de FreePresence o pegar un enlace.","custom","crop"],
-["#dcBig","La vista previa lo muestra igual","Lo que ves aquí es lo que verán tus amigos en Discord. Si borras la imagen en uso, vuelve al mando gris.","custom","pv"]
+[".card:has(#imChange)","Pon tu propia imagen","Sube una foto y será la que vean en tu perfil de Discord.","custom","ua"],
+["#imMine","Guarda hasta 3","Elige una con un clic, borra la que no uses o sube otra.","custom","","menu"]
 ],
 tut:[
 ["nav","Pestañas","Inicio, Personalizar, Música, Juegos, Claude y Avanzado. Todo se guarda solo."],
@@ -119,11 +118,10 @@ gh_set:"Add my minutes to the global counter",gh_set_d:"Sends only minutes with 
 ver_lbl:"Version",ver_tip:"Check for updates",ver_tip_new:"Update available",upd_title:"New version available",upd_now:"Update",upd_later:"Later",upd_dl:"Downloading the new version",upd_of:"of",upd_inst:"Restarting…",upd_inst_d:"Installing the new version. FreePresence will open again in a moment.",
 upd_dev:"This is the development copy: download the installer from GitHub.",upd_hist:"Update history",upd_cur:"Installed",upd_loading:"Loading…",upd_nohist:"Couldn't load the history. Check your connection.",upd_uptodate_d:"You have the latest version",upd_generic:"Improvements and fixes",
 saved:"Saved",done:"Done",copy:"Copy",copied:"Copied",refreshed:"Refreshed",
-tut_next:"Next",tut_prev:"Back",tut_end:"Finish",tut_skip:"Skip",
+tut_next:"Next",tut_prev:"Back",tut_end:"Finish",tut_skip:"Skip",tut2_skip:"Skip",tut2_ok:"Got it",
 tut2:[
-["#imChange","Upload your own images","In Customize, «Large image» now lets you upload your own pictures (PNG, JPG or WebP). Press «Change image»: you get up to 3, pick one with a tap and delete the ones you don't want.","custom","up"],
-["#imChange","Crop and done","Move and zoom to make it square; your PC converts it to 512×512 and it is checked before it is published. You can also pick one from FreePresence or paste a link.","custom","crop"],
-["#dcBig","The preview shows it the same","What you see here is what your friends will see on Discord. If you delete the image in use, it goes back to the grey gamepad.","custom","pv"]
+[".card:has(#imChange)","Add your own image","Upload a photo and it will be the one shown on your Discord profile.","custom","ua"],
+["#imMine","Keep up to 3","Pick one with a click, delete the one you don't use or upload another.","custom","","menu"]
 ],
 tut:[
 ["nav","Tabs","Home, Customize, Music, Games, Claude and Advanced. Everything saves itself."],

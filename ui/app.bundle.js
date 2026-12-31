@@ -52,11 +52,10 @@ gh_set:"Sumar mis minutos al contador global",gh_set_d:"Envía solo minutos con 
 ver_lbl:"Versión",ver_tip:"Buscar actualizaciones",ver_tip_new:"Actualización disponible",upd_title:"Nueva versión disponible",upd_now:"Actualizar",upd_later:"Más tarde",upd_dl:"Descargando la nueva versión",upd_of:"de",upd_inst:"Reiniciando…",upd_inst_d:"Instalando la nueva versión. FreePresence se abrirá de nuevo en un momento.",
 upd_dev:"Esta es la copia de desarrollo: descarga el instalador desde GitHub.",upd_hist:"Historial de actualizaciones",upd_cur:"Instalada",upd_loading:"Cargando…",upd_nohist:"No se pudo cargar el historial. Revisa tu conexión.",upd_uptodate_d:"Tienes la última versión",upd_generic:"Mejoras y correcciones",
 saved:"Guardado",done:"Listo",copy:"Copiar",copied:"Copiado",refreshed:"Actualizado",
-tut_next:"Siguiente",tut_prev:"Atrás",tut_end:"Terminar",tut_skip:"Saltar",
+tut_next:"Siguiente",tut_prev:"Atrás",tut_end:"Terminar",tut_skip:"Saltar",tut2_skip:"Omitir",tut2_ok:"Entendido",
 tut2:[
-["#imChange","Sube tus propias imágenes","En Personalizar, «Imagen grande» ahora te deja subir fotos tuyas (PNG, JPG o WebP). Pulsa «Cambiar imagen»: tienes hasta 3, eliges una con un toque y borras las que no quieras.","custom","up"],
-["#imChange","Recorta y listo","Mueve y acerca para dejarla cuadrada; tu PC la convierte a 512×512 y se revisa antes de publicarse. También puedes elegir una de FreePresence o pegar un enlace.","custom","crop"],
-["#dcBig","La vista previa lo muestra igual","Lo que ves aquí es lo que verán tus amigos en Discord. Si borras la imagen en uso, vuelve al mando gris.","custom","pv"]
+[".card:has(#imChange)","Pon tu propia imagen","Sube una foto y será la que vean en tu perfil de Discord.","custom","ua"],
+["#imMine","Guarda hasta 3","Elige una con un clic, borra la que no uses o sube otra.","custom","","menu"]
 ],
 tut:[
 ["nav","Pestañas","Inicio, Personalizar, Música, Juegos, Claude y Avanzado. Todo se guarda solo."],
@@ -120,11 +119,10 @@ gh_set:"Add my minutes to the global counter",gh_set_d:"Sends only minutes with 
 ver_lbl:"Version",ver_tip:"Check for updates",ver_tip_new:"Update available",upd_title:"New version available",upd_now:"Update",upd_later:"Later",upd_dl:"Downloading the new version",upd_of:"of",upd_inst:"Restarting…",upd_inst_d:"Installing the new version. FreePresence will open again in a moment.",
 upd_dev:"This is the development copy: download the installer from GitHub.",upd_hist:"Update history",upd_cur:"Installed",upd_loading:"Loading…",upd_nohist:"Couldn't load the history. Check your connection.",upd_uptodate_d:"You have the latest version",upd_generic:"Improvements and fixes",
 saved:"Saved",done:"Done",copy:"Copy",copied:"Copied",refreshed:"Refreshed",
-tut_next:"Next",tut_prev:"Back",tut_end:"Finish",tut_skip:"Skip",
+tut_next:"Next",tut_prev:"Back",tut_end:"Finish",tut_skip:"Skip",tut2_skip:"Skip",tut2_ok:"Got it",
 tut2:[
-["#imChange","Upload your own images","In Customize, «Large image» now lets you upload your own pictures (PNG, JPG or WebP). Press «Change image»: you get up to 3, pick one with a tap and delete the ones you don't want.","custom","up"],
-["#imChange","Crop and done","Move and zoom to make it square; your PC converts it to 512×512 and it is checked before it is published. You can also pick one from FreePresence or paste a link.","custom","crop"],
-["#dcBig","The preview shows it the same","What you see here is what your friends will see on Discord. If you delete the image in use, it goes back to the grey gamepad.","custom","pv"]
+[".card:has(#imChange)","Add your own image","Upload a photo and it will be the one shown on your Discord profile.","custom","ua"],
+["#imMine","Keep up to 3","Pick one with a click, delete the one you don't use or upload another.","custom","","menu"]
 ],
 tut:[
 ["nav","Tabs","Home, Customize, Music, Games, Claude and Advanced. Everything saves itself."],
@@ -1644,21 +1642,29 @@ function drawer(on){$("#drawer").classList.toggle("on",on);$("#scrim").classList
    y se espera a que acabe la animación de entrada de la vista antes de medir dónde está cada cosa */
 /* «tut» = tutorial de bienvenida; «tut2» = recorrido corto de lo nuevo (sale una vez tras actualizar) */
 const TOUR_V="2.0.12";let tutKey="tut";const TS=()=>t(tutKey);
-let ti=0;function tutShow(){const v=TS()[ti][3]||"status";if(!$("#v-"+v).classList.contains("on")){go(v);setTimeout(tutPlace,380);return}tutPlace()}
-const TUT_ANIM={
- up:'<div class="ta ta-up"><i></i><i></i><i></i><i class="new"></i></div>',
- crop:'<div class="ta ta-crop"><b></b><span></span><em>512 × 512</em></div>',
- pv:'<div class="ta ta-pv"><div class="img"><i></i><i></i><i></i></div><div class="tx"><u></u><u></u></div><b>✓</b></div>'};
+let ti=0;
+/* el menú de imágenes (Personalizar) se abre solo en el paso que lo muestra */
+function tutMenu(on){const d=$("#dImgs");if(!d)return;if(on){if(!d.classList.contains("on"))imOpen()}else d.classList.remove("on")}
+function tutShow(){const st=TS()[ti],v=st[3]||"status",menu=st[5]==="menu";if(tutKey==="tut2"&&!menu)tutMenu(false);
+  if(!$("#v-"+v).classList.contains("on")){go(v);setTimeout(()=>{if(menu)tutMenu(true);setTimeout(tutPlace,menu?450:0)},380);return}
+  if(menu){tutMenu(true);setTimeout(tutPlace,450);const k=ti;setTimeout(()=>{if(ti===k&&$("#tut").classList.contains("on"))tutPlace()},1600);return}tutPlace()}
+const TUT_ANIM={ua:'<div class="ua" aria-hidden="true"><div class="ua-m"><div class="ua-h"><i></i><span class="ua-c"><b>0</b><b>1</b> / 3</span></div><div class="ua-g"><div class="ua-s"><svg class="ua-up" viewBox="0 0 24 24"><path d="M12 16V5M7 10l5-5 5 5M5 19h14"/></svg><div class="ua-p"><svg viewBox="0 0 200 200" preserveAspectRatio="xMidYMid slice"><path d="M0 0h200v200H0z" fill="#1f8a9c"/><path d="M36 200c0-44 26-62 64-62s64 18 64 62z" fill="#26262e"/><path d="M48 104 46 44l34 24q20-6 40 0l34-24-2 60c0 34-22 52-52 52s-52-18-52-52z" fill="#33333d"/><path d="M28 98a72 72 0 0 1 144 0" fill="none" stroke="#f4f4f5" stroke-width="10"/><rect x="18" y="88" width="24" height="42" rx="11" fill="#ff5f7e"/><rect x="158" y="88" width="24" height="42" rx="11" fill="#ff5f7e"/><ellipse cx="78" cy="104" rx="12" ry="13" fill="#ffe27a"/><ellipse cx="122" cy="104" rx="12" ry="13" fill="#ffe27a"/><ellipse cx="78" cy="104" rx="4" ry="11"/><ellipse cx="122" cy="104" rx="4" ry="11"/><path d="M94 122h12l-6 7z" fill="#ff9fb0"/></svg></div><u class="ua-b"></u></div><div class="ua-e"></div><div class="ua-e"></div></div></div><svg class="ua-ar" viewBox="0 0 24 24"><path d="M5 12h13M13 7l5 5-5 5"/></svg><div class="ua-d"><small>DISCORD</small><div class="ua-r"><div class="ua-big"><img src="img/sin_actividad.png" alt=""><span class="ua-pic"><svg viewBox="0 0 200 200" preserveAspectRatio="xMidYMid slice"><path d="M0 0h200v200H0z" fill="#1f8a9c"/><path d="M36 200c0-44 26-62 64-62s64 18 64 62z" fill="#26262e"/><path d="M48 104 46 44l34 24q20-6 40 0l34-24-2 60c0 34-22 52-52 52s-52-18-52-52z" fill="#33333d"/><path d="M28 98a72 72 0 0 1 144 0" fill="none" stroke="#f4f4f5" stroke-width="10"/><rect x="18" y="88" width="24" height="42" rx="11" fill="#ff5f7e"/><rect x="158" y="88" width="24" height="42" rx="11" fill="#ff5f7e"/><ellipse cx="78" cy="104" rx="12" ry="13" fill="#ffe27a"/><ellipse cx="122" cy="104" rx="12" ry="13" fill="#ffe27a"/><ellipse cx="78" cy="104" rx="4" ry="11"/><ellipse cx="122" cy="104" rx="4" ry="11"/><path d="M94 122h12l-6 7z" fill="#ff9fb0"/></svg></span></div><div class="ua-t"><i></i><i></i><i></i></div></div></div><svg class="ua-k" viewBox="0 0 12 18"><path d="M1 1v13l3.2-3 2 5 2.2-1-2-4.7H11z" fill="#fff" stroke="#000" stroke-width="1"/></svg></div>'};
 function tutPlace(){const steps=TS(),[sel,h,p,,an]=steps[ti];$("#tutAnim").innerHTML=TUT_ANIM[an]||"";$("#tutH").textContent=h;$("#tutP").textContent=p;
   const el=$(sel)||$("#nav");el.scrollIntoView({block:"nearest",behavior:"instant"});const r=el.getBoundingClientRect(),z=parseFloat(getComputedStyle(document.documentElement).getPropertyValue("--z"))||1,pad=8,sp=$("#tutSpot");
   sp.style.cssText=`left:${r.left*z-pad}px;top:${r.top*z-pad}px;width:${r.width*z+pad*2}px;height:${r.height*z+pad*2}px`;
-  const c=$("#tutCard");let x=r.left*z,y=r.bottom*z+18;const ch=$("#tutCard").offsetHeight||190;if(y+ch>innerHeight)y=r.top*z-ch-10;x=Math.max(14,Math.min(innerWidth-344,x));c.style.left=x+"px";c.style.top=Math.max(14,y)+"px";
+  const c=$("#tutCard");let x=r.left*z,y=r.bottom*z+18;const ch=$("#tutCard").offsetHeight||190;if(y+ch>innerHeight)y=r.top*z-ch-10;x=Math.max(14,Math.min(innerWidth-344,x));c.style.left=x+"px";c.style.top=Math.max(14,Math.min(y,innerHeight-ch-14))+"px";
   $("#tutH").textContent=h;const pe=$("#tutP");pe.textContent=p;pe.style.animation="none";void pe.offsetWidth;pe.style.animation="";
   $("#tutN").textContent=`${ti+1}/${steps.length}`;$("#tutPrev").textContent=t("tut_prev");$("#tutPrev").style.visibility=ti?"visible":"hidden";
-  $("#tutNext").textContent=ti===steps.length-1?t("tut_end"):t("tut_next");$("#tutSkip").textContent=t("tut_skip")}
+  const two=tutKey==="tut2",last=ti===steps.length-1;
+  $("#tutNext").textContent=last?t(two?"tut2_ok":"tut_end"):t("tut_next");$("#tutSkip").textContent=t(two?"tut2_skip":"tut_skip");$("#tutSkip").style.display=two&&last?"none":""}
 function tourStart(){tutKey="tut2";tutStart()}
 function tutStart(){ti=0;drawer(false);connOpen(false);$("#tut").classList.add("on");tutShow()}
-async function tutEnd(){$("#tut").classList.remove("on");go("status");tutKey="tut";await call("set_config",{tutorialDone:true,tourSeen:TOUR_V});S.config.tourSeen=TOUR_V;S.config.tutorialDone=true}
+async function tutEnd(keep){$("#tut").classList.remove("on");const two=tutKey==="tut2";if(two&&!keep)tutMenu(false);if(!(two&&keep))go("status");tutKey="tut";await call("set_config",{tutorialDone:true,tourSeen:TOUR_V});S.config.tourSeen=TOUR_V;S.config.tutorialDone=true}
+
+/* el recorrido de lo nuevo sale una sola vez tras actualizar (marca tourSeen), cuando la ventana está a la vista y no hay Novedades, bienvenida ni otro diálogo encima */
+function tourAuto(){let calm=0,n=0;const iv=setInterval(()=>{if(++n>600||(S.config&&S.config.tourSeen===TOUR_V)){clearInterval(iv);return}
+  const busy=!S.config||!S.config.tutorialDone||document.visibilityState!=="visible"||$("#tut").classList.contains("on")||$(".dialog.on")||$(".news:not([hidden])");
+  calm=busy?0:calm+1;if(calm>=2){clearInterval(iv);tourStart()}},2000)}
 /* Música y Juegos: mientras una portada o un logo no ha bajado, su hueco brilla como los esqueletos */
 function imgSkeleton(root){if(!root)return;const watch=i=>{if(i.complete)return;const box=i.parentElement;box.classList.add("img-sk");
     const done=()=>box.classList.remove("img-sk");i.addEventListener("load",done,{once:true});i.addEventListener("error",done,{once:true})};
@@ -1692,7 +1698,7 @@ function wire(){wireGames();ntfWire();nyWire();newsWire();accWire();bdWire();soc
    const v=$("#sndVol");if(v)v.addEventListener("change",()=>setTimeout(()=>api&&api.test_sound("on"),450))}  /* al soltar el volumen, suena una muestra */
   $("#oMotion").onclick=e=>e.target.dataset.v&&setUi({motion:e.target.dataset.v});
   $("#btnHelp").onclick=tutStart;$("#btnTut").onclick=tutStart;
-  $("#tutNext").onclick=()=>{if(ti>=TS().length-1)tutEnd();else{ti++;tutShow()}};$("#tutPrev").onclick=()=>{ti=Math.max(0,ti-1);tutShow()};$("#tutSkip").onclick=tutEnd;
+  $("#tutNext").onclick=()=>{if(ti>=TS().length-1)tutEnd(tutKey==="tut2");else{ti++;tutShow()}};$("#tutPrev").onclick=()=>{ti=Math.max(0,ti-1);tutShow()};$("#tutSkip").onclick=()=>tutEnd();
   $("#btnPortal").onclick=()=>call("open_url","https://discord.com/developers/applications");
   $("#btnRepo").onclick=()=>call("open_url",S.repoUrl);
   $("#btnFlGet").onclick=()=>call("open_url","https://followlog.willig.workers.dev");$("#btnFlRepo").onclick=()=>call("open_url","https://github.com/xaowikuku-dev/followlog");$("#btnData").onclick=()=>call("open_data_folder");
@@ -1786,8 +1792,9 @@ async function boot(){if(booted)return;booted=true;api=window.pywebview&&window.
   document.addEventListener("visibilitychange",()=>{document.documentElement.classList.toggle("paused",document.hidden);if(!document.hidden){poll();loadHours();schedulePreview()}});
   imgSkeleton($("#v-music"));imgSkeleton($("#v-games"));smoothScroll($("main"));smoothScroll($(".drawer .body"));
   if(s&&s.intro)setTimeout(()=>showIntro(async()=>{if(!S.config.tutorialDone){tutStart();return}const w=await call("get_state");if(w&&w.welcome)welcome(w.welcome)}),500);
-  else if(!S.config.tutorialDone)setTimeout(tutStart,700);else if(api&&S.config.tourSeen!==TOUR_V)setTimeout(tourStart,900);else if(s&&s.welcome)setTimeout(()=>welcome(s.welcome),600);
+  else if(!S.config.tutorialDone)setTimeout(tutStart,700);else if(s&&s.welcome)setTimeout(()=>welcome(s.welcome),600);
   if(api)setTimeout(newsAuto,s&&s.welcome?4500:1200);
+  if(api)setTimeout(tourAuto,6000);
   if(!api&&location.hash){const h=location.hash.slice(1).split(",");   /* solo copia de desarrollo: capturas para el README */
     if(h.includes("demo")){DEMO=true;GH={enabled:true,online:true,minutes:12408,hours:206,people:11};Object.assign(S.config,{rankJoined:true,rankAnon:false,rankName:"mochi",myMinutes:2380,onlineCounter:true});S.runtime={...S.runtime,code:"active",mood:"game",layersShown:["game","music"],layers:{game:"Minecraft",music:"LOVE DIVE - IVE"},gameNow:{name:"Minecraft",icon:mockArt("M",110),exe:"javaw.exe"}};S.config.showGameTotal=true;renderState();renderPreview();renderHours();rkCard();bindFields()}
     loadSocial(true);if(h.includes("plain")){S.config.seasonThemes=false;nyTick()}if(h.includes("en"))setUi({lang:"en"});const v=h.find(x=>["custom","music","lyrics","games","claude","adv"].includes(x));if(v)setTimeout(()=>go(v),100);
