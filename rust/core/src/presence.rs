@@ -302,9 +302,13 @@ pub fn build_own_activity(cfg: &Value, start_unix: i64) -> Value {
         .iter().map(|k| (k.to_string(), Value::String(String::new()))).collect();
     let mut details = cut(&expand_template(&s(cfg, "ownDetails"), &blank));
     let state = cut(&expand_template(&s(cfg, "ownState"), &blank));
-    let name = cut(&s(cfg, "ownName"));
+    let mut name = cut(&s(cfg, "ownName"));
     if details.is_empty() && state.is_empty() && name.is_empty() {
         details = cut(&s(cfg, "largeText"));
+    }
+    // sin nombre propio, Discord mostraría el de la aplicación («FreePresence»): se llama «Sin nombre» / «No name»
+    if name.is_empty() {
+        name = (if lang_en(cfg) { "No name" } else { "Sin nombre" }).to_string();
     }
     let mut act = Map::new();
     act.insert("activity_type".into(), json!(cfg.get("activityType").and_then(|x| x.as_i64()).unwrap_or(0)));
@@ -499,5 +503,14 @@ mod tests_imagen {
         assert_eq!(idle_image(&json!({"largeImage": DEFAULT_LARGE_IMAGE})), IDLE_IMAGE);
         assert_eq!(idle_image(&json!({"largeImage": azul})), azul);
         assert_eq!(claude_large_image(&json!({"largeImage": DEFAULT_LARGE_IMAGE})), "claude");
+    }
+
+    #[test]
+    fn texto_propio_sin_nombre_no_se_llama_freepresence() {
+        let es = build_own_activity(&json!({"ownName": "", "ownDetails": "Hola"}), 0);
+        assert_eq!(es["name"], "Sin nombre");
+        let en = build_own_activity(&json!({"ownName": "", "ownDetails": "Hi", "ui": {"lang": "en"}}), 0);
+        assert_eq!(en["name"], "No name");
+        assert_eq!(build_own_activity(&json!({"ownName": "Mi nombre"}), 0)["name"], "Mi nombre");
     }
 }

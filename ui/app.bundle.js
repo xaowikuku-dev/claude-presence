@@ -22,7 +22,7 @@ hero_on_d:"Se actualiza sola: juego, música, Claude o tu texto.",hero_none_d:"C
 presence:"Presencia en Discord",presence_d:"Activa o pausa lo que se muestra en tu perfil.",
 refresh:"Actualizar ahora",diag:"Diagnóstico",preview:"Vista previa",playing:"Jugando",
 detected:"Detectado",src:"Origen",model:"Modelo",project:"Proyecto",status:"Estado",subs:"Subagentes",discord:"Discord",yes:"Conectado",no:"Sin conexión",
-act_t:"Tu texto propio",act_d:"Lo que muestra tu perfil cuando no hay juego, música ni Claude.",l_name:"Nombre de la actividad",l_name_ph:"Vacío = el nombre de la aplicación de Discord",l_details:"Línea 1",l_state:"Línea 2",l_large:"Texto al pasar el mouse",
+act_t:"Tu texto propio",act_d:"Lo que muestra tu perfil cuando no hay juego, música ni Claude.",l_name:"Nombre de la actividad",l_name_ph:"Vacío = «Sin nombre»",l_details:"Línea 1",l_state:"Línea 2",l_large:"Texto al pasar el mouse",
 prio_t:"Qué se muestra",prio_d:"La app elige sola, en este orden:",prio_1:"Juego abierto (con la música debajo)",prio_2:"Claude, si lo activaste (con la música)",prio_3:"Música que suena",prio_4:"Tu texto propio, si «Ocultar si no hay nada» está apagado",
 ctxt_t:"Textos de Claude",ctxt_d:"Qué dice cada línea cuando se muestra Claude. Usa las variables.",moods_t:"Imagen pequeña de Claude",moods_d:"Cambia según lo que hace Claude. Son claves de imágenes de tu aplicación de Discord.",ctime_t:"Detección de Claude",t_update_d:"Juego, música y Claude.",
 names:"Nombres",st_working:"Trabajando",st_idle:"En espera",st_open:"Abierto",
@@ -89,7 +89,7 @@ hero_on_d:"It updates by itself: game, music, Claude or your text.",hero_none_d:
 presence:"Discord presence",presence_d:"Turn what's shown on your profile on or off.",
 refresh:"Refresh now",diag:"Diagnostics",preview:"Preview",playing:"Playing",
 detected:"Detected",src:"Source",model:"Model",project:"Project",status:"Status",subs:"Subagents",discord:"Discord",yes:"Connected",no:"Not connected",
-act_t:"Your own text",act_d:"What your profile shows when there's no game, music or Claude.",l_name:"Activity name",l_name_ph:"Empty = your Discord application's name",l_details:"Line 1",l_state:"Line 2",l_large:"Hover text",
+act_t:"Your own text",act_d:"What your profile shows when there's no game, music or Claude.",l_name:"Activity name",l_name_ph:"Empty = “No name”",l_details:"Line 1",l_state:"Line 2",l_large:"Hover text",
 prio_t:"What gets shown",prio_d:"The app picks by itself, in this order:",prio_1:"Open game (with the music below)",prio_2:"Claude, if you turned it on (with the music)",prio_3:"Music playing",prio_4:"Your own text, if «Hide when there's nothing to show» is off",
 ctxt_t:"Claude texts",ctxt_d:"What each line says when Claude is shown. Use the variables.",moods_t:"Claude small image",moods_d:"Changes with what Claude is doing. These are image keys from your Discord application.",ctime_t:"Claude detection",t_update_d:"Game, music and Claude.",
 names:"Names",st_working:"Working",st_idle:"Idle",st_open:"Open",
@@ -794,7 +794,7 @@ async function renderPreview0(){const r=await call("preview",formValues())||mock
   if(games){$("#dcNote").textContent=r.empty==="paused"?t("pv_paused"):$('[data-k="freeGames"]').checked===false?t("g_pv_off"):gp.hidden?t("g_pv_hidden"):gp.sample?t("g_pv_sample"):t("g_pv_real");return}
   $("#dcNote").textContent=why==="paused"?t("pv_paused"):why==="dnd"?t("pv_dnd"):why==="hidden"?t("conn_pv_hidden"):why==="nothing"?t(custom?"own_off":"pv_none"):r.ownOff?t("own_off"):r.own?t("own_note"):""}
 let DEMO=false;
-function mockPreview(){const f=formValues(),a={activity_type:f.activityType||0,name:f.ownName||"",details:f.ownDetails||"",state:f.ownState||"",large_text:f.largeText||"",large_image:f.largeImage||""};
+function mockPreview(){const f=formValues(),a={activity_type:f.activityType||0,name:f.ownName||(lang==="en"?"No name":"Sin nombre"),details:f.ownDetails||"",state:f.ownState||"",large_text:f.largeText||"",large_image:f.largeImage||""};
   if(f.showElapsed)a.start=Date.now()/1000-60;const gp={activity:mockGame(f),sample:!S.runtime.gameNow};
   if(DEMO)return{activity:mockGame({...f,showGameTotal:true,gameDetails:"",gameState:""}),mood:"game",gamePreview:gp};
   return f.enabled===false?{activity:null,empty:"paused",ownPreview:a,gamePreview:gp}:f.hideWhenNothing?{activity:null,empty:"nothing",ownPreview:a,gamePreview:gp}:{activity:a,mood:"own",own:true,gamePreview:gp}}
