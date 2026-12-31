@@ -12,6 +12,7 @@
 import { dailyAwards } from "./awards.js";
 import { friendsRoute } from "./friends.js";
 import { inviteRoute } from "./invite.js";
+import { imagesCleanup, imagesRoute, imagesServe } from "./images.js";
 export { Hub } from "./hub.js";
 import { rankAdd, rankCleanup, rankExamples, rankRoute } from "./rank.js";
 
@@ -148,6 +149,7 @@ async function cleanup(env) {
   try { await dailyAwards(env, dayOf(c)); } catch {}
   await rankCleanup(env, dayOf(c, -70));   // el mes anterior se compara: hacen falta dos meses
   await rankExamples(env, dayOf(c));
+  try { await imagesCleanup(env, dayOf(c, -2)); } catch {}
 }
 
 export default {
@@ -158,6 +160,11 @@ export default {
       if (r) return r;
       if (pathname === "/friends" && request.method === "POST") return await friendsRoute(request, env, new URL(request.url));
       if (pathname === "/invite" && request.method === "POST") return await inviteRoute(request, env, new URL(request.url));
+      if (pathname.startsWith("/uimg/") && request.method === "POST") {
+        const c = cfg(env);
+        return await imagesRoute(request, env, new URL(request.url), { ipHash: () => ipHashOf(request, c), day: dayOf(c) });
+      }
+      if (request.method === "GET" && /^\/u\/[A-Za-z0-9_-]{22}(\.\w+)?$/.test(pathname)) return await imagesServe(env, pathname.slice(3, 25));
       if (pathname === "/hours" && request.method === "POST") return await hours(request, env);
       if (pathname === "/count" && request.method === "GET") {
         const id = String(new URL(request.url).searchParams.get("id") || "").toLowerCase();

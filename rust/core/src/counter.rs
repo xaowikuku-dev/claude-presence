@@ -85,6 +85,16 @@ impl Counter {
         resp.body_mut().read_json().ok()
     }
 
+    /// Sube una imagen (bytes) al servidor para el presence. Devuelve la respuesta JSON del servidor, incluso con error (ok:false).
+    pub fn upload_image(&self, id: &str, bytes: &[u8]) -> Option<Value> {
+        let url = format!("{}/uimg/upload", self.url);
+        let ua = format!("FreePresence/{}", self.version);
+        let wait = Some(Duration::from_secs(40));   // el filtro de imágenes puede tardar unos segundos
+        let mut resp = self.agent.post(&url).config().timeout_global(wait).http_status_as_error(false).build()
+            .header("User-Agent", &ua).header("x-fp-id", id).header("Content-Type", "application/octet-stream").send(bytes).ok()?;
+        resp.body_mut().read_json().ok()
+    }
+
     pub fn nonce() -> String {
         uuid::Uuid::new_v4().simple().to_string()
     }

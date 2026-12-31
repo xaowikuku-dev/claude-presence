@@ -27,6 +27,7 @@ Puedes borrar tus datos locales cuando quieras con «Borrar mis datos».
 - **Insignias por artista** (apagado; solo actúa si activas el perfil público y se enciende en Avanzado → Perfil público): envía a tu perfil público los nombres, fotos y horas de los artistas que más escuchas. Al apagarlo se borran. La foto se carga desde Deezer.
 - **Tarjeta del perfil**: al pegar tu enlace público en Discord se genera una imagen con lo que tu perfil ya muestra.
 - **Invitar y ganar**: se guarda quién entró con tu código; quien invita ve el nombre y la foto de Discord de quien entró.
+- **Imágenes propias del presence** (opcional, hasta 3): si subes una imagen, tu PC la recorta y la convierte a 512×512 sin metadatos y se guarda en nuestro servidor (Cloudflare R2) con un enlace al azar que no lleva tu ID de Discord ni tu nombre. **La imagen es pública para cualquiera que tenga el enlace**, y Discord, al mostrarla en tu perfil, puede guardar una copia en su propia caché. Antes de publicarla se revisa con un filtro automático de imágenes ofensivas (Cloudflare Workers AI); si no pasa, no se guarda. Al borrarla se elimina de nuestro servidor, pero Discord puede conservar su copia un tiempo. Se asocia a tu instalación (o a tu cuenta si la vinculaste) solo para limitar a 3 imágenes y borrarlas.
 
 # Privacy policy (English)
 
@@ -42,3 +43,4 @@ FreePresence reads open game processes, local Steam hours and the names of insta
 - **Per-game badges** (off by default): sends your most played games, their logos and hours to your public profile. Turning it off deletes them.
 - **Profile card**: pasting your public link on Discord generates an image with what your profile already shows.
 - **Invite and earn**: who joined with your code is stored; the inviter sees the Discord name and photo of who joined.
+- **Your own presence images** (optional, up to 3): if you upload an image, your PC crops it and converts it to 512×512 with no metadata, and it is stored on our server (Cloudflare R2) behind a random link that contains neither your Discord ID nor your name. **The image is public to anyone who has the link**, and Discord, when showing it on your profile, may keep a copy in its own cache. Before publishing it goes through an automatic filter for offensive images (Cloudflare Workers AI); if it fails, it is not stored. Deleting it removes it from our server, but Discord may keep its copy for a while. It is tied to your installation (or your account if you linked it) only to enforce the 3-image limit and to delete them.

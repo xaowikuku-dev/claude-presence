@@ -454,6 +454,27 @@ fn call(app: &AppHandle, st: &Shared, name: &str, args: &Value) -> Result<Value,
             }
             r
         }
+        "uimg_list" | "uimg_delete" => {
+            let id = st.counter.lock().unwrap().anon_id(&mut svc.cfg);
+            drop(svc);
+            let mut body = json!({"id": id});
+            if name == "uimg_delete" {
+                body["token"] = json!(arg(args, 0).as_str().unwrap_or(""));
+            }
+            let path = if name == "uimg_list" { "/uimg/list" } else { "/uimg/delete" };
+            Counter::new(VERSION, None).rank_call(path, Some(body)).unwrap_or(json!({"ok": false, "err": "offline"}))
+        }
+        // la imagen ya viene recortada y convertida (512x512, sin metadatos) desde la pantalla, en base64
+        "uimg_upload" => {
+            use base64::Engine;
+            let bytes = base64::engine::general_purpose::STANDARD.decode(arg(args, 0).as_str().unwrap_or("")).unwrap_or_default();
+            let id = st.counter.lock().unwrap().anon_id(&mut svc.cfg);
+            drop(svc);
+            if bytes.is_empty() || bytes.len() > 300 * 1024 {
+                return Ok(json!({"ok": false, "err": "big"}));
+            }
+            Counter::new(VERSION, None).upload_image(&id, &bytes).unwrap_or(json!({"ok": false, "err": "offline"}))
+        }
         "profile_view" => {
             let slug: String = arg(args, 0).as_str().unwrap_or("").chars().filter(|c| c.is_ascii_alphanumeric() || *c == '-').take(32).collect();
             let id = st.counter.lock().unwrap().anon_id(&mut svc.cfg);

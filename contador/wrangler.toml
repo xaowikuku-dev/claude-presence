@@ -35,3 +35,11 @@ class_name = "Hub"
 [[migrations]]
 tag = "v1"
 new_sqlite_classes = ["Hub"]
+
+# imagenes propias (2.0.12): R2 y el filtro de imagenes ofensivas (Workers AI, cuota gratis de 10.000 neuronas al dia; sin plan de pago)
+[[r2_buckets]]
+binding = "IMGS"
+bucket_name = "freepresence-imagenes"
+
+[ai]
+binding = "AI"

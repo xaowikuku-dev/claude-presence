@@ -126,3 +126,8 @@ CREATE TABLE IF NOT EXISTS friends (owner TEXT NOT NULL, other TEXT NOT NULL, st
 CREATE TABLE IF NOT EXISTS invite_codes (owner TEXT PRIMARY KEY, code TEXT NOT NULL UNIQUE);
 -- invitee = cuenta que entró (una sola vez por cuenta de Discord: did)
 CREATE TABLE IF NOT EXISTS invites (did TEXT PRIMARY KEY, invitee TEXT NOT NULL, inviter TEXT NOT NULL, ts INTEGER NOT NULL);
+
+-- imagenes propias del presence (2.0.12): el archivo va en R2 (bucket freepresence-imagenes), aquí solo la ficha
+CREATE TABLE IF NOT EXISTS uimg (token TEXT PRIMARY KEY, owner TEXT NOT NULL, bytes INTEGER NOT NULL, ct TEXT NOT NULL, ts INTEGER NOT NULL, ok INTEGER NOT NULL DEFAULT 0);
+CREATE INDEX IF NOT EXISTS uimg_owner ON uimg (owner);
+CREATE TABLE IF NOT EXISTS uimg_ip (day TEXT NOT NULL, ip TEXT NOT NULL, n INTEGER NOT NULL DEFAULT 0, PRIMARY KEY (day, ip));

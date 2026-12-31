@@ -23,3 +23,5 @@ node_modules/
 .wrangler/
 # Rust
 rust/target/
+
+.dev.vars
