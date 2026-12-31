@@ -11,6 +11,9 @@ import { gameIcon } from "./badges.js";
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/;
 const ABC = "23456789ABCDEFGHJKMNPQRSTUVWXYZ";
 export const QUICK = 6;      // mensajes ya hechos (los textos están en la app)
+export const TEXT_MAX = 200; // mensaje libre: máximo de caracteres
+/** Texto libre: solo texto plano. Quita controles, marcas invisibles y de dirección; no se guarda en la base ni en registros. */
+export const cleanText = (s) => String(s).replace(/[\u0000-\u001f\u007f-\u009f\u200b-\u200f\u2028-\u202e\u2060-\u206f\ufeff\ufff9-\ufffb]/g, " ").replace(/\s+/g, " ").trim();
 const MAX_FRIENDS = 100;
 const json = (data, status = 200) => new Response(JSON.stringify(data), { status, headers: { "content-type": "application/json; charset=utf-8", "cache-control": "no-store" } });
 const rnd = (n) => Array.from(crypto.getRandomValues(new Uint8Array(n)), (x) => ABC[x % ABC.length]).join("");
@@ -54,7 +57,7 @@ async function list(env, owner, origin) {
 async function state(env, owner, me, origin, beat) {
   const all = await list(env, owner, origin);
   const friends = all.filter((f) => f.state === "ok");
-  const live = await hub(env, { op: beat ? "beat" : "list", fid: me.fid, of: friends.map((f) => f.fid), now: beat ? cleanNow(beat.now, me) : null, bg: beat ? clip(beat.bg).slice(0, 12) : "" });
+  const live = await hub(env, { op: beat ? "beat" : "list", fid: me.fid, of: friends.map((f) => f.fid), now: beat ? cleanNow(beat.now, me) : null, bg: beat ? clip(beat.bg).slice(0, 12) : "", tx: beat && beat.tx ? 1 : 0 });
   for (const f of friends) {
     const x = live.friends?.[f.fid];
     f.online = !!x?.on && f.share;
@@ -108,9 +111,18 @@ export async function friendsRoute(request, env, url) {
   if (!rel) return json({ ok: false, err: "gone" });
   if (op === "send" || op === "chat") {
     if (rel !== "ok") return json({ ok: false, err: "gone" });
+    const tx = b.tx ? 1 : 0;
+    if (op === "send" && b.t !== undefined) {
+      // mensaje libre: tipo y largo se comprueban aquí, antes de tocar nada
+      if (typeof b.t !== "string") return json({ ok: false, err: "bad" });
+      if (b.t.length > TEXT_MAX * 2 || Array.from(b.t).length > TEXT_MAX) return json({ ok: false, err: "long" });
+      const t = cleanText(b.t);
+      if (!t) return json({ ok: false, err: "bad" });
+      return json(await hub(env, { op, fid: me.fid, other: other.fid, m: -1, t, tx, read: b.read !== false }));
+    }
     const m = Math.floor(Number(b.m));
     if (op === "send" && !(m >= 0 && m < QUICK)) return json({ ok: false, err: "bad" });
-    return json(await hub(env, { op, fid: me.fid, other: other.fid, m, read: b.read !== false }));
+    return json(await hub(env, { op, fid: me.fid, other: other.fid, m, tx, read: b.read !== false }));
   }
   if (op === "accept" && rel === "in") await env.DB.batch([set(owner, other.owner, "ok"), set(other.owner, owner, "ok")]);
   else if (["reject", "cancel", "remove"].includes(op)) await env.DB.batch([del(owner, other.owner), q(env, "DELETE FROM friends WHERE owner = ? AND other = ? AND state <> 'block'", other.owner, owner)]);

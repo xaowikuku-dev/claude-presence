@@ -58,3 +58,6 @@
 #chat.th{border-color:#ffffff2e}#chat.th #chatHead{background:#0000004d;border-color:#ffffff24}#chat.th #chatHead small,#chat.th #chatLog p,#chat.th #chatLog small{color:#d3d5df}
 #chat.th #chatLog{background:none}#chat.th #chatLog div{background:color-mix(in srgb,var(--hi) 20%,#23263a)}#chat.th #chatLog div.me{background:var(--hi);color:#14141c}
 #chat.th #chatKeys{background:#00000040;border-color:#ffffff24}#chat.th #chatKeys button{border-color:#ffffff33;background:color-mix(in srgb,var(--acc) 14%,#0000)}#chat.th #chatKeys button.hot{border-color:var(--hi);background:color-mix(in srgb,var(--acc) 34%,#0000);font-weight:700}
+#chatLog div{max-width:85%;overflow-wrap:anywhere;white-space:pre-wrap}
+#chatTx{display:flex;gap:6px;padding:0 10px 10px}#chatTx input{flex:1;min-width:0}#chat>#chatTx{position:relative}
+#chat.th #chatTx input{background:#00000040;border-color:#ffffff33;color:#fff}

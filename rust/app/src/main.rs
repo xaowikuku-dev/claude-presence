@@ -27,6 +27,8 @@ struct App {
     /// último `extra` enviado al perfil, para no repetirlo
     sent_extra: Mutex<String>,
     notes: Mutex<Notes>,
+    /// amigo con el chat abierto y a la vista (vacío si ninguno): su mensaje nuevo no suena
+    chat_open: Mutex<String>,
 }
 type Shared = Arc<App>;
 
@@ -475,6 +477,10 @@ fn call(app: &AppHandle, st: &Shared, name: &str, args: &Value) -> Result<Value,
             }
             Counter::new(VERSION, None).upload_image(&id, &bytes).unwrap_or(json!({"ok": false, "err": "offline"}))
         }
+        "chat_focus" => {
+            *st.chat_open.lock().unwrap() = arg(args, 0).as_str().unwrap_or("").chars().take(40).collect();
+            Value::Null
+        }
         "profile_view" => {
             let slug: String = arg(args, 0).as_str().unwrap_or("").chars().filter(|c| c.is_ascii_alphanumeric() || *c == '-').take(32).collect();
             let id = st.counter.lock().unwrap().anon_id(&mut svc.cfg);
@@ -770,7 +776,7 @@ fn friends_beat(s: &Service) -> Value {
     let song = music.map(|m| [m["title"].as_str(), m["artist"].as_str()].into_iter().flatten().filter(|x| !x.is_empty()).collect::<Vec<_>>().join(" - "));
     json!({"bg": s.cfg.get("flameColor").cloned().unwrap_or(json!("classic")), "now": {
         "game": game.map(|g| g["name"].clone()), "icon": game.map(|g| g["icon"].clone()), "since": game.map(|g| g["start"].clone()), "song": song,
-        "art": music.and_then(|_| s.rt.get("cover")).cloned()}})
+        "art": music.and_then(|_| s.rt.get("cover")).cloned()}, "tx": 1})
 }
 
 /// Cada minuto mientras haya amigos: sigue conectada, y avisa de solicitudes y mensajes nuevos.
@@ -788,31 +794,22 @@ fn friends_tick(st: &Shared, seen: &mut std::collections::HashMap<String, i64>) 
     body["op"] = json!("sync");
     body["v"] = json!(2);
     let Some(r) = Counter::new(VERSION, None).rank_call("/friends", Some(body)) else { return };
-    let mut fresh = vec![];
+    let open = st.chat_open.lock().map(|o| o.clone()).unwrap_or_default();
+    let mut fresh = false;
     for f in r["friends"].as_array().into_iter().flatten() {
         let (fid, n) = (f["fid"].as_str().unwrap_or("").to_string(), f["unread"].as_i64().unwrap_or(0));
-        if n > seen.get(&fid).copied().unwrap_or(0) && f["muted"] != true {
-            fresh.push((fid.clone(), f["name"].clone()));
+        if n > seen.get(&fid).copied().unwrap_or(0) && f["muted"] != true && fid != open {
+            fresh = true;
         }
         seen.insert(fid, n);
     }
-    if fresh.is_empty() {
+    if !fresh {
         return;
     }
-    // un solo candado a la vez: el hilo del servicio toma svc y luego events
-    {
-        let Ok(s) = st.svc.lock() else { return };
-        if !s.cfg.get("chatNotify").and_then(|v| v.as_bool()).unwrap_or(true) {
-            return;
-        }
-        if s.cfg.get("sounds").and_then(|v| v.as_bool()).unwrap_or(true) {
-            play(&s.cfg, "streak");
-        }
-    }
-    for (fid, name) in fresh {
-        // campana: así se nota aunque la ventana esté cerrada
-        st.notes.lock().unwrap().push("chat", format!("chat:{fid}:{}", now() as i64), json!({"fid": fid, "name": name}), now());
-        st.events.lock().unwrap().push(json!({"kind": "chat", "fid": fid, "name": name}));
+    // solo suena, como un aviso: no se guarda en la campana ni se cuenta; se nota en el chat y en el amigo (● N)
+    let Ok(s) = st.svc.lock() else { return };
+    if s.cfg.get("chatNotify").and_then(|v| v.as_bool()).unwrap_or(true) && s.cfg.get("sounds").and_then(|v| v.as_bool()).unwrap_or(true) {
+        play(&s.cfg, "streak");
     }
 }
 
@@ -1228,7 +1225,7 @@ fn main() {
     let start_hidden = (boot && start_min) || (after_update && auto_how.as_deref() == Some("tray"));
     let st: Shared = Arc::new(App {
         svc: Mutex::new(svc), counter: Mutex::new(Counter::new(VERSION, None)), quit: Mutex::new(false),
-        update: Mutex::new(None), update_checked: Mutex::new(false), updating: Mutex::new(false), welcome: Mutex::new(welcome.to_string()), events: Mutex::new(vec![]), sent_extra: Mutex::new(String::new()), notes: Mutex::new(notes), intro: Mutex::new(!first_run && !fp_core::config::data_dir().join("intro_2_0_visto").exists()),
+        update: Mutex::new(None), update_checked: Mutex::new(false), updating: Mutex::new(false), welcome: Mutex::new(welcome.to_string()), events: Mutex::new(vec![]), sent_extra: Mutex::new(String::new()), notes: Mutex::new(notes), chat_open: Mutex::new(String::new()), intro: Mutex::new(!first_run && !fp_core::config::data_dir().join("intro_2_0_visto").exists()),
     });
     let for_thread = st.clone();
     let for_updates = st.clone();

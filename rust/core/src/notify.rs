@@ -95,12 +95,12 @@ impl Notes {
         }
     }
 
-    /// Cada 100 minutos propios (600, 700…).
+    /// Cada 1000 minutos propios (1000, 2000…): uno solo por hito, y nunca uno atrasado al actualizar o al ponerse al día el servidor.
     pub fn minutes(&mut self, mine: i64, now: f64) {
         let old = self.get("minutes").as_i64();
         self.set("minutes", json!(mine));
         let Some(old) = old else { return };
-        let mark = mine / 100 * 100;
+        let mark = mine / 1000 * 1000;
         if mine > old && mine - old <= MAX_MINUTE_STEP && mark > old && mark > 0 {
             self.push("minutes", format!("minutes:{mark}"), json!({"minutes": mark}), now);
         }
@@ -151,14 +151,15 @@ mod tests {
     fn sin_retroactivos_ni_duplicados() {
         let mut n = Notes::new(None);
         n.streak(12, "d1", "blue", 0.0);
-        n.minutes(595, 0.0);
+        n.minutes(995, 0.0);
         n.rank(&json!({"me": {"rank": 1}}), "d1", 0.0);
         n.started("2.0.4", false, 0.0);
         assert_eq!(n.unread(), 0); // primera vez: solo se anota
         n.streak(13, "d2", "blue", 1.0);
         n.streak(13, "d2", "blue", 2.0);
-        n.minutes(600, 1.0);
-        n.minutes(601, 2.0);
+        n.minutes(1000, 1.0);
+        n.minutes(1001, 2.0);
+        n.minutes(1100, 2.0); // cada 100 ya no avisa
         n.minutes(5000, 3.0); // salto del servidor: no avisa
         n.rank(&json!({"me": {"rank": 2}, "top": [{"rank": 1, "name": "kaito", "avatar": ""}]}), "d2", 1.0);
         n.long_game("Minecraft", 0, "", 5.0 * 3600.0 + 1.0);
@@ -168,5 +169,18 @@ mod tests {
         assert_eq!(kinds, ["updated", "game", "rank", "minutes", "streak"]);
         n.mark_read(None);
         assert_eq!(n.unread(), 0);
+    }
+    #[test]
+    fn minutos_de_mil_en_mil() {
+        let mut n = Notes::new(None);
+        n.minutes(990, 0.0); // primera vez: solo se anota
+        for (m, t) in [(995, 1.0), (1000, 2.0), (1030, 3.0), (1500, 4.0), (1990, 5.0), (2000, 6.0), (2000, 7.0), (3500, 8.0)] {
+            n.minutes(m, t);
+        }
+        let marks: Vec<i64> = n.list().as_array().unwrap().iter().map(|i| i["data"]["minutes"].as_i64().unwrap()).collect();
+        assert_eq!(marks, [2000, 1000]); // 1000 y 2000, una vez cada uno; el salto a 3500 no avisa
+        // al actualizar, con los mismos minutos de antes, no sale uno atrasado
+        n.minutes(2000, 9.0);
+        assert_eq!(n.list().as_array().unwrap().len(), 2);
     }
 }

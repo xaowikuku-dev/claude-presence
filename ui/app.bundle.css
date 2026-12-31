@@ -790,6 +790,9 @@ html[data-bgall="1"] .prlist,html[data-bgall="1"] .sk-week{background:color-mix(
 #chat.th{border-color:#ffffff2e}#chat.th #chatHead{background:#0000004d;border-color:#ffffff24}#chat.th #chatHead small,#chat.th #chatLog p,#chat.th #chatLog small{color:#d3d5df}
 #chat.th #chatLog{background:none}#chat.th #chatLog div{background:color-mix(in srgb,var(--hi) 20%,#23263a)}#chat.th #chatLog div.me{background:var(--hi);color:#14141c}
 #chat.th #chatKeys{background:#00000040;border-color:#ffffff24}#chat.th #chatKeys button{border-color:#ffffff33;background:color-mix(in srgb,var(--acc) 14%,#0000)}#chat.th #chatKeys button.hot{border-color:var(--hi);background:color-mix(in srgb,var(--acc) 34%,#0000);font-weight:700}
+#chatLog div{max-width:85%;overflow-wrap:anywhere;white-space:pre-wrap}
+#chatTx{display:flex;gap:6px;padding:0 10px 10px}#chatTx input{flex:1;min-width:0}#chat>#chatTx{position:relative}
+#chat.th #chatTx input{background:#00000040;border-color:#ffffff33;color:#fff}
 /* Top Minutos (opcional) */
 .rk-box{width:min(640px,94vw);position:relative}.rk-x{position:absolute;right:14px;top:12px;background:none;border:0;color:var(--mut);font-size:16px}.rk-x:hover{color:var(--txt)}
 .rk-sub{color:var(--mut);font-size:12.5px;margin:2px 0 12px}

@@ -24,18 +24,20 @@ export class Hub {
     const b = await request.json();
     for (const [fid, x] of this.live) if (Date.now() - x.ts >= TTL) this.drop(fid);
     let out = { ok: true };
-    if (b.op === "beat") this.live.set(b.fid, { now: b.now, bg: b.bg, ts: Date.now() });
+    if (b.op === "beat") this.live.set(b.fid, { now: b.now, bg: b.bg, tx: b.tx ? 1 : 0, ts: Date.now() });
     else if (b.op === "bye") this.drop(b.fid);
     else if (b.op === "cut") this.chats.delete(this.key(b.fid, b.other));
     else if (b.op === "send") {
       if (!this.on(b.other) || !this.on(b.fid)) out = { ok: false, err: "offline" };
+      // la app de la otra persona aún no sabe leer texto libre (2.0.11 o anterior): no se pierde en silencio
+      else if (b.t && !this.on(b.other).tx) out = { ok: false, err: "oldver" };
       else {
         const k = this.key(b.fid, b.other), c = this.chats.get(k) || { msgs: [], seen: {} };
         const last = c.msgs.filter((m) => m.f === b.fid).slice(-5);
-        if (last.length === 5 && Date.now() - last[0].t < 10e3) out = { ok: false, err: "slow" };
+        if ((last.length === 5 && Date.now() - last[0].t < 10e3) || (last.length && Date.now() - last[last.length - 1].t < 400)) out = { ok: false, err: "slow" };
         else {
           // «¿Jugamos?» lleva el juego que la otra persona está compartiendo; nunca texto que mande quien escribe
-          c.msgs.push({ f: b.fid, m: b.m, g: b.m === 0 ? this.on(b.other)?.now?.game || "" : "", t: Date.now() });
+          c.msgs.push({ f: b.fid, m: b.m, ...(b.t ? { x: b.t } : {}), g: b.m === 0 ? this.on(b.other)?.now?.game || "" : "", t: Date.now() });
           if (c.msgs.length > MAX_MSG) c.msgs.shift();
           c.seen[b.fid] = c.msgs.length;
           this.chats.set(k, c);
@@ -45,7 +47,7 @@ export class Hub {
     if (b.op === "chat" || (b.op === "send" && out.ok)) {
       const c = this.chats.get(this.key(b.fid, b.other)) || { msgs: [], seen: {} };
       if (b.read !== false) c.seen[b.fid] = c.msgs.length;
-      out = { ok: true, msgs: c.msgs.map((m) => ({ mine: m.f === b.fid, m: m.m, ...(m.g ? { g: m.g } : {}) })), seen: (c.seen[b.other] || 0) >= c.msgs.length, online: !!this.on(b.other), now: this.on(b.other)?.now || null };
+      out = { ok: true, msgs: c.msgs.filter((m) => !m.x || b.tx).map((m) => ({ mine: m.f === b.fid, m: m.m, ...(m.g ? { g: m.g } : {}), ...(m.x ? { x: m.x } : {}) })), seen: (c.seen[b.other] || 0) >= c.msgs.length, online: !!this.on(b.other), now: this.on(b.other)?.now || null };
     }
     if (b.op === "beat" || b.op === "list") {
       out.friends = {};

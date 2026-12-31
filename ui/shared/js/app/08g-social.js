@@ -1,6 +1,8 @@
 /* Amigos, chat temporal (solo mensajes ya hechos), perfil dentro de la app e invitaciones */
 const SITE="https://claude-presence.willig.workers.dev";
 let FR=null,frAt=0,frMenu="",CHAT=null,chatT=0,pendingCode="",IV=null;
+Object.assign(I18N.es,{chat_ph:"Escribe un mensaje…",chat_go:"Enviar",chat_long:"Máximo 200 caracteres.",chat_oldver:"Tu amigo tiene una versión sin mensajes libres y no le llegó. Dile que actualice FreePresence."});
+Object.assign(I18N.en,{chat_ph:"Write a message…",chat_go:"Send",chat_long:"200 characters max.",chat_oldver:"Your friend has a version without free messages, so it didn't arrive. Ask them to update FreePresence."});
 const friends=(op,extra)=>call("friends",op,extra||{});
 const MOCK_FR={ok:true,code:"7K3M-9QXD",share:true,sg:true,sm:false,st:true,requests:[{fid:"t",state:"in",name:"Teo",avatar:""}],friends:[{fid:"a",name:"Luna",avatar:"",share:true,online:true,now:{game:"Minecraft",since:Date.now()/1000-2500},slug:"luna",bg:"purple",unread:0},{fid:"b",name:"Nico",avatar:"",share:true,online:true,now:{song:"LOVE DIVE - IVE"},slug:"",bg:"blue",unread:1}]};
 const frAv=(u,extra)=>`<span class="fr-av${u.online?" on":""}${extra||""}">${httpsUrl(u.avatar)?`<img src="${esc(u.avatar)}" alt="">`:esc((u.name||"?").charAt(0).toUpperCase())}</span>`;
@@ -54,14 +56,24 @@ function chatSkin(f){const id=myTheme()!=="classic"?myTheme():f.bg||"classic",th
   if(bg.dataset.th!==id){bg.dataset.th=id;bg.innerHTML=plain?"":FLAME.bg(id)}}
 function chatHead(){const f=CHAT.f;$("#chatHead").innerHTML=`${frAv(f)}<div class="gt"><b>${esc(f.name)}</b><small>${esc(frDoing(f))}</small></div><button class="btn ghost sm" id="chatX">✕</button>`;
   const game=f.now&&f.now.game;$("#chatKeys").innerHTML=[0,1,2,3,4,5].map(i=>{const x=chatText({m:i,g:i?"":game});return`<button class="btn ghost sm${i?"":" hot"}" data-q="${i}" title="${esc(x)}">${esc(x)}</button>`}).join("")}
-const chatText=m=>(m.m|0)===0&&m.g?t("chat_play").replace("{g}",m.g):t("chat_q"+(m.m|0));
+const chatText=m=>m.x?String(m.x).slice(0,200):(m.m|0)===0&&m.g?t("chat_play").replace("{g}",m.g):t("chat_q"+(m.m|0));
 function openChat(fid){const f=FR&&FR.friends.find(x=>x.fid===fid);if(!f||!f.online)return;CHAT={f:{...f},msgs:[],seen:false};frMenu="";$("#dFriends").classList.remove("on");$("#dProfile").classList.remove("on");
-  chatSkin(f);chatHead();$("#chat").classList.add("on");renderChat();chatPoll();clearInterval(chatT);chatT=setInterval(chatPoll,3000)}
-function renderChat(){const log=$("#chatLog"),html=`<p>${t("chat_note")}</p>`+CHAT.msgs.map(m=>`<div class="${m.mine?"me":""}">${esc(chatText(m))}</div>`).join("")+(CHAT.seen&&CHAT.msgs.length&&CHAT.msgs[CHAT.msgs.length-1].mine?`<small>${t("chat_seen")}</small>`:"")+(CHAT.online===false?`<p>${t("chat_off")}</p>`:"");
-  if(log._h!==html){log._h=html;log.innerHTML=html;log.scrollTop=log.scrollHeight}}
-function chatApply(r,fid){if(!CHAT||CHAT.f.fid!==fid||!r)return;if(r.ok){CHAT.msgs=r.msgs;CHAT.seen=r.seen;CHAT.online=r.online;if(r.now!==undefined&&JSON.stringify(r.now)!==JSON.stringify(CHAT.f.now)){CHAT.f.now=r.now;chatHead()}renderChat()}else toast(t(r.err==="slow"?"chat_slow":r.err==="offline"?"chat_off":"rk_err"))}
-async function chatPoll(){if(!CHAT||document.hidden||!api)return;const fid=CHAT.f.fid;chatApply(await friends("chat",{fid}),fid)}
-async function chatSend(m){if(!CHAT)return;const fid=CHAT.f.fid;if(!api){CHAT.msgs.push({mine:true,m,g:m?"":CHAT.f.now&&CHAT.f.now.game});renderChat();return}chatApply(await friends("send",{fid,m}),fid)}
+  chatSkin(f);chatHead();$("#chat").classList.add("on");renderChat();chatPoll();chatFocus();clearInterval(chatT);chatT=setInterval(chatPoll,3000)}
+/* todo texto del chat (también el que escribe otra persona) se pinta con textContent: nunca como HTML ni como enlace */
+function renderChat(){const log=$("#chatLog"),key=JSON.stringify([CHAT.msgs,CHAT.seen,CHAT.online,CHAT.note,lang]);if(log._h===key)return;log._h=key;log.textContent="";
+  const add=(tag,txt,cls)=>{const e=document.createElement(tag);if(cls)e.className=cls;e.textContent=txt;log.appendChild(e)};
+  add("p",t("chat_note"));CHAT.msgs.forEach(m=>add("div",chatText(m),m.mine?"me":""));
+  if(CHAT.seen&&CHAT.msgs.length&&CHAT.msgs[CHAT.msgs.length-1].mine)add("small",t("chat_seen"));
+  if(CHAT.online===false)add("p",t("chat_off"));if(CHAT.note)add("p",CHAT.note);log.scrollTop=log.scrollHeight}
+function chatApply(r,fid){if(!CHAT||CHAT.f.fid!==fid||!r)return;if(r.ok){CHAT.note="";CHAT.msgs=r.msgs;CHAT.seen=r.seen;CHAT.online=r.online;if(r.now!==undefined&&JSON.stringify(r.now)!==JSON.stringify(CHAT.f.now)){CHAT.f.now=r.now;chatHead()}renderChat()}else {if(r.err==="oldver"){CHAT.note=t("chat_oldver");renderChat()}else toast(t(r.err==="slow"?"chat_slow":r.err==="offline"?"chat_off":r.err==="long"?"chat_long":"rk_err"))}}
+async function chatPoll(){if(!CHAT||document.hidden||!api)return;const fid=CHAT.f.fid;chatApply(await friends("chat",{fid,tx:1}),fid)}
+async function chatSend(m){if(!CHAT)return;const fid=CHAT.f.fid;if(!api){CHAT.msgs.push({mine:true,m,g:m?"":CHAT.f.now&&CHAT.f.now.game});renderChat();return}chatApply(await friends("send",{fid,m,tx:1}),fid)}
+/* mensaje libre: hasta 200 caracteres; el servidor vuelve a comprobarlo */
+async function chatSendText(){if(!CHAT)return;const el=$("#chatIn"),x=el.value.replace(/\s+/g," ").trim().slice(0,200);if(!x)return;const fid=CHAT.f.fid;
+  if(!api){CHAT.msgs.push({mine:true,m:-1,x});el.value="";renderChat();return}
+  const r=await friends("send",{fid,t:x,tx:1});chatApply(r,fid);if(r&&r.ok)el.value=""}
+/* el chat abierto y a la vista no hace sonar el mensaje nuevo */
+const chatFocus=()=>{if(api)call("chat_focus",CHAT&&!document.hidden?CHAT.f.fid:"")};
 /* Perfiles (el tuyo y los de otros) como el banner de compartir */
 let PF=null,PFD=null;
 const pfClose=`<button class="btn ghost sm pf-x" data-pfx>✕</button>`;
@@ -186,5 +198,6 @@ function socWire(){
   addEventListener("keydown",e=>{if(e.key==="Escape"&&pfPopClose())e.stopImmediatePropagation()},true);
   $("#dProfile").addEventListener("change",e=>{if(e.target.dataset.pfframe!==undefined){PFD.frame=e.target.checked;renderEdit()}});
   const me=$("#bdProfile");if(me)me.onclick=()=>openProfile("");
-  $("#chat").addEventListener("click",e=>{const q=e.target.closest("[data-q]");if(q)chatSend(+q.dataset.q);if(e.target.closest("#chatX")){$("#chat").classList.remove("on");clearInterval(chatT);CHAT=null}});
+  $("#chat").addEventListener("click",e=>{const q=e.target.closest("[data-q]");if(q)chatSend(+q.dataset.q);if(e.target.closest("#chatX")){$("#chat").classList.remove("on");clearInterval(chatT);CHAT=null;chatFocus()}if(e.target.closest("#chatSend"))chatSendText()});
+  $("#chatIn").addEventListener("keydown",e=>{if(e.key==="Enter"&&!e.isComposing){e.preventDefault();chatSendText()}});document.addEventListener("visibilitychange",chatFocus);
   setInterval(()=>{if(!document.hidden&&$("#frCard").offsetParent)loadSocial(true)},30000)}
