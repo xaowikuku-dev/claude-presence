@@ -104,7 +104,7 @@ fn music_stats(svc: &mut Service, rng: Option<&str>) -> Value {
 fn streak(svc: &Service) -> Value {
     let s = svc.streak_summary();
     json!({"current": s.current, "best": s.best, "todayDone": s.today_done, "todaySeconds": s.today_seconds, "minSeconds": s.min_seconds,
-           "week": s.week.iter().map(|w| json!({"day": w.day, "on": w.on, "today": w.today, "future": w.future})).collect::<Vec<_>>()})
+           "week": s.week.iter().map(|w| json!({"day": w.day, "on": w.on, "today": w.today, "future": w.future, "saved": w.saved, "lost": w.lost})).collect::<Vec<_>>()})
 }
 
 fn chrono_day() -> String {
@@ -1118,6 +1118,9 @@ fn run_service(st: Shared, need_refresh: bool) {
                 let game = s.rt.get("game").filter(|g| shown && code == "active" && g.is_object()).cloned();
                 let mut n = st.notes.lock().unwrap();
                 n.streak(sm.current as i64, &chrono_day(), &color, now());
+                if let Some((day, ago)) = sm.saved.as_ref().filter(|x| x.1 <= 7) {
+                    n.push("shield", format!("shield:{day}"), json!({"day": day, "ago": ago, "days": sm.current}), now());
+                }
                 n.minutes(mine, now());
                 if let Some(g) = game {
                     let (name, start) = (g["name"].as_str().unwrap_or(""), g["start"].as_i64().unwrap_or(i64::MAX));

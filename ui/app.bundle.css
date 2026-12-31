@@ -455,6 +455,12 @@ html[data-bgall="1"] .prlist,html[data-bgall="1"] .sk-week{background:color-mix(
 .sk-d small{font-size:11px;color:var(--mut);font-weight:600}.sk-d.today small{color:var(--main-hi)}
 .sk-d.today:not(.on) svg path{fill:none;stroke:var(--mut);stroke-width:3;stroke-dasharray:6 5}
 .sk-d.fut{opacity:.5}
+/* escudo: día salvado en azul, día en que se rompió la racha con borde rojo */
+.sk-d.ice svg path{fill:url(#fgI)}.sk-d.ice i{filter:drop-shadow(0 2px 6px #4d9bff66)}.sk-d.ice small{color:#8ec5ff}
+.sk-d.lost svg path{fill:none;stroke:#eb7a7a;stroke-width:3;stroke-dasharray:6 5}.sk-d.lost small{color:#eb7a7a}
+.sk-sh{display:flex;align-items:center;gap:12px;margin-top:12px;padding:10px 14px;border-radius:12px;background:var(--panel2);border:1px solid var(--line)}
+.sk-sh.on{background:color-mix(in srgb,#4d9bff 13%,var(--panel2));border-color:color-mix(in srgb,#4d9bff 45%,transparent)}
+.sk-sh svg{width:30px;height:35px;flex:none}.sk-sh b{display:block;font-size:13px}.sk-sh small{color:var(--mut);font-size:12px}
 .sk-note{margin:12px 0 0!important}
 /* tarjeta de Racha con color, efecto y fondo elegidos */
 .streak{position:relative;overflow:hidden}.streak>*{position:relative;z-index:1}

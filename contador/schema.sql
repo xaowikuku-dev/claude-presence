@@ -35,6 +35,7 @@ CREATE TABLE IF NOT EXISTS ip_hits (
 -- Migración (una sola vez, tablas que ya existían):
 --   ALTER TABLE installs ADD COLUMN last_ts INTEGER;
 --   ALTER TABLE rank_users ADD COLUMN streak_day TEXT;
+--   ALTER TABLE rank_users ADD COLUMN shield_day TEXT;   (2.0.12, antes de desplegar contador y página)
 --   ALTER TABLE auth_pending ADD COLUMN did TEXT;
 --   ALTER TABLE auth_pending ADD COLUMN tries INTEGER NOT NULL DEFAULT 0;
 
@@ -48,6 +49,7 @@ CREATE TABLE IF NOT EXISTS rank_users (
   anon   INTEGER NOT NULL DEFAULT 0,
   streak INTEGER NOT NULL DEFAULT 0,   -- la calcula el servidor
   streak_day TEXT,                     -- último día contado en la racha
+  shield_day TEXT,                     -- último día salvado por el escudo (uno por semana)
   active INTEGER NOT NULL DEFAULT 1,   -- 0 = salió del ranking (se conservan sus minutos)
   joined TEXT
 );

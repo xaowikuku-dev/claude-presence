@@ -1,5 +1,6 @@
 import { LOGO } from "./logo.js";
 import { countDay, settle } from "./awards.js";
+import { bridge, recount, streakNow } from "./streak.js";
 import { avatarUrl, avatarRoute } from "./avatar.js";
 import { accountRoute, deleteAccount, linkPc, who } from "./account.js";
 /**
@@ -80,7 +81,7 @@ export async function rankAdd(env, sender, day, add, dayOf) {
   if (w.off) return;   // PC desconectada desde otra: ya no suma
   const uid = w.owner;
   if (w.pc) add = await w.credit(add);
-  const u = await env.DB.prepare("SELECT streak, streak_day AS sd FROM rank_users WHERE uid = ? AND active = 1").bind(uid).first();
+  const u = await env.DB.prepare("SELECT streak, streak_day AS sd, shield_day AS sh FROM rank_users WHERE uid = ? AND active = 1").bind(uid).first();
   if (!u) return;
   if (add > 0) {
     await env.DB.batch([
@@ -91,23 +92,23 @@ export async function rankAdd(env, sender, day, add, dayOf) {
   if (u.sd === day) return;   // la racha de hoy ya está contada
   const today = (await env.DB.prepare("SELECT n FROM rank_days WHERE day = ? AND uid = ?").bind(day, uid).first())?.n || 0;
   if (today < STREAK_MIN) return;
-  let streak;
-  if (u.sd === dayOf(-1)) streak = (u.streak || 0) + 1;
+  let streak, { ok, sh } = bridge(u.sd, u.sh, day);
+  if (ok) streak = (u.streak || 0) + 1;
   else {
     // sin racha guardada de ayer: se cuentan los días seguidos que el servidor ya tiene (hasta 35)
     const rows = await env.DB.prepare("SELECT day FROM rank_days WHERE uid = ? AND n >= ? AND day >= ? ORDER BY day DESC").bind(uid, STREAK_MIN, dayOf(-35)).all();
     const have = new Set((rows.results || []).map((r) => r.day));
-    streak = 0;
-    for (let i = 0; have.has(dayOf(-i)); i++) streak++;
-    streak = Math.max(1, streak);
+    const r = recount(have, day);
+    streak = Math.max(1, r.n);
+    sh = r.sh || u.sh;
   }
-  await env.DB.prepare("UPDATE rank_users SET streak = ?, streak_day = ? WHERE uid = ?").bind(Math.min(3650, streak), day, uid).run();
+  await env.DB.prepare("UPDATE rank_users SET streak = ?, streak_day = ?, shield_day = ? WHERE uid = ?").bind(Math.min(3650, streak), day, sh || null, uid).run();
   // las insignias no deben frenar el conteo de minutos
   try { await countDay(env, uid, Math.min(3650, streak)); await settle(env, uid); } catch {}
 }
 
-/** Racha que se muestra: si no sumó ayer ni hoy, ya se perdió. */
-const streakShown = (r, dayOf) => (r && r.sd && r.sd >= dayOf(-1) ? r.streak : 0);
+/** Racha que se muestra: si falló más días de los que salva el escudo, ya se perdió. */
+const streakShown = (r, dayOf) => streakNow(r, dayOf(0));
 
 /** Racha de cada perfil de ejemplo, día a día desde el 28-12-2026 (máx. 5). Ciclos de distinto largo para que no vayan a la par. */
 const EXAMPLE_STREAKS = { "ex-alphagator": [1, 2, 3, 4, 5, 0], "ex-avitus": [0, 0, 1, 2, 3, 4, 5] };
@@ -329,7 +330,7 @@ async function rankGet(url, env, dayOf) {
   const q = (sql, ...args) => env.DB.prepare(sql).bind(...args);
   const rows = (r) => r?.results || [];
   const one = (r) => rows(r)[0];
-  const sel = "(SELECT slug FROM profiles WHERE owner = u.uid AND pub = 1) AS slug, u.uid AS uid, u.name AS name, u.avatar AS avatar, u.anon AS anon, u.streak AS streak, u.streak_day AS sd";
+  const sel = "(SELECT slug FROM profiles WHERE owner = u.uid AND pub = 1) AS slug, u.uid AS uid, u.name AS name, u.avatar AS avatar, u.anon AS anon, u.streak AS streak, u.streak_day AS sd, u.shield_day AS sh";
 
   const first = [
     q("SELECT COUNT(*) AS c FROM rank_users WHERE active = 1"),
@@ -342,7 +343,7 @@ async function rankGet(url, env, dayOf) {
   ];
   if (valid) {
     first.push(
-      q("SELECT name, avatar, anon, streak, streak_day AS sd FROM rank_users WHERE uid = ? AND active = 1", id),
+      q("SELECT name, avatar, anon, streak, streak_day AS sd, shield_day AS sh FROM rank_users WHERE uid = ? AND active = 1", id),
       total ? q("SELECT n AS m FROM rank_total WHERE uid = ?", id) : q("SELECT COALESCE(SUM(n), 0) AS m FROM rank_days WHERE uid = ? AND day >= ?", id, from),
     );
   }

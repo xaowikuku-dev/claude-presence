@@ -7,6 +7,7 @@
  *   GET  /profile?id=                        -> {linked, pub, slug, photo, rank, streak, badges, home}
  *   POST /profile            {id, ...campos}  -> cambia lo que se ve
  */
+import { streakNow } from "./streak.js";
 import { dropExtra, saveExtra, settle, earned, readExtra } from "./awards.js";
 import { nowFor } from "./friends.js";
 import { avatarUrl } from "./avatar.js";
@@ -134,9 +135,9 @@ async function view(env, viewerId, slug, origin) {
   // «-me»: tu propio perfil dentro de la app, aunque no lo tengas público
   const self = slug === "-me" && UUID_RE.test(viewerId) ? (await who(env, viewerId)).owner : "";
   const p = self ? await env.DB.prepare(
-    "SELECT u.uid AS uid, u.name AS name, u.avatar AS avatar, 0 AS anon, u.streak AS streak, u.streak_day AS sd, 1 AS photo, 1 AS rank, 1 AS ps, 1 AS badges, p.extra AS extra, u.uid AS owner " +
+    "SELECT u.uid AS uid, u.name AS name, u.avatar AS avatar, 0 AS anon, u.streak AS streak, u.streak_day AS sd, u.shield_day AS sh, 1 AS photo, 1 AS rank, 1 AS ps, 1 AS badges, p.extra AS extra, u.uid AS owner " +
     "FROM rank_users u LEFT JOIN profiles p ON p.owner = u.uid WHERE u.uid = ?").bind(self).first() : await env.DB.prepare(
-    "SELECT u.uid AS uid, u.name AS name, u.avatar AS avatar, u.anon AS anon, u.streak AS streak, u.streak_day AS sd, p.photo AS photo, p.rank AS rank, p.streak AS ps, p.badges AS badges, p.extra AS extra, p.owner AS owner " +
+    "SELECT u.uid AS uid, u.name AS name, u.avatar AS avatar, u.anon AS anon, u.streak AS streak, u.streak_day AS sd, u.shield_day AS sh, p.photo AS photo, p.rank AS rank, p.streak AS ps, p.badges AS badges, p.extra AS extra, p.owner AS owner " +
     "FROM profiles p JOIN rank_users u ON u.uid = p.owner WHERE p.slug = ? AND p.pub = 1 AND u.active = 1").bind(slug).first();
   if (!p || p.anon) return json({ ok: false });
   const today = new Date(Date.now() - 5 * 3600e3).toISOString().slice(0, 10);
@@ -153,7 +154,7 @@ async function view(env, viewerId, slug, origin) {
   const viewer = UUID_RE.test(viewerId) ? (await who(env, viewerId)).owner : "";
   return json({
     ok: true, name: p.name || "Usuario", avatar: p.photo ? await avatarUrl(env, origin, p.avatar) : "",
-    streak: p.ps && p.sd && p.sd >= new Date(Date.now() - 29 * 3600e3).toISOString().slice(0, 10) ? p.streak : p.ps ? 0 : null,
+    streak: p.ps ? streakNow(p, today) : null,
     flame: p.ps ? extra.look?.flame || "" : "",
     theme: extra.look?.flame || "", frame: extra.look?.frame !== false,
     places: p.rank ? { week: await place(periodOf("week", today).from), month: await place(periodOf("month", today).from), total: await place(null) } : null,

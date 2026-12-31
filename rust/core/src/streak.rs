@@ -1,19 +1,36 @@
-//! Racha de días con presencia (igual que core/streak.py). Archivo: streak.json {"version":1,"days":{...},"best":N}.
-use chrono::{Duration, Local, NaiveDate, TimeZone};
+//! Racha de días con presencia. Archivo: streak.json {"version":1,"days":{...},"best":N}.
+//! Escudo: uno por semana (lunes a domingo, no se acumula). El primer día fallado de la semana no rompe la racha ni suma;
+//! el segundo la reinicia. No se guarda nada: sale siempre de los días. El servidor hace lo mismo (contador/src/streak.js).
+use chrono::{Datelike, Duration, Local, NaiveDate, TimeZone};
 use serde_json::{json, Value};
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, BTreeSet};
 use std::path::PathBuf;
 
 pub const MIN_SECONDS: f64 = 15.0 * 60.0;
 const MAX_GAP: f64 = 300.0;
 const KEEP_DAYS: usize = 800;
 const SAVE_EVERY: f64 = 60.0;
+/// Los días fallados antes de esta fecha no los salva el escudo: las rachas viejas no cambian (igual en el servidor).
+const SHIELD_FROM: (i32, u32, u32) = (2026, 12, 28);
 
 pub struct Week {
     pub day: u32,
     pub on: bool,
     pub today: bool,
     pub future: bool,
+    /// lo salvó el escudo
+    pub saved: bool,
+    /// aquí se rompió la racha
+    pub lost: bool,
+}
+
+/// Resultado de recorrer todos los días.
+#[derive(Default)]
+struct Walk {
+    cur: u32,
+    best: u32,
+    saved: BTreeSet<NaiveDate>,
+    lost: BTreeSet<NaiveDate>,
 }
 
 pub struct Summary {
@@ -23,6 +40,8 @@ pub struct Summary {
     pub today_seconds: i64,
     pub min_seconds: f64,
     pub week: Vec<Week>,
+    /// último día salvado que sostiene la racha actual: (AAAA-MM-DD, hace cuántos días)
+    pub saved: Option<(String, i64)>,
 }
 
 pub struct Streak {
@@ -37,6 +56,10 @@ pub struct Streak {
 
 fn day_of(ts: f64) -> NaiveDate {
     Local.timestamp_opt(ts as i64, 0).single().map(|d| d.date_naive()).unwrap_or_default()
+}
+
+fn monday(d: NaiveDate) -> NaiveDate {
+    d - Duration::days(d.weekday().num_days_from_monday() as i64)
 }
 
 fn key(d: NaiveDate) -> String {
@@ -104,10 +127,7 @@ impl Streak {
                     let first = self.days.keys().next().cloned().unwrap();
                     self.days.remove(&first);
                 }
-                let (cur, _) = self.run(day_of(now));
-                if cur > self.best {
-                    self.best = cur;
-                }
+                self.best = self.best.max(self.walk(day_of(now)).cur);
             }
         }
         self.last = Some(now);
@@ -127,34 +147,51 @@ impl Streak {
         self.days.get(&key(d)).copied().unwrap_or(0.0) >= self.min_seconds
     }
 
-    /// (racha actual, mejor racha de los datos)
-    fn run(&self, today: NaiveDate) -> (u32, u32) {
-        let (mut cur, mut d) = (0, if self.ok(today) { today } else { today - Duration::days(1) });
-        while self.ok(d) {
-            cur += 1;
-            d -= Duration::days(1);
-        }
-        let (mut best, mut run, mut prev) = (0u32, 0u32, None::<NaiveDate>);
+    /// Recorre los días hasta hoy. Hoy, si aún no cuenta, no se toma como fallado.
+    fn walk(&self, today: NaiveDate) -> Walk {
+        let from = NaiveDate::from_ymd_opt(SHIELD_FROM.0, SHIELD_FROM.1, SHIELD_FROM.2).unwrap_or_default();
+        let mut w = Walk::default();
+        let mut prev: Option<NaiveDate> = None;
+        // días fallados desde el último que contó hasta antes de «to»
+        let gap = |w: &mut Walk, prev: Option<NaiveDate>, to: NaiveDate| {
+            let Some(mut d) = prev.map(|p| p + Duration::days(1)) else { return };
+            while d < to && w.cur > 0 {
+                let used = w.saved.iter().next_back().is_some_and(|s| monday(*s) == monday(d));
+                if d >= from && !used {
+                    w.saved.insert(d);
+                } else {
+                    w.lost.insert(d);
+                    w.cur = 0;
+                }
+                d += Duration::days(1);
+            }
+        };
         for (k, v) in &self.days {
             if *v < self.min_seconds {
                 continue;
             }
-            let Ok(dd) = NaiveDate::parse_from_str(k, "%Y-%m-%d") else { continue };
-            run = if prev.map(|p| (dd - p).num_days() == 1).unwrap_or(false) { run + 1 } else { 1 };
-            best = best.max(run);
-            prev = Some(dd);
+            let Ok(d) = NaiveDate::parse_from_str(k, "%Y-%m-%d") else { continue };
+            if d > today {
+                break;
+            }
+            gap(&mut w, prev, d);
+            w.cur += 1;
+            w.best = w.best.max(w.cur);
+            prev = Some(d);
         }
-        (cur, best)
+        gap(&mut w, prev, today);
+        w
     }
 
     pub fn summary(&self, now: f64) -> Summary {
         let today = day_of(now);
-        let (cur, best) = self.run(today);
-        let mon = today - Duration::days(today.format("%u").to_string().parse::<i64>().unwrap() - 1);
+        let w = self.walk(today);
+        let (cur, best) = (w.cur, w.best);
+        let mon = monday(today);
         let week = (0..7)
             .map(|i| {
                 let d = mon + Duration::days(i);
-                Week { day: i as u32, on: self.ok(d), today: d == today, future: d > today }
+                Week { day: i as u32, on: self.ok(d), today: d == today, future: d > today, saved: w.saved.contains(&d), lost: w.lost.contains(&d) }
             })
             .collect();
         Summary {
@@ -164,6 +201,7 @@ impl Streak {
             today_seconds: self.days.get(&key(today)).copied().unwrap_or(0.0) as i64,
             min_seconds: self.min_seconds,
             week,
+            saved: w.saved.iter().next_back().filter(|d| cur > 0 && w.lost.iter().next_back().is_none_or(|l| l < d)).map(|d| (key(*d), (today - *d).num_days())),
         }
     }
 
@@ -214,5 +252,46 @@ mod tests {
         s.observe(true, t + 100.0);
         assert_eq!(s.summary(at("2026-03-02", 9)).current, 1);
         assert_eq!(s.summary(at("2026-03-03", 9)).current, 0);
+    }
+
+    fn con(dias: &[&str]) -> Streak {
+        let mut s = Streak::new(None, 60.0);
+        for d in dias {
+            s.days.insert(d.to_string(), 100.0);
+        }
+        s
+    }
+
+    #[test]
+    fn el_escudo_salva_un_dia_por_semana() {
+        // lunes 4 y martes 5; falla el miércoles 6; jueves 7 cuenta
+        let s = con(&["2027-01-04", "2027-01-05", "2027-01-07"]);
+        let r = s.summary(at("2027-01-07", 12));
+        assert_eq!(r.current, 3); // el día salvado no suma
+        assert!(r.week[2].saved && !r.week[2].on && !r.week[2].lost);
+        assert_eq!(r.saved, Some(("2027-01-06".into(), 1)));
+        // segundo fallo en la misma semana (viernes): se reinicia
+        let r = s.summary(at("2027-01-09", 12));
+        assert!(r.current == 0 && r.week[4].lost && r.saved.is_none());
+        // el escudo ya usado no vuelve aunque la racha empiece de nuevo
+        let r = con(&["2027-01-04", "2027-01-07", "2027-01-09"]).summary(at("2027-01-09", 12));
+        assert_eq!((r.current, r.best), (1, 1));
+    }
+
+    #[test]
+    fn el_escudo_se_recarga_el_lunes_y_no_se_acumula() {
+        // falla domingo 10 y lunes 11: un escudo de cada semana
+        let r = con(&["2027-01-09", "2027-01-12"]).summary(at("2027-01-12", 12));
+        assert_eq!(r.current, 2);
+        // tras una semana entera sin usarlo, dos fallos seguidos siguen rompiendo
+        let r = con(&["2027-01-04", "2027-01-05", "2027-01-06", "2027-01-07", "2027-01-08", "2027-01-09", "2027-01-10", "2027-01-13"]).summary(at("2027-01-13", 12));
+        assert_eq!((r.current, r.best), (1, 7));
+    }
+
+    #[test]
+    fn los_huecos_antiguos_no_se_salvan() {
+        assert_eq!(con(&["2026-12-24", "2026-12-26"]).summary(at("2026-12-26", 12)).current, 1);
+        // hoy sin contar todavía no es un fallo
+        assert_eq!(con(&["2027-01-04"]).summary(at("2027-01-05", 8)).saved, None);
     }
 }

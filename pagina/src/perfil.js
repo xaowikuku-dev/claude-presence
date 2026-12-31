@@ -8,11 +8,12 @@ import { cardSvg } from "./card.js";
 import { toPng } from "./card-png.js";
 import { BADGES, LEVELS, medal, gameMedal, gameLevel, needText, gameIcon, GAME_STEPS, fanMedal, fanName, artistIcon } from "../../contador/src/badges.js";
 import { earned, readExtra } from "../../contador/src/awards.js";
+import { bridge, streakNow } from "../../contador/src/streak.js";
 
 const day = (offset = 0) => new Date(Date.now() - 5 * 3600e3 + offset * 86400e3).toISOString().slice(0, 10);   // hora de Perú
 const shift = (d, n) => new Date(Date.parse(d) + n * 86400e3).toISOString().slice(0, 10);
 const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
-const shown = (r) => (r && r.sd && r.sd >= day(-1) ? r.streak : 0);
+const shown = (r) => streakNow(r, day());
 
 /* La dirección de la foto en Discord lleva el ID de la cuenta: nunca se manda al navegador. Se sirve desde /u/<enlace>/foto. */
 const CDN = /^https:\/\/cdn\.discordapp\.com\/avatars\/\d+\/[a-z0-9_]+\.png(\?size=\d+)?$/i;
@@ -56,7 +57,7 @@ export async function profileCard(env, slug) {
 export async function top3(env) {
   const from = periodOf("week", day()).from;
   const r = await env.DB.prepare(
-    "SELECT u.name AS name, u.avatar AS avatar, u.anon AS anon, u.streak AS streak, u.streak_day AS sd, SUM(d.n) AS m, p.slug AS slug, p.pub AS pub, p.home AS home, p.photo AS photo, p.streak AS ps, p.rank AS pr " +
+    "SELECT u.name AS name, u.avatar AS avatar, u.anon AS anon, u.streak AS streak, u.streak_day AS sd, u.shield_day AS sh, SUM(d.n) AS m, p.slug AS slug, p.pub AS pub, p.home AS home, p.photo AS photo, p.streak AS ps, p.rank AS pr " +
     "FROM rank_users u JOIN rank_days d ON d.uid = u.uid LEFT JOIN profiles p ON p.owner = u.uid WHERE u.active = 1 AND u.uid NOT LIKE 'ex-%' AND d.day >= ? GROUP BY u.uid ORDER BY m DESC, u.uid LIMIT 3"
   ).bind(from).all();
   return (r.results || []).map((x) => {
@@ -144,7 +145,7 @@ h1{font-size:34px}.me p,small{color:#8c8c95}small{font-size:13px}h2{font-size:16
 
 /* Fondo de la app detrás de la página: tarjetas translúcidas para que el texto se lea. */
 const LOOK_CSS = `#bg{position:fixed;inset:0;z-index:0}.w{position:relative;z-index:1}#bg~.w .card{background:color-mix(in srgb,#1b1b1e 58%,transparent);border-color:#ffffff1c;backdrop-filter:blur(3px)}#bg~.w .str{border-color:color-mix(in srgb,var(--acc) 55%,transparent)}#bg~.w .g3 div+div{border-color:#ffffff1c}#bg~.w small,#bg~.w .me p,#bg~.w .wk div,#bg~.w header a.l{color:#b4b7c6}#bg~.w header a.l{border-color:#ffffff2e}
-.av{box-shadow:0 0 0 4px #10131f,0 0 0 7px var(--acc),0 0 34px color-mix(in srgb,var(--fg) 55%,transparent)}.str{padding:14px 22px}.wk svg{width:19px;height:25px;display:block;margin:0 auto 2px}.wk .o{opacity:.25;filter:grayscale(1);display:block}
+.av{box-shadow:0 0 0 4px #10131f,0 0 0 7px var(--acc),0 0 34px color-mix(in srgb,var(--fg) 55%,transparent)}.str{padding:14px 22px}.wk svg{width:19px;height:25px;display:block;margin:0 auto 2px}.wk .o{opacity:.25;filter:grayscale(1);display:block}.wk .ice .o{opacity:1;filter:none}.wk .ice svg path{fill:#6db4ff!important}
 @media(prefers-reduced-motion:reduce){*,*:before,*:after{animation:none!important}}`;
 
 export const html = (lang, title, head, body, status = 200, back = "") =>
@@ -152,7 +153,7 @@ export const html = (lang, title, head, body, status = 200, back = "") =>
     { status, headers: { "content-type": "text/html; charset=utf-8", "cache-control": "max-age=120" } });
 
 const PROFILE_SQL =
-  "SELECT u.uid AS uid, u.name AS name, u.avatar AS avatar, u.anon AS anon, u.streak AS streak, u.streak_day AS sd, p.photo AS photo, p.rank AS rank, p.streak AS ps, p.badges AS badges, p.extra AS extra, p.owner AS owner " +
+  "SELECT u.uid AS uid, u.name AS name, u.avatar AS avatar, u.anon AS anon, u.streak AS streak, u.streak_day AS sd, u.shield_day AS sh, p.photo AS photo, p.rank AS rank, p.streak AS ps, p.badges AS badges, p.extra AS extra, p.owner AS owner " +
   "FROM profiles p JOIN rank_users u ON u.uid = p.owner WHERE p.slug = ? AND p.pub = 1 AND u.active = 1";
 
 /** Lo que usan la página y la tarjeta. */
@@ -183,7 +184,8 @@ export async function profilePage(request, env, slug) {
   if (p.ps) {
     const rows = await env.DB.prepare("SELECT day FROM rank_days WHERE uid = ? AND day >= ? AND n >= 15").bind(p.uid, week).all();
     const on = new Set((rows.results || []).map((r) => r.day));
-    body += `<div class="card str">${L.big}<div><b>${streak} ${streak === 1 ? t.day1 : t.days}</b><small>${t.streak}</small></div><div class="wk">${t.dl.map((l, i) => `<div>${L.small(i, !on.has(shift(week, i)))}${l}</div>`).join("")}</div></div>`;
+    const alive = bridge(p.sd, p.sh, day()), ice = alive.ok ? alive.sh : p.sh;   // día salvado por el escudo
+    body += `<div class="card str">${L.big}<div><b>${streak} ${streak === 1 ? t.day1 : t.days}</b><small>${t.streak}</small></div><div class="wk">${t.dl.map((l, i) => `<div${shift(week, i) === ice ? ' class="ice"' : ""}>${L.small(i, !on.has(shift(week, i)))}${l}</div>`).join("")}</div></div>`;
   }
   if (p.rank) {
     const cell = (label, x) => `<div class="${x.rank && x.rank <= 3 ? "top" : ""}"><small>${label}</small><b>${x.rank ? "#" + x.rank : "—"}</b><small>${num(x.minutes)} min</small></div>`;

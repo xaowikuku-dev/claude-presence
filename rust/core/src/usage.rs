@@ -54,13 +54,14 @@ pub fn last_week(streak: &Streak, stats: &GameStats, now: f64) -> Value {
     let by_day = streak.seconds_by_day();
     let week = |start: NaiveDate| -> Vec<i64> { (0..7).map(|i| by_day.get(&dk(start + Duration::days(i))).copied().unwrap_or(0.0) as i64).collect() };
     let from = monday - Duration::days(7);
+    let sk = streak.summary(now);
     let days = week(from);
     let keys: Vec<String> = (0..7).map(|i| dk(from + Duration::days(i))).collect();
     let game = stats.top_between(&keys).map(|(name, seconds, icon)| json!({"name": name, "seconds": seconds, "icon": icon}));
     json!({
         "monday": dk(monday), "from": dk(from), "to": dk(from + Duration::days(6)), "days": days,
         "total": days.iter().sum::<i64>(), "prev": week(from - Duration::days(7)).iter().sum::<i64>(),
-        "game": game, "streak": streak.summary(now).current, "isMonday": today == monday,
+        "game": game, "streak": sk.current, "shield": !sk.week.iter().any(|w| w.saved), "isMonday": today == monday,
     })
 }
 

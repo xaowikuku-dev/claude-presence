@@ -34,13 +34,14 @@ function pcView(local){const el=$("#gPc");if(!el)return null;const pcs=ACC&&ACC.
   const top=[...sum.values()].sort((a,b)=>b.totalSeconds-a.totalSeconds).map(x=>({...x,periodSeconds:x.totalSeconds,icon:x.icon||(mine.find(m=>m.name.toLowerCase()===x.name.toLowerCase())||{}).icon||""}));
   return{top,recent:top,total:top.reduce((a,x)=>a+x.totalSeconds,0)}}
 /* resumen de la semana pasada */
-async function openWeek(){const w=api?await call("get_week"):{from:"2026-12-21",to:"2026-12-27",days:[7200,5400,10800,4500,9000,17400,11700],total:66000,prev:58200,game:{name:"Minecraft",seconds:24300,icon:"img/demo/minecraft.png"},streak:12};if(!w)return;
+async function openWeek(){const w=api?await call("get_week"):{from:"2026-12-21",to:"2026-12-27",days:[7200,5400,10800,4500,9000,17400,11700],total:66000,prev:58200,game:{name:"Minecraft",seconds:24300,icon:"img/demo/minecraft.png"},streak:12,shield:true};if(!w)return;
   const r=accLinked()?(api?await account("week"):{rank:2,prevRank:3,toFirst:140}):null,day=s=>{const[y,m,d]=s.split("-");return new Date(y,m-1,d).toLocaleDateString(LOC(),{day:"numeric",month:"long"})};
   const max=Math.max(1,...w.days),diff=w.total-w.prev,rank=r&&r.rank;
   $("#wkRange").textContent=t("wk_range").replace("{a}",day(w.from)).replace("{b}",day(w.to));
   $("#wkBody").innerHTML=`<div class="wk-top"><div><small>${t("wk_time")}</small><b class="wk-total">${fmtDur(w.total)}</b><small>${t(diff>=0?"wk_more":"wk_less").replace("{t}",fmtDur(Math.abs(diff)))}</small></div><div class="wk-bars">${w.days.map((s,i)=>`<div class="${s===max?"top":""}" title="${fmtDur(s)}"><i style="height:${Math.max(4,Math.round(s/max*84))}px"></i>${t("wk_days").split(",")[i]}</div>`).join("")}</div></div>
   <div class="wk-cards"><div><small>${t("wk_game")}</small>${w.game?`<div class="wk-game"><span class="gi">${gIcon(w.game.icon,w.game.name)}</span><span><b>${esc(w.game.name)}</b><small>${fmtDur(w.game.seconds)}</small></span></div>`:`<b>—</b>`}</div>
   <div>${rank?`<small>Top Minutos</small><b>#${rank}${r.prevRank&&r.prevRank!==rank?` <span class="chip">${r.prevRank>rank?"▲ "+(r.prevRank-rank):"▼ "+(rank-r.prevRank)}</span>`:""}</b><small>${rank===1?t("rk_first"):t("wk_gap").replace("{n}",rkMin(r.toFirst))}</small>`:`<small>${t("wk_streak")}</small><b>🔥 ${w.streak}</b><small>${t("wk_streak_d")}</small>`}</div></div>
+  ${w.shield?`<div class="sk-sh on" style="margin:0 0 16px">${SHIELD(true,"Wk")}<div><b>${t("sh_week")}</b><small>${t("sh_ready_d")}</small></div></div>`:""}
   <div class="btns"><button class="btn" id="wkShare">${t("wk_share")}</button><button class="btn ghost" id="wkTop">${t("rk_open")}</button></div>`;
   $("#wkShare").onclick=()=>{$("#dWeek").classList.remove("on");go("adv");setTimeout(()=>$("#btnShare").click(),900)};
   $("#wkTop").onclick=()=>{$("#dWeek").classList.remove("on");openRank("week")};
