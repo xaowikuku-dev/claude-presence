@@ -259,6 +259,8 @@ async function rankJoin(request, env) {
   const w = await who(env, sent), id = w.owner;
   if (b?.auto === true) {
     if (w.off) return json({ ok: true, joined: false });
+    // quien borró sus datos no vuelve a entrar solo (solo entra a propósito)
+    if (await env.DB.prepare("SELECT 1 AS x FROM rank_optout WHERE uid IN (?, ?)").bind(sent, id).first()) return json({ ok: true, joined: false, optout: true });
     // entrada automática: si ya hay fila (con nombre, anónimo o fuera del ranking) se respeta tal cual
     await env.DB.prepare(
       "INSERT OR IGNORE INTO rank_users (uid, did, name, avatar, anon, active, joined) VALUES (?, NULL, NULL, NULL, 1, 1, date('now'))"
@@ -268,6 +270,7 @@ async function rankJoin(request, env) {
     await seedRank(env, id);
     return json({ ok: true, joined: true, anon: !!u.anon });
   }
+  await env.DB.prepare("DELETE FROM rank_optout WHERE uid IN (?, ?)").bind(sent, id).run();   // entrar a propósito
   await env.DB.prepare(
     "INSERT INTO rank_users (uid, did, name, avatar, anon, active, joined) VALUES (?, NULL, NULL, NULL, 1, 1, date('now')) ON CONFLICT(uid) DO UPDATE SET anon = 1, active = 1"
   ).bind(id).run();

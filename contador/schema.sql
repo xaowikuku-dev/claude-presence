@@ -36,6 +36,7 @@ CREATE TABLE IF NOT EXISTS ip_hits (
 --   ALTER TABLE installs ADD COLUMN last_ts INTEGER;
 --   ALTER TABLE rank_users ADD COLUMN streak_day TEXT;
 --   ALTER TABLE rank_users ADD COLUMN shield_day TEXT;   (2.0.12, antes de desplegar contador y página)
+--   CREATE TABLE IF NOT EXISTS rank_optout (uid TEXT PRIMARY KEY);   (2.0.12)
 --   ALTER TABLE auth_pending ADD COLUMN did TEXT;
 --   ALTER TABLE auth_pending ADD COLUMN tries INTEGER NOT NULL DEFAULT 0;
 
@@ -131,3 +132,7 @@ CREATE TABLE IF NOT EXISTS invites (did TEXT PRIMARY KEY, invitee TEXT NOT NULL,
 CREATE TABLE IF NOT EXISTS uimg (token TEXT PRIMARY KEY, owner TEXT NOT NULL, bytes INTEGER NOT NULL, ct TEXT NOT NULL, ts INTEGER NOT NULL, ok INTEGER NOT NULL DEFAULT 0);
 CREATE INDEX IF NOT EXISTS uimg_owner ON uimg (owner);
 CREATE TABLE IF NOT EXISTS uimg_ip (day TEXT NOT NULL, ip TEXT NOT NULL, n INTEGER NOT NULL DEFAULT 0, PRIMARY KEY (day, ip));
+
+-- quien borra sus datos no vuelve a entrar al Top solo (2.0.12): solo se guarda el id anónimo de la instalación, nada más.
+-- Se quita si la persona entra a propósito (botón del Top o iniciar sesión con Discord).
+CREATE TABLE IF NOT EXISTS rank_optout (uid TEXT PRIMARY KEY);

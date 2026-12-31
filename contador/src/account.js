@@ -63,6 +63,7 @@ export async function linkPc(env, row) {
     ]);
   }
   await env.DB.batch([
+    env.DB.prepare("DELETE FROM rank_optout WHERE uid IN (?, ?)").bind(owner, uid),   // iniciar sesión es entrar a propósito
     env.DB.prepare(
       "INSERT INTO rank_users (uid, did, name, avatar, anon, active, joined) VALUES (?, ?, ?, ?, 0, 1, date('now')) " +
       "ON CONFLICT(uid) DO UPDATE SET did = excluded.did, name = excluded.name, avatar = excluded.avatar, anon = 0, active = 1"
@@ -95,6 +96,8 @@ export async function deleteAccount(env, uid, w) {
       stm.push(env.DB.prepare("DELETE FROM invites WHERE invitee = ?1 OR inviter = ?1").bind(id));
     }
   }
+  // quien borra sus datos no vuelve a entrar al Top solo: solo se anota el id anónimo (nada más)
+  for (const id of uids) stm.push(env.DB.prepare("INSERT OR IGNORE INTO rank_optout (uid) VALUES (?)").bind(id));
   await env.DB.batch(stm);
 }
 
