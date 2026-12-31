@@ -53,10 +53,9 @@ upd_dev:"Esta es la copia de desarrollo: descarga el instalador desde GitHub.",u
 saved:"Guardado",done:"Listo",copy:"Copiar",copied:"Copiado",refreshed:"Actualizado",
 tut_next:"Siguiente",tut_prev:"Atrás",tut_end:"Terminar",tut_skip:"Saltar",
 tut2:[
-["#ghours","Tus minutos y los globales","Pulsa este cuadro para ver cuántos minutos llevas tú, tu porcentaje del total y cuántas instalaciones hay. Tus minutos los guarda el servidor.","status"],
-[".rk-card","Top Minutos","Entras como anónimo y compites por minutos; con Discord sales con tu nombre. Verás tu puesto de la semana y si subiste o bajaste.","status"],
-["#calGrid","Calendario de actividad","Cada cuadro es un día con presence: más oscuro, más minutos.","adv"],
-["nav","Y también","Al cerrar un juego ves el resumen de la sesión, hay hitos de 10, 50 y 100 horas y la app avisa sola cuando hay una versión nueva.","status"]
+["#imChange","Sube tus propias imágenes","En Personalizar, «Imagen grande» ahora te deja subir fotos tuyas (PNG, JPG o WebP). Pulsa «Cambiar imagen»: tienes hasta 3, eliges una con un toque y borras las que no quieras.","custom","up"],
+["#imChange","Recorta y listo","Mueve y acerca para dejarla cuadrada; tu PC la convierte a 512×512 y se revisa antes de publicarse. También puedes elegir una de FreePresence o pegar un enlace.","custom","crop"],
+["#dcBig","La vista previa lo muestra igual","Lo que ves aquí es lo que verán tus amigos en Discord. Si borras la imagen en uso, vuelve al mando gris.","custom","pv"]
 ],
 tut:[
 ["nav","Pestañas","Inicio, Personalizar, Música, Juegos, Claude y Avanzado. Todo se guarda solo."],
@@ -122,10 +121,9 @@ upd_dev:"This is the development copy: download the installer from GitHub.",upd_
 saved:"Saved",done:"Done",copy:"Copy",copied:"Copied",refreshed:"Refreshed",
 tut_next:"Next",tut_prev:"Back",tut_end:"Finish",tut_skip:"Skip",
 tut2:[
-["#ghours","Your minutes and the global total","Click this box to see how many minutes you have, your share of the total and how many installs there are. Your minutes are saved on the server.","status"],
-[".rk-card","Top Minutes","You join anonymously and compete by minutes; sign in with Discord to show your name. You will see this week's rank and whether you moved up or down.","status"],
-["#calGrid","Activity calendar","Each square is a day with presence: darker means more minutes.","adv"],
-["nav","And more","When a game closes you get a session summary, there are 10, 50 and 100 hour milestones and the app tells you by itself when a new version is out.","status"]
+["#imChange","Upload your own images","In Customize, «Large image» now lets you upload your own pictures (PNG, JPG or WebP). Press «Change image»: you get up to 3, pick one with a tap and delete the ones you don't want.","custom","up"],
+["#imChange","Crop and done","Move and zoom to make it square; your PC converts it to 512×512 and it is checked before it is published. You can also pick one from FreePresence or paste a link.","custom","crop"],
+["#dcBig","The preview shows it the same","What you see here is what your friends will see on Discord. If you delete the image in use, it goes back to the grey gamepad.","custom","pv"]
 ],
 tut:[
 ["nav","Tabs","Home, Customize, Music, Games, Claude and Advanced. Everything saves itself."],

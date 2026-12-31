@@ -6,3 +6,22 @@
 .tut-card h4{margin-bottom:6px}.tut-card p{color:#bbb;font-size:13px;line-height:1.5;margin-bottom:14px;animation:in .4s}
 .tut-btn{background:#ffffff14;border:1px solid #ffffff2a;border-radius:10px;padding:7px 14px;backdrop-filter:blur(8px);transition:.15s}.tut-btn:hover{background:#ffffff24}
 .tut-foot{display:flex;justify-content:space-between;align-items:center;font-size:12px;color:var(--mut)}
+
+/* animaciones pequeñas del recorrido de lo nuevo */
+#tutAnim:empty{display:none}#tutAnim{margin:2px 0 12px}
+.ta{position:relative;height:84px;border-radius:12px;background:#ffffff0d;border:1px solid #ffffff18;overflow:hidden;display:flex;align-items:center;justify-content:center;gap:10px}
+.ta-up i{width:52px;height:52px;border-radius:11px;background:linear-gradient(135deg,#d6467f,#ffb25a)}.ta-up i:nth-child(2){background:linear-gradient(135deg,#1b6f8c,#66e0d0)}.ta-up i:nth-child(3){background:linear-gradient(135deg,#2b3b8f,#9fc2ff)}
+.ta-up i.new{background:transparent;border:1.5px dashed #8c8c95;animation:taNew 4s infinite}
+@keyframes taNew{0%,25%{background:transparent;border:1.5px dashed #8c8c95;transform:scale(1)}40%{transform:scale(1.12)}50%,90%{background:linear-gradient(135deg,#6fcf97,#2f8f62);border:1.5px solid #6fcf97;transform:scale(1)}100%{background:transparent;border:1.5px dashed #8c8c95}}
+.ta-crop b{width:64px;height:64px;border-radius:8px;background:linear-gradient(135deg,#2a1a5e,#d6467f 55%,#ffb25a)}
+.ta-crop span{position:absolute;left:50%;top:50%;width:46px;height:46px;margin:-23px 0 0 -23px;border:2px solid #fff;border-radius:7px;box-shadow:0 0 0 40px #0008;animation:taCrop 3.6s ease-in-out infinite}
+.ta-crop em{position:absolute;right:10px;bottom:6px;font-style:normal;font-size:11px;color:#bbb}
+@keyframes taCrop{0%,100%{transform:translate(-12px,-6px) scale(1.15)}50%{transform:translate(10px,6px) scale(.8)}}
+.ta-pv{gap:12px;justify-content:flex-start;padding-left:14px}
+.ta-pv .img{position:relative;width:56px;height:56px;border-radius:12px;overflow:hidden;flex:none}.ta-pv .img i{position:absolute;inset:0;opacity:0;animation:taSwap 4.5s infinite}
+.ta-pv .img i:nth-child(1){background:linear-gradient(135deg,#d6467f,#ffb25a)}.ta-pv .img i:nth-child(2){background:linear-gradient(135deg,#1b6f8c,#66e0d0);animation-delay:1.5s}.ta-pv .img i:nth-child(3){background:linear-gradient(135deg,#2b3b8f,#9fc2ff);animation-delay:3s}
+@keyframes taSwap{0%{opacity:0}8%,30%{opacity:1}38%,100%{opacity:0}}
+.ta-pv .tx{display:flex;flex-direction:column;gap:7px}.ta-pv .tx u{display:block;height:8px;border-radius:5px;background:#ffffff30;width:120px}.ta-pv .tx u+u{width:84px;background:#ffffff1c}
+.ta-pv b{position:absolute;right:12px;top:10px;width:20px;height:20px;border-radius:50%;background:#6fcf97;color:#10331f;display:grid;place-items:center;font-size:12px;animation:taCk 1.5s infinite}
+@keyframes taCk{0%{transform:scale(0)}15%{transform:scale(1.25)}30%,100%{transform:scale(1)}}
+@media (prefers-reduced-motion:reduce){.ta *{animation:none!important}.ta-up i.new{background:linear-gradient(135deg,#6fcf97,#2f8f62);border:0}.ta-pv .img i:nth-child(1){opacity:1}}

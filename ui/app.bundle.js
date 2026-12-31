@@ -54,10 +54,9 @@ upd_dev:"Esta es la copia de desarrollo: descarga el instalador desde GitHub.",u
 saved:"Guardado",done:"Listo",copy:"Copiar",copied:"Copiado",refreshed:"Actualizado",
 tut_next:"Siguiente",tut_prev:"Atrás",tut_end:"Terminar",tut_skip:"Saltar",
 tut2:[
-["#ghours","Tus minutos y los globales","Pulsa este cuadro para ver cuántos minutos llevas tú, tu porcentaje del total y cuántas instalaciones hay. Tus minutos los guarda el servidor.","status"],
-[".rk-card","Top Minutos","Entras como anónimo y compites por minutos; con Discord sales con tu nombre. Verás tu puesto de la semana y si subiste o bajaste.","status"],
-["#calGrid","Calendario de actividad","Cada cuadro es un día con presence: más oscuro, más minutos.","adv"],
-["nav","Y también","Al cerrar un juego ves el resumen de la sesión, hay hitos de 10, 50 y 100 horas y la app avisa sola cuando hay una versión nueva.","status"]
+["#imChange","Sube tus propias imágenes","En Personalizar, «Imagen grande» ahora te deja subir fotos tuyas (PNG, JPG o WebP). Pulsa «Cambiar imagen»: tienes hasta 3, eliges una con un toque y borras las que no quieras.","custom","up"],
+["#imChange","Recorta y listo","Mueve y acerca para dejarla cuadrada; tu PC la convierte a 512×512 y se revisa antes de publicarse. También puedes elegir una de FreePresence o pegar un enlace.","custom","crop"],
+["#dcBig","La vista previa lo muestra igual","Lo que ves aquí es lo que verán tus amigos en Discord. Si borras la imagen en uso, vuelve al mando gris.","custom","pv"]
 ],
 tut:[
 ["nav","Pestañas","Inicio, Personalizar, Música, Juegos, Claude y Avanzado. Todo se guarda solo."],
@@ -123,10 +122,9 @@ upd_dev:"This is the development copy: download the installer from GitHub.",upd_
 saved:"Saved",done:"Done",copy:"Copy",copied:"Copied",refreshed:"Refreshed",
 tut_next:"Next",tut_prev:"Back",tut_end:"Finish",tut_skip:"Skip",
 tut2:[
-["#ghours","Your minutes and the global total","Click this box to see how many minutes you have, your share of the total and how many installs there are. Your minutes are saved on the server.","status"],
-[".rk-card","Top Minutes","You join anonymously and compete by minutes; sign in with Discord to show your name. You will see this week's rank and whether you moved up or down.","status"],
-["#calGrid","Activity calendar","Each square is a day with presence: darker means more minutes.","adv"],
-["nav","And more","When a game closes you get a session summary, there are 10, 50 and 100 hour milestones and the app tells you by itself when a new version is out.","status"]
+["#imChange","Upload your own images","In Customize, «Large image» now lets you upload your own pictures (PNG, JPG or WebP). Press «Change image»: you get up to 3, pick one with a tap and delete the ones you don't want.","custom","up"],
+["#imChange","Crop and done","Move and zoom to make it square; your PC converts it to 512×512 and it is checked before it is published. You can also pick one from FreePresence or paste a link.","custom","crop"],
+["#dcBig","The preview shows it the same","What you see here is what your friends will see on Discord. If you delete the image in use, it goes back to the grey gamepad.","custom","pv"]
 ],
 tut:[
 ["nav","Tabs","Home, Customize, Music, Games, Claude and Advanced. Everything saves itself."],
@@ -1645,12 +1643,16 @@ function drawer(on){$("#drawer").classList.toggle("on",on);$("#scrim").classList
 /* todos los pasos señalan la cabecera o cosas de Inicio: desde otra pestaña se vuelve a Inicio
    y se espera a que acabe la animación de entrada de la vista antes de medir dónde está cada cosa */
 /* «tut» = tutorial de bienvenida; «tut2» = recorrido corto de lo nuevo (sale una vez tras actualizar) */
-const TOUR_V="2.0.2";let tutKey="tut";const TS=()=>t(tutKey);
+const TOUR_V="2.0.12";let tutKey="tut";const TS=()=>t(tutKey);
 let ti=0;function tutShow(){const v=TS()[ti][3]||"status";if(!$("#v-"+v).classList.contains("on")){go(v);setTimeout(tutPlace,380);return}tutPlace()}
-function tutPlace(){const steps=TS(),[sel,h,p]=steps[ti];
+const TUT_ANIM={
+ up:'<div class="ta ta-up"><i></i><i></i><i></i><i class="new"></i></div>',
+ crop:'<div class="ta ta-crop"><b></b><span></span><em>512 × 512</em></div>',
+ pv:'<div class="ta ta-pv"><div class="img"><i></i><i></i><i></i></div><div class="tx"><u></u><u></u></div><b>✓</b></div>'};
+function tutPlace(){const steps=TS(),[sel,h,p,,an]=steps[ti];$("#tutAnim").innerHTML=TUT_ANIM[an]||"";$("#tutH").textContent=h;$("#tutP").textContent=p;
   const el=$(sel)||$("#nav");el.scrollIntoView({block:"nearest",behavior:"instant"});const r=el.getBoundingClientRect(),z=parseFloat(getComputedStyle(document.documentElement).getPropertyValue("--z"))||1,pad=8,sp=$("#tutSpot");
   sp.style.cssText=`left:${r.left*z-pad}px;top:${r.top*z-pad}px;width:${r.width*z+pad*2}px;height:${r.height*z+pad*2}px`;
-  const c=$("#tutCard");let x=r.left*z,y=r.bottom*z+18;if(y+190>innerHeight)y=r.top*z-200;x=Math.max(14,Math.min(innerWidth-344,x));c.style.left=x+"px";c.style.top=Math.max(14,y)+"px";
+  const c=$("#tutCard");let x=r.left*z,y=r.bottom*z+18;const ch=$("#tutCard").offsetHeight||190;if(y+ch>innerHeight)y=r.top*z-ch-10;x=Math.max(14,Math.min(innerWidth-344,x));c.style.left=x+"px";c.style.top=Math.max(14,y)+"px";
   $("#tutH").textContent=h;const pe=$("#tutP");pe.textContent=p;pe.style.animation="none";void pe.offsetWidth;pe.style.animation="";
   $("#tutN").textContent=`${ti+1}/${steps.length}`;$("#tutPrev").textContent=t("tut_prev");$("#tutPrev").style.visibility=ti?"visible":"hidden";
   $("#tutNext").textContent=ti===steps.length-1?t("tut_end"):t("tut_next");$("#tutSkip").textContent=t("tut_skip")}
@@ -1784,7 +1786,7 @@ async function boot(){if(booted)return;booted=true;api=window.pywebview&&window.
   document.addEventListener("visibilitychange",()=>{document.documentElement.classList.toggle("paused",document.hidden);if(!document.hidden){poll();loadHours();schedulePreview()}});
   imgSkeleton($("#v-music"));imgSkeleton($("#v-games"));smoothScroll($("main"));smoothScroll($(".drawer .body"));
   if(s&&s.intro)setTimeout(()=>showIntro(async()=>{if(!S.config.tutorialDone){tutStart();return}const w=await call("get_state");if(w&&w.welcome)welcome(w.welcome)}),500);
-  else if(!S.config.tutorialDone)setTimeout(tutStart,700);else if(s&&s.welcome)setTimeout(()=>welcome(s.welcome),600);
+  else if(!S.config.tutorialDone)setTimeout(tutStart,700);else if(api&&S.config.tourSeen!==TOUR_V)setTimeout(tourStart,900);else if(s&&s.welcome)setTimeout(()=>welcome(s.welcome),600);
   if(api)setTimeout(newsAuto,s&&s.welcome?4500:1200);
   if(!api&&location.hash){const h=location.hash.slice(1).split(",");   /* solo copia de desarrollo: capturas para el README */
     if(h.includes("demo")){DEMO=true;GH={enabled:true,online:true,minutes:12408,hours:206,people:11};Object.assign(S.config,{rankJoined:true,rankAnon:false,rankName:"mochi",myMinutes:2380,onlineCounter:true});S.runtime={...S.runtime,code:"active",mood:"game",layersShown:["game","music"],layers:{game:"Minecraft",music:"LOVE DIVE - IVE"},gameNow:{name:"Minecraft",icon:mockArt("M",110),exe:"javaw.exe"}};S.config.showGameTotal=true;renderState();renderPreview();renderHours();rkCard();bindFields()}
