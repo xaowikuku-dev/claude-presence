@@ -1,7 +1,7 @@
 /* imagen propia del presence: hasta 3 imágenes por cuenta. Se recortan cuadradas y se convierten aquí (512×512, WebP, sin metadatos); el servidor las vuelve a revisar */
 Object.assign(I18N.es,{img_d2:"La imagen que verán en tu perfil de Discord. Sube la tuya, elige una de FreePresence o pega un enlace.",img_change:"Cambiar imagen",
 img_m_t:"Imagen de tu presence",img_m_d:"Elige la que verán en tu perfil de Discord.",img_mine:"Tus imágenes",img_fp:"De FreePresence",
-img_upload:"Subir imagen",img_upload_sub:"PNG, JPG o WebP",img_link:"Pegar un enlace",img_link_ph:"https://… o clave de imagen",img_use:"Usar",img_done:"Listo",
+img_hide:"Tu imagen no se verá si no hay nada que mostrar.",img_hide_btn:"Mostrar siempre",img_upload:"Subir imagen",img_upload_sub:"PNG, JPG o WebP",img_link:"Pegar un enlace",img_link_ph:"https://… o clave de imagen",img_use:"Usar",img_done:"Listo",
 img_c_t:"Ajusta tu imagen",img_c_d:"Mueve y acerca. Se guardará cuadrada, a 512 × 512.",img_zoom:"Zoom",img_cancel:"Cancelar",img_upload_go:"Subir",img_uploading:"Subiendo…",
 img_yours:"Tu imagen",img_fpname:"Imagen de FreePresence",img_linkname:"Enlace o clave",img_count:"{n} de {m} imágenes subidas",img_del:"Borrar",img_del_ask:"¿Borrar esta imagen?",
 img_full:"Ya tienes 3 imágenes. Borra una para subir otra.",img_ok:"Imagen subida.",
@@ -10,7 +10,7 @@ img_e_full:"Ya tienes 3 imágenes. Borra una para subir otra.",img_e_cap:"Por ah
 img_e_big:"La imagen pesa demasiado.",img_e_bad:"Ese archivo no es una imagen válida (PNG, JPG o WebP).",img_e_login:"No se reconoció tu instalación. Activa el contador online en Avanzado y vuelve a intentarlo."});
 Object.assign(I18N.en,{img_d2:"The image shown on your Discord profile. Upload your own, pick one from FreePresence or paste a link.",img_change:"Change image",
 img_m_t:"Your presence image",img_m_d:"Choose the one shown on your Discord profile.",img_mine:"Your images",img_fp:"From FreePresence",
-img_upload:"Upload image",img_upload_sub:"PNG, JPG or WebP",img_link:"Paste a link",img_link_ph:"https://… or image key",img_use:"Use",img_done:"Done",
+img_hide:"Your image won't show when there is nothing to show.",img_hide_btn:"Always show",img_upload:"Upload image",img_upload_sub:"PNG, JPG or WebP",img_link:"Paste a link",img_link_ph:"https://… or image key",img_use:"Use",img_done:"Done",
 img_c_t:"Adjust your image",img_c_d:"Move and zoom. It is saved square, at 512 × 512.",img_zoom:"Zoom",img_cancel:"Cancel",img_upload_go:"Upload",img_uploading:"Uploading…",
 img_yours:"Your image",img_fpname:"FreePresence image",img_linkname:"Link or key",img_count:"{n} of {m} images uploaded",img_del:"Delete",img_del_ask:"Delete this image?",
 img_full:"You already have 3 images. Delete one to upload another.",img_ok:"Image uploaded.",
@@ -34,7 +34,10 @@ function imRender(){const th=$("#imThumb");if(!th)return;const cur=imCur(),mine=
    +(IM.up?`<div class="im-sl ld"><span class="im-a"></span><div class="im-pr">${t("img_uploading")}</div></div>`:"")
    +(IM.items.length+(IM.up?1:0)<IM.max?`<div class="im-sl add" id="imAdd"><b>⬆</b><span>${t("img_upload")}</span><small>${t("img_upload_sub")}</small></div>`:"");
   $("#imLib").innerHTML=IM_LIB.map(u=>imThumb(u,u===cur?"on":"").replace("<span",`<span data-u="${u}"`)).join("");
-  $("#imLinkBtn").textContent="🔗 "+t("img_link")}
+  $("#imLinkBtn").textContent="🔗 "+t("img_link");imHideNote(cur)}
+/* con «Ocultar si no hay nada que mostrar», una imagen propia no se ve cuando no hay juego, música ni Claude: se avisa (las de FreePresence no) */
+function imHideNote(cur){const h=$("#imHide"),c=$('[data-k="hideWhenNothing"]');if(!h)return;const own=/^https?:\/\//.test(cur)&&!cur.startsWith("https://claude-presence.willig.workers.dev/img/");
+  h.hidden=!(own&&c&&c.checked);$("#imHideT").textContent=t("img_hide");$("#imHideBtn").textContent=t("img_hide_btn")}
 async function imLoad(){const r=await call("uimg_list");if(r&&r.ok){IM.items=r.items||[];IM.max=r.max||3;IM.loaded=true}else if(!IM.loaded)imNote(t("img_e_"+((r&&r.err)||"offline")),true);imRender()}
 function imOpen(){imShow("main");imNote("");$("#dImgs").classList.add("on");imRender();imLoad()}
 function imShow(w){$("#imMain").hidden=w!=="main";$("#imCrop").hidden=w!=="crop"}
@@ -67,6 +70,7 @@ async function imDelete(token){const x=IM.items.find(i=>i.token===token);if(!x)r
   $x("#imLib").addEventListener("click",e=>{const s=e.target.closest("[data-u]");if(s)imSet(s.dataset.u)});
   $x("#imLinkBtn").onclick=()=>{const r=$x("#imLinkRow");r.hidden=!r.hidden;if(!r.hidden){const c=imCur();$x("#imLink").value=IM.items.some(i=>i.url===c)||IM_LIB.includes(c)?"":c}};
   $x("#imLinkOk").onclick=()=>{const v=$x("#imLink").value.trim();if(!v)return;if(!/^https:\/\/\S+$/i.test(v)&&!/^[A-Za-z0-9_.-]{1,64}$/.test(v)){imNote(t("img_e_bad"),true);return}imSet(v);imNote("")};
+  $x("#imHideBtn").onclick=()=>{const c=$x('[data-k="hideWhenNothing"]');if(c){c.checked=false;c.dispatchEvent(new Event("change",{bubbles:true}))}imRender()};
   $x("#imCCancel").onclick=()=>{IM.bmp=null;imShow("main")};$x("#imCOk").onclick=imUpload;
   const cv=$x("#imCv");let drag=null;
   cv.onpointerdown=e=>{drag={x:e.clientX,y:e.clientY,ox:IM.ox,oy:IM.oy};cv.setPointerCapture(e.pointerId)};

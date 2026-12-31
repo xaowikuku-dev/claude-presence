@@ -610,6 +610,7 @@ html[data-bgall="1"] .prlist,html[data-bgall="1"] .sk-week{background:color-mix(
 .im-link{display:flex;gap:8px;margin-top:12px}.im-link input{flex:1}
 .im-crop{margin:14px auto 0;width:320px;height:320px;border-radius:14px;overflow:hidden;background:#000;touch-action:none;cursor:grab}.im-crop canvas{display:block}
 .im-zm{display:flex;align-items:center;gap:12px;margin-top:14px;font-size:13px;color:var(--mut)}.im-zm input{flex:1}
+.im-hide{display:flex;align-items:center;gap:12px;justify-content:space-between}.im-hide[hidden]{display:none}.im-hide button{flex:none}
 .prio{margin:0;padding:0;list-style:none;counter-reset:p;display:flex;flex-direction:column;gap:8px}
 .prio li{counter-increment:p;display:flex;align-items:center;gap:10px;font-size:13px;color:var(--txt)}
 .prio li:before{content:counter(p);width:22px;height:22px;border-radius:50%;flex:none;display:grid;place-items:center;font-size:11.5px;font-weight:600;color:var(--main-hi);background:var(--panel2);border:1px solid var(--line2)}
@@ -777,19 +778,17 @@ html[data-bgall="1"] .prlist,html[data-bgall="1"] .sk-week{background:color-mix(
 .soc-sub{padding-left:14px;border-left:2px solid var(--line2);margin-bottom:4px}.fr-ask{padding-bottom:10px}.fr-msg:disabled{background:var(--panel2);color:var(--mut);cursor:default}
 #chat{position:fixed;right:18px;bottom:18px;width:340px;max-height:min(520px,80vh);display:none;flex-direction:column;background:var(--panel);border:1px solid var(--line2);border-radius:18px;box-shadow:0 24px 60px #000b;z-index:45;overflow:hidden}
 #chat{opacity:0;transform:translateY(12px) scale(.97);transition:opacity .22s ease,transform .22s ease,display .22s allow-discrete}#chat:not(.on){pointer-events:none}#chat.on{display:flex;opacity:1;transform:none;animation:in .25s}#chatHead{display:flex;align-items:center;gap:10px;padding:12px 14px;border-bottom:1px solid var(--line)}#chatHead button{margin-left:auto}
-#chatLog{flex:1;min-height:180px;overflow:auto;padding:12px 14px;display:flex;flex-direction:column;gap:8px;background:linear-gradient(var(--ca,#1b1b1e),var(--cb,#1b1b1e))}
+#chatLog{flex:1;min-height:300px;overflow:auto;padding:12px 14px;display:flex;flex-direction:column;gap:8px;background:linear-gradient(var(--ca,#1b1b1e),var(--cb,#1b1b1e))}
 #chatLog p{text-align:center;color:var(--mut);font-size:12px}#chatLog div{align-self:flex-start;background:var(--panel2);padding:8px 12px;border-radius:12px}#chatLog div.me{align-self:flex-end;background:#ececef;color:#141416}#chatLog small{align-self:flex-end;color:var(--mut)}
-#chatKeys{display:grid;grid-template-columns:1fr 1fr;gap:6px;padding:10px;border-top:1px solid var(--line)}#chatKeys button{text-align:left}
+
 #chatHead b,#chatHead small{display:block}#chatHead small{color:var(--mut)}
 .iv-head{display:flex;gap:12px;align-items:center}.iv-head svg{width:48px;height:48px}.iv-foot{display:flex;justify-content:space-between;align-items:center;margin-top:8px;color:var(--mut)}
 .wel-in{width:100%;margin:0 0 10px;text-align:center}.wel-err{color:var(--bad);font-size:12.5px;min-height:18px}
 .rk-go{cursor:pointer}
 /* chat con el tema: fondo completo, cabecera y botones teñidos, burbujas del color */
-#chatBg{position:absolute;inset:0;pointer-events:none}#chat>#chatHead,#chat>#chatLog,#chat>#chatKeys{position:relative}
-#chatKeys button{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
+#chatBg{position:absolute;inset:0;pointer-events:none}#chat>#chatHead,#chat>#chatLog{position:relative}
 #chat.th{border-color:#ffffff2e}#chat.th #chatHead{background:#0000004d;border-color:#ffffff24}#chat.th #chatHead small,#chat.th #chatLog p,#chat.th #chatLog small{color:#d3d5df}
 #chat.th #chatLog{background:none}#chat.th #chatLog div{background:color-mix(in srgb,var(--hi) 20%,#23263a)}#chat.th #chatLog div.me{background:var(--hi);color:#14141c}
-#chat.th #chatKeys{background:#00000040;border-color:#ffffff24}#chat.th #chatKeys button{border-color:#ffffff33;background:color-mix(in srgb,var(--acc) 14%,#0000)}#chat.th #chatKeys button.hot{border-color:var(--hi);background:color-mix(in srgb,var(--acc) 34%,#0000);font-weight:700}
 #chatLog div{max-width:85%;overflow-wrap:anywhere;white-space:pre-wrap}
 #chatTx{display:flex;gap:6px;padding:0 10px 10px}#chatTx input{flex:1;min-width:0}#chat>#chatTx{position:relative}
 #chat.th #chatTx input{background:#00000040;border-color:#ffffff33;color:#fff}

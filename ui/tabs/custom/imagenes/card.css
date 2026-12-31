@@ -18,3 +18,4 @@
 .im-link{display:flex;gap:8px;margin-top:12px}.im-link input{flex:1}
 .im-crop{margin:14px auto 0;width:320px;height:320px;border-radius:14px;overflow:hidden;background:#000;touch-action:none;cursor:grab}.im-crop canvas{display:block}
 .im-zm{display:flex;align-items:center;gap:12px;margin-top:14px;font-size:13px;color:var(--mut)}.im-zm input{flex:1}
+.im-hide{display:flex;align-items:center;gap:12px;justify-content:space-between}.im-hide[hidden]{display:none}.im-hide button{flex:none}

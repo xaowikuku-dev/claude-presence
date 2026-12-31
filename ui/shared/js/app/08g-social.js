@@ -55,7 +55,7 @@ function chatSkin(f){const id=myTheme()!=="classic"?myTheme():f.bg||"classic",th
   if(!plain){el.style.setProperty("--hi",th.c[2]);el.style.setProperty("--acc",th.c[6])}
   if(bg.dataset.th!==id){bg.dataset.th=id;bg.innerHTML=plain?"":FLAME.bg(id)}}
 function chatHead(){const f=CHAT.f;$("#chatHead").innerHTML=`${frAv(f)}<div class="gt"><b>${esc(f.name)}</b><small>${esc(frDoing(f))}</small></div><button class="btn ghost sm" id="chatX">✕</button>`;
-  const game=f.now&&f.now.game;$("#chatKeys").innerHTML=[0,1,2,3,4,5].map(i=>{const x=chatText({m:i,g:i?"":game});return`<button class="btn ghost sm${i?"":" hot"}" data-q="${i}" title="${esc(x)}">${esc(x)}</button>`}).join("")}
+}
 const chatText=m=>m.x?String(m.x).slice(0,200):(m.m|0)===0&&m.g?t("chat_play").replace("{g}",m.g):t("chat_q"+(m.m|0));
 function openChat(fid){const f=FR&&FR.friends.find(x=>x.fid===fid);if(!f||!f.online)return;CHAT={f:{...f},msgs:[],seen:false};frMenu="";$("#dFriends").classList.remove("on");$("#dProfile").classList.remove("on");
   chatSkin(f);chatHead();$("#chat").classList.add("on");renderChat();chatPoll();chatFocus();clearInterval(chatT);chatT=setInterval(chatPoll,3000)}
@@ -67,7 +67,6 @@ function renderChat(){const log=$("#chatLog"),key=JSON.stringify([CHAT.msgs,CHAT
   if(CHAT.online===false)add("p",t("chat_off"));if(CHAT.note)add("p",CHAT.note);log.scrollTop=log.scrollHeight}
 function chatApply(r,fid){if(!CHAT||CHAT.f.fid!==fid||!r)return;if(r.ok){CHAT.note="";CHAT.msgs=r.msgs;CHAT.seen=r.seen;CHAT.online=r.online;if(r.now!==undefined&&JSON.stringify(r.now)!==JSON.stringify(CHAT.f.now)){CHAT.f.now=r.now;chatHead()}renderChat()}else {if(r.err==="oldver"){CHAT.note=t("chat_oldver");renderChat()}else toast(t(r.err==="slow"?"chat_slow":r.err==="offline"?"chat_off":r.err==="long"?"chat_long":"rk_err"))}}
 async function chatPoll(){if(!CHAT||document.hidden||!api)return;const fid=CHAT.f.fid;chatApply(await friends("chat",{fid,tx:1}),fid)}
-async function chatSend(m){if(!CHAT)return;const fid=CHAT.f.fid;if(!api){CHAT.msgs.push({mine:true,m,g:m?"":CHAT.f.now&&CHAT.f.now.game});renderChat();return}chatApply(await friends("send",{fid,m,tx:1}),fid)}
 /* mensaje libre: hasta 200 caracteres; el servidor vuelve a comprobarlo */
 async function chatSendText(){if(!CHAT)return;const el=$("#chatIn"),x=el.value.replace(/\s+/g," ").trim().slice(0,200);if(!x)return;const fid=CHAT.f.fid;
   if(!api){CHAT.msgs.push({mine:true,m:-1,x});el.value="";renderChat();return}
@@ -198,6 +197,6 @@ function socWire(){
   addEventListener("keydown",e=>{if(e.key==="Escape"&&pfPopClose())e.stopImmediatePropagation()},true);
   $("#dProfile").addEventListener("change",e=>{if(e.target.dataset.pfframe!==undefined){PFD.frame=e.target.checked;renderEdit()}});
   const me=$("#bdProfile");if(me)me.onclick=()=>openProfile("");
-  $("#chat").addEventListener("click",e=>{const q=e.target.closest("[data-q]");if(q)chatSend(+q.dataset.q);if(e.target.closest("#chatX")){$("#chat").classList.remove("on");clearInterval(chatT);CHAT=null;chatFocus()}if(e.target.closest("#chatSend"))chatSendText()});
+  $("#chat").addEventListener("click",e=>{if(e.target.closest("#chatX")){$("#chat").classList.remove("on");clearInterval(chatT);CHAT=null;chatFocus()}if(e.target.closest("#chatSend"))chatSendText()});
   $("#chatIn").addEventListener("keydown",e=>{if(e.key==="Enter"&&!e.isComposing){e.preventDefault();chatSendText()}});document.addEventListener("visibilitychange",chatFocus);
   setInterval(()=>{if(!document.hidden&&$("#frCard").offsetParent)loadSocial(true)},30000)}
