@@ -18,8 +18,8 @@ img_e_rejected:"Not uploaded: the image doesn't meet the rules. Try another one.
 img_e_full:"You already have 3 images. Delete one to upload another.",img_e_cap:"No more images are accepted for now. Try again later.",img_e_rate:"You uploaded many images today. Try tomorrow.",
 img_e_big:"The image is too large.",img_e_bad:"That file isn't a valid image (PNG, JPG or WebP).",img_e_login:"Your installation wasn't recognized. Turn on the online counter in Advanced and try again."});
 const IM={items:[],max:3,loaded:false,up:false,bmp:null,z:100,ox:0,oy:0,asking:null};
-const IM_DEF="https://claude-presence.willig.workers.dev/img/freepresence.png";
-const IM_LIB=["freepresence.png","claude.png","icono.png"].map(n=>"https://claude-presence.willig.workers.dev/img/"+n);
+const IM_DEF="https://claude-presence.willig.workers.dev/img/sin_actividad.png";
+const IM_LIB=["sin_actividad.png","freepresence.png","claude.png","icono.png"].map(n=>"https://claude-presence.willig.workers.dev/img/"+n);
 const imCur=()=>($('[data-k="largeImage"]')||{}).value||"";
 const imSet=v=>{const i=$('[data-k="largeImage"]');if(!i)return;i.value=v;i.dispatchEvent(new Event("input",{bubbles:true}));imRender()};
 const imThumb=(u,cls)=>`<span class="im-a ${cls||""}">${/^https?:\/\//.test(u)?`<img src="${esc(u)}" alt="">`:"·"}</span>`;

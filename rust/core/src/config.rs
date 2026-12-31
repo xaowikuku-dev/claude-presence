@@ -7,8 +7,10 @@ use std::sync::OnceLock;
 
 pub const APP_DIR_NAME: &str = "Claude Presence";
 pub const DEFAULT_CLIENT_ID: &str = "1576699801616121926";
-pub const DEFAULT_LARGE_IMAGE: &str = "https://claude-presence.willig.workers.dev/img/freepresence.png";
-pub const CONFIG_VERSION: i64 = 3;
+/// Imagen grande de fábrica: el mando gris. El logo azul (freepresence.png) ahora se elige a mano en «De FreePresence».
+pub const DEFAULT_LARGE_IMAGE: &str = "https://claude-presence.willig.workers.dev/img/sin_actividad.png";
+const OLD_DEFAULT_LARGE_IMAGE: &str = "https://claude-presence.willig.workers.dev/img/freepresence.png";
+pub const CONFIG_VERSION: i64 = 4;
 
 fn defaults() -> &'static Map<String, Value> {
     static D: OnceLock<Map<String, Value>> = OnceLock::new();
@@ -193,6 +195,10 @@ impl Config {
                 raw.insert("ownState".into(), Value::String(s0));
             }
         }
+        // una sola vez: quien tenía el logo azul solo por ser el valor de fábrica pasa al mando; si luego lo elige, se respeta
+        if ver < 4 && s(&raw, "largeImage").trim() == OLD_DEFAULT_LARGE_IMAGE {
+            raw.insert("largeImage".into(), Value::String(DEFAULT_LARGE_IMAGE.into()));
+        }
         if ver < 3 {
             raw.insert("startMinimized".into(), Value::Bool(false));
         }
@@ -316,12 +322,32 @@ mod tests {
         assert_eq!(c.get("dndFrom").unwrap(), &defaults()["dndFrom"]);
         assert_eq!((c.get("buttonLabel").unwrap(), c.get("startMinimized").unwrap()), (&json!("Get FreePresence"), &json!(false)));
         assert!(c.get("zzz").is_none());
-        assert!(std::fs::read_to_string(&p).unwrap().contains("\"configVersion\": 3"));
+        assert!(std::fs::read_to_string(&p).unwrap().contains("\"configVersion\": 4"));
         let mut c = Config::new(p.to_str());
         c.update(&json!({"ui": {"lang": "en"}, "gamePrivacy": {" Foo ": "hide", "x": "no"}}));
         assert_eq!(c.lang(), "en");
         assert_eq!(c.get("gamePrivacy").unwrap(), &json!({"foo": "hide"}));
         assert_eq!(c.set_lang("en")["statusWorking"], "Working");
+        let _ = std::fs::remove_dir_all(dir);
+    }
+
+    #[test]
+    fn logo_azul_de_fabrica_pasa_al_mando_una_sola_vez() {
+        let dir = std::env::temp_dir().join(format!("fp_cfg_azul_{}", std::process::id()));
+        std::fs::create_dir_all(&dir).unwrap();
+        let p = dir.join("config.json");
+        let azul = OLD_DEFAULT_LARGE_IMAGE;
+        std::fs::write(&p, format!("{{\"configVersion\":3,\"largeImage\":\"{azul}\"}}")).unwrap();
+        let c = Config::new(p.to_str());
+        assert_eq!(c.get("largeImage").unwrap(), DEFAULT_LARGE_IMAGE);   // migrado
+        // ahora lo elige a mano: se guarda y no se vuelve a migrar
+        let mut c = c;
+        c.update(&json!({"largeImage": azul}));
+        let c = Config::new(p.to_str());
+        assert_eq!(c.get("largeImage").unwrap(), azul);
+        // una imagen propia nunca se toca
+        std::fs::write(&p, "{\"configVersion\":3,\"largeImage\":\"https://x/u/abc.webp\"}").unwrap();
+        assert_eq!(Config::new(p.to_str()).get("largeImage").unwrap(), "https://x/u/abc.webp");
         let _ = std::fs::remove_dir_all(dir);
     }
 }

@@ -1,5 +1,5 @@
 {
-  "configVersion": 3,
+  "configVersion": 4,
   "clientId": "",
   "enabled": true,
   "autostart": true,
@@ -42,7 +42,7 @@
   "showElapsed": true,
   "showProject": true,
   "showModel": true,
-  "largeImage": "https://claude-presence.willig.workers.dev/img/freepresence.png",
+  "largeImage": "https://claude-presence.willig.workers.dev/img/sin_actividad.png",
   "largeText": "FreePresence",
   "showSmall": true,
   "smallWorking": "claude_code",

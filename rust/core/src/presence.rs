@@ -487,3 +487,17 @@ pub fn build_free_activity(st: Option<&Value>, cfg: &Value, now_playing: Option<
     }
     (None, None)
 }
+
+#[cfg(test)]
+mod tests_imagen {
+    use super::*;
+    use serde_json::json;
+
+    #[test]
+    fn imagen_grande_por_defecto_es_el_mando_y_el_logo_azul_se_envia_si_se_elige() {
+        let azul = "https://claude-presence.willig.workers.dev/img/freepresence.png";
+        assert_eq!(idle_image(&json!({"largeImage": DEFAULT_LARGE_IMAGE})), IDLE_IMAGE);
+        assert_eq!(idle_image(&json!({"largeImage": azul})), azul);
+        assert_eq!(claude_large_image(&json!({"largeImage": DEFAULT_LARGE_IMAGE})), "claude");
+    }
+}
