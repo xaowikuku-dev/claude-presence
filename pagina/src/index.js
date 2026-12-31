@@ -439,7 +439,7 @@ const PAGE = `<!DOCTYPE html>
   <h2 data-t="hInst">Al instalar</h2>
   <div class="card note" data-t="inst">Windows puede mostrar <b>«Windows protegió su PC»</b> porque la app es nueva y no tiene una firma digital de pago. Pulsa <b>«Más información» → «Ejecutar de todas formas»</b>. Solo sale la primera vez. No necesita permisos de administrador y se actualiza sola.</div>
   <div class="card note" data-t="req">Necesitas <b>Windows 10 u 11</b> y <b>Discord de escritorio</b> abierto. No hace falta crear ningún bot.</div>
-  <div class="card note" data-t="priv">Tus conversaciones nunca salen de tu PC: solo lee el nombre del juego, de la canción y, si activas Claude, del modelo y de la carpeta de trabajo. El Top Minutos es opcional: solo si te unes se guarda tu nombre y foto de Discord (o sales como anónimo). El contador global recibe únicamente minutos con el Presence encendido y un número al azar, y se apaga en Avanzado.</div>
+  <div class="card note" data-t="priv">Tus conversaciones nunca salen de tu PC: solo lee el nombre del juego, de la canción y, si activas Claude, del modelo y de la carpeta de trabajo. En el Top Minutos entras como «Anónimo»: solo se ven tus minutos y tu racha. Tu nombre y foto de Discord se guardan solo si inicias sesión. Para no aparecer, apaga el contador. El contador global recibe únicamente minutos con el Presence encendido y un número al azar, y se apaga en Avanzado.</div>
 
   <footer><span data-t="foot">Proyecto independiente de la comunidad. No está afiliado, patrocinado ni respaldado por Anthropic ni por Discord. «Claude» es marca de Anthropic; «Discord» es marca de Discord Inc.</span><br>
     <a href="https://github.com/${REPO}" target="_blank" rel="noopener">github.com/${REPO}</a> · <a href="https://followlog.willig.workers.dev" target="_blank" rel="noopener" data-t="other">Otro proyecto: FollowLog</a></footer>
@@ -468,7 +468,7 @@ const T = {
       ['Todo editable','Textos, imágenes y un botón propio, con vista previa antes de mostrarlo.'],
       ['Claude, opcional','Si lo usas, muestra Claude Code, Desktop o Web con su propia pestaña e interruptor.'],
       ['Fondos animados','Galaxia, aurora, estrellas y más: aplícalos a tu Racha o a toda la app.'],
-      ['Top Minutos','Opcional: entra con Discord o como anónimo y compite por minutos. Ves tu puesto y si subiste o bajaste.'],
+      ['Top Minutos','Entras como anónimo y compites por minutos; con Discord sales con tu nombre. Ves tu puesto y si subiste o bajaste.'],
       ['Tus minutos','Cuántos minutos llevas, tu parte del total y el total de toda la comunidad, en un cuadro que se despliega.'],
       ['Calendario de actividad','Cada día con presence en un calendario, y un resumen cada vez que cierras un juego.'],
       ['Perfil público','Una página con tu puesto, racha e insignias para tu bio, y el botón «Mi perfil» en tu presence.'],
@@ -487,7 +487,7 @@ const T = {
     hFeat: 'What it does', hGuias: 'Guides', guias: 'Guides', hHist: 'Update history', hInst: 'Installing', loading: 'Loading…', last: 'Latest', noHist: 'Could not load the history.',
     inst: 'Windows may show <b>"Windows protected your PC"</b> because the app is new and has no paid digital signature. Click <b>"More info" → "Run anyway"</b>. It only shows the first time. No admin rights needed, and it updates itself.',
     req: 'You need <b>Windows 10 or 11</b> and the <b>Discord desktop app</b> open. No bot to create.',
-    priv: 'Your conversations never leave your PC: it only reads the game and song names and, if you turn Claude on, the model and working folder names. The Top Minutes is optional: only if you join are your Discord name and photo saved (or you appear as anonymous). The global counter only receives minutes with the Presence on and a random number, and you can turn it off in Advanced.',
+    priv: 'Your conversations never leave your PC: it only reads the game and song names and, if you turn Claude on, the model and working folder names. You join the Top Minutes as “Anonymous”: only your minutes and streak are shown. Your Discord name and photo are saved only if you sign in. To stop appearing, turn off the counter. The global counter only receives minutes with the Presence on and a random number, and you can turn it off in Advanced.',
     foot: 'Independent community project. Not affiliated with, sponsored or endorsed by Anthropic or Discord. "Claude" is a trademark of Anthropic; "Discord" is a trademark of Discord Inc.',
     other: 'Another project: FollowLog',
     tabs: [['status-en','Home'],['perfil-en','Public profile'],['semana-en','Your week'],['top-en','Top Minutes'],['lyrics-en','Lyrics'],['music-en','Music'],['backgrounds-en','Backgrounds']],
@@ -500,7 +500,7 @@ const T = {
       ['Fully editable','Texts, images and your own button, with a preview before it shows.'],
       ['Claude, optional','If you use it, shows Claude Code, Desktop or Web with its own tab and switch.'],
       ['Animated backgrounds','Galaxy, aurora, stars and more: apply them to your Streak card or the whole app.'],
-      ['Top Minutes','Optional: join with Discord or anonymously and compete by minutes. See your rank and whether you moved up or down.'],
+      ['Top Minutes','You join anonymously and compete by minutes; sign in with Discord to show your name. See your rank and whether you moved up or down.'],
       ['Your minutes','How many minutes you have, your share of the total and the whole community\\'s total, in a box that unfolds.'],
       ['Activity calendar','Every day with presence on a calendar, plus a summary each time you close a game.'],
       ['Public profile','A page with your rank, streak and badges for your bio, and a "My profile" button on your presence.'],

@@ -1,4 +1,4 @@
-/* Top Minutos: ranking opcional por minutos con presence. Solo aparece quien se une (Discord o anónimo). */
+/* Top Minutos: ranking por minutos con presence. Se entra como anónimo; el nombre y la foto salen al iniciar sesión con Discord. */
 let rkRange="week",rkPoll=null;
 const RK_FLAME='<svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 2c1 3.5-1 5-2.5 7C8 11 7 12.5 7 15a5 5 0 0 0 10 0c0-2-1-3.5-2-4.5.2 1.5-.3 2.3-1 3 .5-3-.5-6-2-11.5z"/></svg>';
 /* «Reinicio en»: semana = lunes 00:00 de Perú; mes = lunes tras el último domingo (el primero, 01-02-2027), igual que el servidor */
@@ -12,7 +12,7 @@ function rkReset(){const el=$("#rkReset");if(!el)return;
   const h=Math.max(1,Math.ceil((to-lima.getTime())/36e5));
   el.innerHTML=`<b>⏳ ${t("rk_reset").replace("{t}",h>=24?Math.floor(h/24)+" d "+h%24+" h":h+" h")}</b><small>${t(rkRange==="week"?"rk_reset_w":"rk_reset_m")}</small>`}
 function rkCard(){const d=$("#rkDesc"),b=$("#rkBtns");if(!d)return;const c=S.config||{};loadAccount();
-  if(c.rankJoined){d.textContent=t(c.rankName&&!c.rankAnon?"rk_in_named":"rk_in_anon").replace("{n}",c.rankName||"");b.innerHTML=`<button class="btn" id="rkOpen">${t("rk_open")}</button>`}
+  if(c.rankJoined){d.textContent=t(c.onlineCounter===false?"rk_paused":c.rankName&&!c.rankAnon?"rk_in_named":"rk_in_anon").replace("{n}",c.rankName||"");b.innerHTML=`<button class="btn" id="rkOpen">${t("rk_open")}</button>`+(c.rankName?"":`<button class="btn rk-dc" id="rkLogin">${t("rk_show")}</button>`)}
   else{d.textContent=t("rk_desc");b.innerHTML=`<button class="btn rk-dc" id="rkLogin">${t("rk_login")}</button><button class="btn ghost" id="rkAnon">${t("rk_anon")}</button><button class="btn ghost sm" id="rkOpen">${t("rk_view")}</button>`}
   const o=$("#rkOpen"),l=$("#rkLogin"),a=$("#rkAnon");if(o)o.onclick=()=>openRank();if(l)l.onclick=rkLogin;if(a)a.onclick=rkJoinAnon;rkPos()}
 const RK_UP='<svg viewBox="0 0 10 8" fill="currentColor"><path d="M5 0l5 8H0z"/></svg>',RK_DN='<svg viewBox="0 0 10 8" fill="currentColor"><path d="M5 8L0 0h10z"/></svg>';
@@ -56,8 +56,16 @@ async function openRank(range){if(range)rkRange=range;const dlg=$("#dRank");if(!
   const me=r.me?`<div class="rk-row rk-me"><span class="n">${r.me.rank?"#"+r.me.rank:"—"}</span>${rkAv(r.me.anon?{name:""}:{name:r.me.name,avatar:r.me.avatar},28)}<span class="nm">${esc(r.me.anon?t("rk_anon_name"):(r.me.name||t("rk_anon_name")))} <i class="chip">${t("rk_you")}</i> ${rkFl(r.me.streak)}</span><span class="mn">${rkMin(r.me.minutes)} · ${r.me.pct} %</span></div>`:"";
   rkSet((r.top.length?`<div class="rk-pod">${pod}</div><div class="rk-list">${rows}</div>`:`<p class="rk-empty">${t("rk_none")}</p>`)+me);
   const c=S.config||{};$("#rkFoot").innerHTML=c.rankJoined
-    ?`<span>${c.rankName&&!c.rankAnon?t("rk_as").replace("{n}",esc(c.rankName)):t("rk_as_anon")}</span><div class="r">${c.rankName?`<span>${t("rk_hide")}</span><label class="switch"><input type="checkbox" id="rkAnonSw"${c.rankAnon?" checked":""}><i></i></label>`:""}<button class="btn ghost sm" id="rkLeave">${t("rk_leave")}</button></div>`
+    ?`<span>${c.onlineCounter===false?t("rk_paused"):c.rankName&&!c.rankAnon?t("rk_as").replace("{n}",esc(c.rankName)):r.me&&r.me.rank?t("rk_as_anon_n").replace("{r}",r.me.rank):t("rk_as_anon")}</span><div class="r">${c.rankName?`<span>${t("rk_hide")}</span><label class="switch"><input type="checkbox" id="rkAnonSw"${c.rankAnon?" checked":""}><i></i></label>`:`<button class="btn rk-dc sm" id="rkShow">${t("rk_show")}</button>`}</div>`
     :`<span>${t("rk_not_in")}</span>`;
   const sw=$("#rkAnonSw");if(sw)sw.onchange=async()=>{const x=await call("rank_set",sw.checked?"anon":"named");if(x&&x.ok){S.config=x.config;rkCard();openRank()}else{sw.checked=!sw.checked;toast(t("rk_err"))}};
-  const lv=$("#rkLeave");if(lv)lv.onclick=()=>confirmBox(t("rk_leave_q"),async()=>{const x=await call("rank_set","leave");if(x&&x.ok){S.config=x.config;rkCard();$("#dRank").classList.remove("on");toast(t("rk_left"))}else toast(t("rk_err"))})}
-function wireRank(){$("#rkBody").addEventListener("click",e=>{const p=e.target.closest("[data-pf]");if(p)openProfile(p.dataset.pf)});setInterval(()=>{if(!document.hidden)rkPos()},600000);$("#rkClose").onclick=()=>$("#dRank").classList.remove("on");$("#rkRange").onclick=e=>{const b=e.target.closest("[data-v]");if(b)openRank(b.dataset.v)};rkCard()}
+  const sh=$("#rkShow");if(sh)sh.onclick=rkLogin}
+/* Aviso único para quien ya usaba la app cuando empezó a entrarse solo. Espera a que no haya otra ventana abierta.
+   A quien estrena la app se lo dice «Tu privacidad» en la bienvenida. */
+function rkTell(){let n=0;const tm=setInterval(async()=>{if(++n>60){clearInterval(tm);return}
+  if(document.hidden||document.querySelector(".dialog.on,#VN:not([hidden])"))return;
+  const s=api?await call("get_state"):null,c=s?s.config:S.config;if(!c||!c.privacyAck)return;
+  if(c.rankTold||(c.rankAuto&&!c.rankJoined)||(c.rankJoined&&!c.rankAuto)||c.rankName){clearInterval(tm);return}
+  if(!c.rankJoined)return;
+  clearInterval(tm);S.config=c;rkCard();openD("#dTopIn");await call("set_config",{rankTold:true})},5000)}
+function wireRank(){$("#rkBody").addEventListener("click",e=>{const p=e.target.closest("[data-pf]");if(p)openProfile(p.dataset.pf)});setInterval(()=>{if(!document.hidden)rkPos()},600000);$("#rkClose").onclick=()=>$("#dRank").classList.remove("on");$("#rkRange").onclick=e=>{const b=e.target.closest("[data-v]");if(b)openRank(b.dataset.v)};$("#topShow").onclick=()=>{$("#dTopIn").classList.remove("on");rkLogin()};if(api)rkTell();rkCard()}

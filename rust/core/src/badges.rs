@@ -28,6 +28,8 @@ pub struct Badges {
     fans: Option<BTreeMap<String, (String, f64)>>,
     night: bool,
     duo: bool,
+    /// mejor racha de esta PC (no se guarda: sale de streak.json)
+    streak: i64,
     /// "id:nivel" -> fecha
     earned: Map<String, Value>,
     /// insignias elegidas para el perfil (hasta 6)
@@ -134,6 +136,11 @@ impl Badges {
         }
     }
 
+    /// La racha que se ve en Inicio: las insignias usan la misma, aunque el servidor vaya por detrás.
+    pub fn set_streak(&mut self, best: u32) {
+        self.streak = i64::from(best);
+    }
+
     /// Anota lo ganado con los números de esta PC. Devuelve lo nuevo.
     pub fn refresh(&mut self, games: &[i64], now: f64) -> Vec<(String, usize)> {
         let nums = self.numbers(games);
@@ -144,6 +151,11 @@ impl Badges {
                 if n >= *step {
                     self.add(id, i + 1, now, &mut new);
                 }
+            }
+        }
+        for (i, step) in [1, 3, 7, 14, 30, 60, 100, 200, 365].iter().enumerate() {
+            if self.streak >= *step {
+                self.add("streak", i + 1, now, &mut new);
             }
         }
         self.save();
@@ -187,6 +199,8 @@ impl Badges {
     pub fn view(&self, games: &[i64]) -> Value {
         let mut nums = self.server.as_object().cloned().unwrap_or_default();
         nums.extend(self.numbers(games).as_object().cloned().unwrap_or_default());
+        let best = self.streak.max(nums.get("best").and_then(|v| v.as_i64()).unwrap_or(0));
+        nums.insert("best".into(), json!(best));
         json!({"nums": nums, "earned": self.earned, "show": self.show})
     }
 }

@@ -26,7 +26,7 @@ prio_t:"Qué se muestra",prio_d:"La app elige sola, en este orden:",prio_1:"Jueg
 ctxt_t:"Textos de Claude",ctxt_d:"Qué dice cada línea cuando se muestra Claude. Usa las variables.",moods_t:"Imagen pequeña de Claude",moods_d:"Cambia según lo que hace Claude. Son claves de imágenes de tu aplicación de Discord.",ctime_t:"Detección de Claude",t_update_d:"Juego, música y Claude.",
 names:"Nombres",st_working:"Trabajando",st_idle:"En espera",st_open:"Abierto",
 show:"Mostrar",show_elapsed:"Tiempo transcurrido",show_project:"Nombre del proyecto",show_model:"Modelo",hide_nothing:"Ocultar si no hay nada que mostrar",
-detect:"Qué detectar",btn_t:"Botón",btn_show:"Mostrar botón",btn_d:"Un botón en tu perfil de Discord. Lo ven los demás (Discord no te lo muestra a ti).",btn_label:"Texto del botón",btn_url:"Enlace (https://…)",
+detect:"Qué detectar",btn_t:"Botón",btn_show:"Mostrar botón de descarga",btn_profile:"Mostrar botón «Mi perfil»",btn_d:"Un botón en tu perfil de Discord. Lo ven los demás (Discord no te lo muestra a ti).",btn_label:"Texto del botón",btn_url:"Enlace (https://…)",
 act_type:"Tipo de actividad",at0:"Jugando",at2:"Escuchando",at3:"Viendo",at5:"Compitiendo",
 vars_t:"Variables",
 img_t:"Imagen grande",img_d:"Clave de una imagen de tu aplicación de Discord o un enlace https://…. Se usa en tu texto propio y si un juego o una canción no tienen imagen. Si la cambias, Claude también la usa.",
@@ -54,7 +54,7 @@ saved:"Guardado",done:"Listo",copy:"Copiar",copied:"Copiado",refreshed:"Actualiz
 tut_next:"Siguiente",tut_prev:"Atrás",tut_end:"Terminar",tut_skip:"Saltar",
 tut2:[
 ["#ghours","Tus minutos y los globales","Pulsa este cuadro para ver cuántos minutos llevas tú, tu porcentaje del total y cuántas instalaciones hay. Tus minutos los guarda el servidor.","status"],
-[".rk-card","Top Minutos","Nuevo y opcional: entra con Discord o como anónimo y compite por minutos. Verás tu puesto de la semana y si subiste o bajaste.","status"],
+[".rk-card","Top Minutos","Entras como anónimo y compites por minutos; con Discord sales con tu nombre. Verás tu puesto de la semana y si subiste o bajaste.","status"],
 ["#calGrid","Calendario de actividad","Cada cuadro es un día con presence: más oscuro, más minutos.","adv"],
 ["nav","Y también","Al cerrar un juego ves el resumen de la sesión, hay hitos de 10, 50 y 100 horas y la app avisa sola cuando hay una versión nueva.","status"]
 ],
@@ -95,7 +95,7 @@ prio_t:"What gets shown",prio_d:"The app picks by itself, in this order:",prio_1
 ctxt_t:"Claude texts",ctxt_d:"What each line says when Claude is shown. Use the variables.",moods_t:"Claude small image",moods_d:"Changes with what Claude is doing. These are image keys from your Discord application.",ctime_t:"Claude detection",t_update_d:"Game, music and Claude.",
 names:"Names",st_working:"Working",st_idle:"Idle",st_open:"Open",
 show:"Show",show_elapsed:"Elapsed time",show_project:"Project name",show_model:"Model",hide_nothing:"Hide when there's nothing to show",
-detect:"What to detect",btn_t:"Button",btn_show:"Show button",btn_d:"A button on your Discord profile. Others see it (Discord doesn't show it to you).",btn_label:"Button text",btn_url:"Link (https://…)",
+detect:"What to detect",btn_t:"Button",btn_show:"Show download button",btn_profile:"Show “My profile” button",btn_d:"A button on your Discord profile. Others see it (Discord doesn't show it to you).",btn_label:"Button text",btn_url:"Link (https://…)",
 act_type:"Activity type",at0:"Playing",at2:"Listening",at3:"Watching",at5:"Competing",
 vars_t:"Variables",
 img_t:"Large image",img_d:"Key of an image in your Discord application, or an https://… link. Used for your own text and when a game or song has no image. If you change it, Claude uses it too.",
@@ -123,7 +123,7 @@ saved:"Saved",done:"Done",copy:"Copy",copied:"Copied",refreshed:"Refreshed",
 tut_next:"Next",tut_prev:"Back",tut_end:"Finish",tut_skip:"Skip",
 tut2:[
 ["#ghours","Your minutes and the global total","Click this box to see how many minutes you have, your share of the total and how many installs there are. Your minutes are saved on the server.","status"],
-[".rk-card","Top Minutes","New and optional: join with Discord or anonymously and compete by minutes. You will see this week's rank and whether you moved up or down.","status"],
+[".rk-card","Top Minutes","You join anonymously and compete by minutes; sign in with Discord to show your name. You will see this week's rank and whether you moved up or down.","status"],
 ["#calGrid","Activity calendar","Each square is a day with presence: darker means more minutes.","adv"],
 ["nav","And more","When a game closes you get a session summary, there are 10, 50 and 100 hour milestones and the app tells you by itself when a new version is out.","status"]
 ],

@@ -152,7 +152,7 @@ fn button(cfg: &Value) -> Option<Value> {
         list.push(json!({"label": clip(&s(cfg, "buttonLabel"), 32), "url": s(cfg, "buttonUrl")}));
     }
     // «Mi perfil»: solo con el perfil público encendido
-    if http(&s(cfg, "profileUrl")) {
+    if flag(cfg, "showProfileButton", true) && http(&s(cfg, "profileUrl")) {
         list.push(json!({"label": if lang_en(cfg) { "My profile" } else { "Mi perfil" }, "url": s(cfg, "profileUrl")}));
     }
     (!list.is_empty()).then(|| Value::Array(list))

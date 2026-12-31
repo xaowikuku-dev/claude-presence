@@ -13,5 +13,8 @@ function bindFields(){$$("[data-k]").forEach(el=>{const k=el.dataset.k,v=S.confi
 function formValues(){const o={};$$("[data-k]").forEach(el=>{const k=el.dataset.k;
   o[k]=el.type==="checkbox"?el.checked:(el.dataset.num?Number(el.value):el.value)});return o}
 /* Los ajustes de sonido no cambian lo que muestra Discord: no rehacen la vista previa (que elige ejemplos al azar). */
-function onEdit(e){const k0=e&&e.target&&e.target.dataset.k,hk=k0==="onlineCounter",gt=k0==="showGameTotal",pv=!/^sound/.test(k0||"");clearTimeout(saveTimer);saveTimer=setTimeout(async()=>{const r=await call("set_config",formValues());if(r)S.config=r.config;if(pv)schedulePreview();if(hk)loadHours();if(gt)loadGameStats(true)},350);if(pv)schedulePreview()}
+function onEdit(e){const k0=e&&e.target&&e.target.dataset.k,hk=k0==="onlineCounter",gt=k0==="showGameTotal",pv=!/^sound/.test(k0||"");
+  /* el mismo ajuste puede estar en dos sitios (contador): se mueven juntos, o ganaría el último */
+  if(k0)$$(`[data-k="${k0}"]`).forEach(x=>{if(x!==e.target){if(x.type==="checkbox")x.checked=e.target.checked;else x.value=e.target.value}});
+  clearTimeout(saveTimer);saveTimer=setTimeout(async()=>{const r=await call("set_config",formValues());if(r)S.config=r.config;if(pv)schedulePreview();if(hk){loadHours();rkCard()};if(gt)loadGameStats(true)},350);if(pv)schedulePreview()}
 function schedulePreview(){clearTimeout(pvTimer);pvTimer=setTimeout(renderPreview,120)}

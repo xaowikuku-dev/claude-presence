@@ -9,7 +9,7 @@ function welStep1(){const first=!(S.config||{}).privacyAck;welStep=1;$("#welP1")
   if(first)welBtn(t("pv_ok"),7,welStep2);else welBtn(t("wl_go"),0,()=>$("#dWel").classList.remove("on"))}
 function welStep2(){welStep=2;$("#welP1").hidden=true;$("#welP2").hidden=false;$("#dWel .box").classList.add("two");$("#welPol").hidden=false;
   $("#welDots").children[0].className="";$("#welDots").children[1].className="on";
-  welBtn(t("pv_ok"),7,async()=>{S.config.privacyAck=true;await call("set_config",{privacyAck:true});welStep3()})}
+  welBtn(t("pv_ok"),7,async()=>{S.config.privacyAck=S.config.rankTold=true;await call("set_config",{privacyAck:true,rankTold:true});welStep3()})}
 /* Paso 3, solo la primera vez: «¿Te invitó alguien?» */
 async function welStep3(){welStep=3;$("#welP2").hidden=true;$("#welP3").hidden=false;$("#dWel .box").classList.remove("two");$("#welPol").hidden=true;
   $("#welDots").children[1].className="";$("#welDots").children[2].className="on";$("#welMedal").innerHTML=medal(BADGES.find(b=>b.id==="ambassador"),1,56);

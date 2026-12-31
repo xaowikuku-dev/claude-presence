@@ -3,14 +3,15 @@ import { countDay, settle } from "./awards.js";
 import { avatarUrl, avatarRoute } from "./avatar.js";
 import { accountRoute, deleteAccount, linkPc, who } from "./account.js";
 /**
- * Top Minutos (opcional). Solo aparece quien se une, con Discord (nombre y foto) o como anónimo.
+ * Top Minutos. Todos entran como anónimos (la app lo avisa); el nombre y la foto solo salen al iniciar sesión con Discord.
+ * Quien apaga el contador de minutos deja de aparecer.
  *
  *   GET  /auth/start?uid=<id anonimo>&n=<nonce>   -> redirige a Discord (scope identify)
  *   GET  /auth/callback?code=&state=              -> Discord devuelve la identidad; pide el código de 6 cifras que muestra la app
  *   POST /auth/confirm  (formulario n, code)      -> si el código coincide (3 intentos), vincula la cuenta a la instalación
  *   GET  /auth/status?n=<nonce>                   -> {done, name, avatar, err}
- *   POST /rank/join  {id}                         -> entra como anónimo
- *   POST /rank/me    {id, action: anon|named|leave|delete}   (leave = ocultarse y conservar datos; delete = borrar todo)
+ *   POST /rank/join  {id, auto?}                  -> entra como anónimo; con auto no cambia a quien ya está o ya salió -> {ok, joined, anon}
+ *   POST /rank/me    {id, action: anon|named|pause|back|leave|delete}   (pause/back = apagó o encendió el contador; leave = salir, versiones anteriores; delete = borrar todo)
  *   GET  /rank?range=week|month|total&id=         -> {people, top[], me}
  *
  * Se necesita el secreto DISCORD_CLIENT_SECRET (wrangler secret put) y la variable DISCORD_CLIENT_ID.
@@ -113,8 +114,8 @@ const EXAMPLE_STREAKS = { "ex-alphagator": [1, 2, 3, 4, 5, 0], "ex-avitus": [0, 
 
 const REAL_PEOPLE_TO_RETIRE = 10;
 
-/** Perfiles de ejemplo (uid «ex-…», no son instalaciones): suman 15–40 min al día.
- *  Solo se mueven si el nombre lo dice («(ejemplo)»), para que nadie los tome por personas. Una vez por día. */
+/** Perfiles de ejemplo (uid «ex-…», no son instalaciones): suman 40–120 min al día.
+ *  Una vez por día. */
 export async function rankExamples(env, day) {
   // con suficiente gente real los ejemplos se retiran del ranking (active = 0: sus datos quedan, se puede deshacer)
   const real = (await env.DB.prepare("SELECT COUNT(*) AS c FROM rank_users WHERE active = 1 AND uid NOT LIKE 'ex-%'").first())?.c || 0;
@@ -122,10 +123,10 @@ export async function rankExamples(env, day) {
     await env.DB.prepare("UPDATE rank_users SET active = 0 WHERE uid LIKE 'ex-%'").run();
     return;
   }
-  const list = (await env.DB.prepare("SELECT uid FROM rank_users WHERE uid LIKE 'ex-%' AND active = 1 AND name LIKE '%(ejemplo)'").all()).results || [];
+  const list = (await env.DB.prepare("SELECT uid FROM rank_users WHERE uid LIKE 'ex-%' AND active = 1").all()).results || [];
   for (const u of list) {
     if (await env.DB.prepare("SELECT 1 AS x FROM rank_days WHERE day = ? AND uid = ?").bind(day, u.uid).first()) continue;
-    const n = 15 + Math.floor(Math.random() * 26);
+    const n = 40 + Math.floor(Math.random() * 81);
     const cycle = EXAMPLE_STREAKS[u.uid] || [0];
     const streak = cycle[Math.max(0, Math.round((Date.parse(day) - Date.parse("2026-12-28")) / 86400e3)) % cycle.length];
     await env.DB.batch([
@@ -254,7 +255,18 @@ async function seedRank(env, uid) {
 async function rankJoin(request, env) {
   const b = await body(request), sent = String(b?.id || "").toLowerCase();
   if (!(await installOk(env, sent))) return json({ error: "bad id" }, 400);
-  const id = (await who(env, sent)).owner;
+  const w = await who(env, sent), id = w.owner;
+  if (b?.auto === true) {
+    if (w.off) return json({ ok: true, joined: false });
+    // entrada automática: si ya hay fila (con nombre, anónimo o fuera del ranking) se respeta tal cual
+    await env.DB.prepare(
+      "INSERT OR IGNORE INTO rank_users (uid, did, name, avatar, anon, active, joined) VALUES (?, NULL, NULL, NULL, 1, 1, date('now'))"
+    ).bind(id).run();
+    const u = await env.DB.prepare("SELECT anon, active FROM rank_users WHERE uid = ?").bind(id).first();
+    if (!u?.active) return json({ ok: true, joined: false });
+    await seedRank(env, id);
+    return json({ ok: true, joined: true, anon: !!u.anon });
+  }
   await env.DB.prepare(
     "INSERT INTO rank_users (uid, did, name, avatar, anon, active, joined) VALUES (?, NULL, NULL, NULL, 1, 1, date('now')) ON CONFLICT(uid) DO UPDATE SET anon = 1, active = 1"
   ).bind(id).run();
@@ -271,8 +283,13 @@ async function rankMe(request, env) {
     return json({ ok: true });
   }
   if (w.off) return json({ ok: true });
-  if (action === "leave") {
-    // salir = dejar de aparecer; los minutos y la racha se conservan por si vuelves
+  if (action === "back") {
+    await env.DB.prepare("UPDATE rank_users SET active = 1 WHERE uid = ?").bind(owner).run();
+    await seedRank(env, owner);
+    return json({ ok: true });
+  }
+  if (action === "leave" || action === "pause") {
+    // salir (o apagar el contador) = dejar de aparecer; los minutos y la racha se conservan por si vuelves
     await env.DB.prepare("UPDATE rank_users SET active = 0 WHERE uid = ?").bind(owner).run();
     return json({ ok: true });
   }

@@ -149,6 +149,7 @@ fn call(app: &AppHandle, st: &Shared, name: &str, args: &Value) -> Result<Value,
         "set_config" => {
             let patch = arg(args, 0).clone();
             let was_on = svc.cfg.get("enabled").and_then(|v| v.as_bool()).unwrap_or(true);
+            let counted = svc.cfg.get("onlineCounter").cloned();
             let cfg = svc.cfg.update(&patch);
             if was_on && !cfg.get("enabled").and_then(|v| v.as_bool()).unwrap_or(true) {
                 svc.clear_presence("paused", true);
@@ -159,6 +160,10 @@ fn call(app: &AppHandle, st: &Shared, name: &str, args: &Value) -> Result<Value,
             svc.refresh();
             if ["profileApp", "profileGames", "profileArtists", "flameColor", "flameEffect", "profileFrame"].iter().any(|k| patch.get(*k).is_some()) {
                 sync_badges_later(st);
+            }
+            if patch.get("privacyAck").is_some() || cfg.get("onlineCounter").cloned() != counted {
+                let st = st.clone();
+                std::thread::spawn(move || rank_sync(&st));
             }
             json!({"config": cfg})
         }
@@ -312,7 +317,7 @@ fn call(app: &AppHandle, st: &Shared, name: &str, args: &Value) -> Result<Value,
             Some((title, artist, cover, plays, secs)) => json!({"title": title, "artist": artist, "cover": cover, "plays": plays, "secs": secs}),
             None => Value::Null,
         },
-        // ---------- Top Minutos (opcional; solo si el usuario se une) ----------
+        // ---------- Top Minutos (se entra como anónimo, ver rank_sync; con nombre solo al iniciar sesión) ----------
         "rank_login" => {
             let mut c = st.counter.lock().unwrap();
             c.ensure_registered(&mut svc.cfg);
@@ -361,7 +366,7 @@ fn call(app: &AppHandle, st: &Shared, name: &str, args: &Value) -> Result<Value,
             let mut svc = st.svc.lock().map_err(|_| "servicio ocupado".to_string())?;
             if r.as_ref().map(|r| r["ok"].as_bool().unwrap_or(false)).unwrap_or(false) {
                 match action.as_str() {
-                    "delete" => svc.cfg.update(&json!({"rankJoined": false, "rankAnon": false, "rankName": "", "rankAvatar": "", "profileUrl": "", "syncGames": false})),
+                    "delete" => svc.cfg.update(&json!({"rankJoined": false, "rankAnon": false, "rankName": "", "rankAvatar": "", "profileUrl": "", "syncGames": false, "rankAuto": true, "rankHidden": false})),   // quien borra sus datos no vuelve a entrar solo
                     "leave" => svc.cfg.update(&json!({"rankJoined": false, "rankAnon": false, "rankName": "", "rankAvatar": "", "profileUrl": ""})),
                     "anon" => svc.cfg.update(&json!({"rankAnon": true})),
                     _ => svc.cfg.update(&json!({"rankAnon": false})),
@@ -827,6 +832,49 @@ fn sync_games(st: &Shared) {
 }
 
 /// Top Minutos: ¿alguien te pasó esta semana? (con su propia conexión, para no frenar al resto)
+/// Mantiene la entrada al Top Minutos al día: con el contador encendido y la privacidad vista, entra como anónimo (una vez);
+/// al apagar el contador deja de aparecer y al encenderlo vuelve. Sin internet, se reintenta cada 10 min.
+fn rank_sync(st: &Shared) {
+    static ONE: Mutex<()> = Mutex::new(());
+    let _one = ONE.lock();
+    let on = |s: &Service, k: &str| s.cfg.get(k).and_then(|v| v.as_bool()).unwrap_or(false);
+    let ok = |r: &Option<Value>| r.as_ref().is_some_and(|r| r["ok"] == true);
+    let (id, counting, joined) = {
+        let Ok(mut s) = st.svc.lock() else { return };
+        let (counting, joined, hidden) = (on(&s, "onlineCounter"), on(&s, "rankJoined"), on(&s, "rankHidden"));
+        let todo = if joined { counting == hidden } else { counting && on(&s, "privacyAck") && !on(&s, "rankAuto") };
+        if !todo {
+            return;
+        }
+        let mut c = st.counter.lock().unwrap();
+        if !joined {
+            c.ensure_registered(&mut s.cfg);
+        }
+        (c.anon_id(&mut s.cfg), counting, joined)
+    };
+    let c = Counter::new(VERSION, None);
+    if joined {
+        let r = c.rank_call("/rank/me", Some(json!({"id": id, "action": if counting { "back" } else { "pause" }})));
+        if ok(&r) {
+            if let Ok(mut s) = st.svc.lock() {
+                s.cfg.update(&json!({"rankHidden": !counting}));
+            }
+        }
+        return;
+    }
+    let r = c.rank_call("/rank/join", Some(json!({"id": id, "auto": true})));
+    // un servidor anterior no devuelve «joined»: no se da por hecho
+    let Some(entered) = r.filter(|r| r["ok"] == true).and_then(|r| r["joined"].as_bool()) else { return };
+    if let Ok(mut s) = st.svc.lock() {
+        // si mientras tanto inició sesión con Discord, no se le quita el nombre
+        if entered && !on(&s, "rankJoined") {
+            s.cfg.update(&json!({"rankJoined": true, "rankAnon": true, "rankAuto": true, "rankName": "", "rankAvatar": ""}));
+        } else {
+            s.cfg.update(&json!({"rankAuto": true}));
+        }
+    }
+}
+
 fn check_rank(st: &Shared) {
     let id = {
         let Ok(mut s) = st.svc.lock() else { return };
@@ -939,8 +987,10 @@ fn announce(st: &Shared, cfg: &Config, new: Vec<(String, usize)>) {
 
 fn refresh_badges(st: &Shared, s: &mut Service) {
     let games = game_seconds(s);
+    let best = s.streak_summary().best;
     let (listens, playing) = s.music.listens();
     let Some(b) = s.badges.as_mut() else { return };
+    b.set_streak(best);
     b.count_songs(listens, playing);
     let new = b.refresh(&games, now());
     announce(st, &s.cfg, new);
@@ -1217,11 +1267,13 @@ fn main() {
                         }
                         std::thread::sleep(Duration::from_secs(wait));
                     }
+                    rank_sync(&ast);
                     check_week(&ast);
                     sync_games(&ast);
                     sync_badges(&ast);
                     for tick in 1u64.. {
                         std::thread::sleep(Duration::from_secs(10 * 60));
+                        rank_sync(&ast);
                         sync_games(&ast); // cada 10 min
                         sync_badges(&ast);
                         if tick % 3 == 0 {
